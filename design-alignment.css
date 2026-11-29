@@ -906,6 +906,9 @@ html.auth-pending #app{visibility:hidden;pointer-events:none}
 .cfpage .cf-sec .cf-tools{display:flex;flex:1 1 100%;width:100%;margin-left:0}
 .cfpage .cf-sec .cf-tools .libsort{order:-1;margin-right:auto}
 .cfpage .cf-sec .cf-tools .cf-textbtn{margin-left:auto}
+.cf-textbtn,.cf-pickbtn{display:inline-flex;align-items:center;justify-content:center}
+.cf-textbtn{padding:0 var(--space-sm)}
+.cf-pickbtn{padding:0 var(--space-md)}
 .cf-tools .libsort{font:var(--type-body-sm);color:var(--color-secondary)}
 
 /* 2026-11-10 상세: 미트볼 메뉴 · AI 요약 accent 칩 · 큰 가격 · 버튼 규격(Button large 56px, rounded-sm) */
@@ -2694,7 +2697,7 @@ html body .dtsum h2.dtai svg.dtai-spark path{fill:url(#dtai-spark-gradient)!impo
   html[data-theme="dark"] body .bottomnav .pm-nav-main .navitem:not(.active):hover{background:color-mix(in srgb,var(--color-on-surface) 10%,transparent)!important}
 }
 /* 2026-11-24: 캘린더 위 카테고리 버튼 — 아이콘 20px·글자 높이 통일 */
-html body .calcat{height:36px;min-height:36px;gap:6px;padding:0 var(--space-md) 0 10px;line-height:1}
+html body .calcat{height:36px;min-height:36px;gap:6px;padding:0 var(--space-md);line-height:1}
 html body .calcat :is(img.pm-category-icon,svg.icon){display:block;flex:none;width:20px!important;height:20px!important;margin:0!important;transform-origin:50% 50%}
 html body .calcat span{display:block;line-height:20px}
 /* 2026-11-24: 캘린더 기간 막대 — 일정마다 진하기를 달리해 구분 */
@@ -3314,8 +3317,8 @@ html body #onboarding .ob-screen.step3 .ob-groupcard:not(.on):not(:hover) .ob-em
 html body #onboarding .ob-screen.step3 .ob-groupcard:not(.on):hover .ob-emoji{background:#333333!important;border-radius:50%!important}
 html body #onboarding .ob-screen.step3 .ob-groupcard:not(.on):hover .ob-emoji :is(img,svg){filter:brightness(0) invert(1)!important}
 }
-/* 2026-11-27 캘린더 카테고리 버튼: 실제 화면(4배 캡처)에서 아이콘·글자가 함께 버튼 중앙보다 1.25px 위였어요(측정 0.25px 단위). 내용 전체를 1.25px 내려(3px는 화면 1px 맞춤 때문에 0.75px 넘침) 세로 중앙에 맞춰요. */
-html body .calcats .calcat{padding-top:2.5px!important;padding-bottom:0!important;box-sizing:border-box}
+/* 캘린더 칩은 사방 여백을 같게 두고, 이전에 측정한 시각적 중심 보정은 내용에만 적용해요. */
+html body .calcats .calcat > :is(img.pm-category-icon,svg.icon,span){translate:0 1.25px}
 
 /* 2026-11-27 사용자 요청: 마이 세부 페이지(설정·이용 가이드·자주 묻는 질문·앱 정보·캘린더 설정 등)의 흰색 둥근 박스를 없애고,
    줄 높이·아이콘·글자 간격을 마이 첫 화면 목록과 같게 맞춰요(행 54px · 아이콘 28px 칸 · 간격 12px · body-md 16/24). */
