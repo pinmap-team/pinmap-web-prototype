@@ -66,11 +66,38 @@
   const categoryOf=place=>{const label=place.category||'';const c=typeof PinmapCategories!=='undefined'&&PinmapCategories.all.find(x=>x.label===label||(x.aliases||[]).includes(label));return {id:c?.id||'other',label:c?.label||label||'장소'};};
   const chip=place=>{const c=categoryOf(place);return `<span class="course-chip"><i class="course-chip-icon" style="--chip-icon:url('img/category/${esc(c.id)}-inactive.svg?v=20261127d')" aria-hidden="true"></i>${esc(c.label)}</span>`;};
   const chips=(places,max=2)=>{const seen=new Map();places.forEach(place=>{const c=categoryOf(place);if(!seen.has(c.label))seen.set(c.label,place)});const list=[...seen.values()];return list.slice(0,max).map(chip).join('')+(list.length>max?`<span class="course-chip course-chip-more">+${list.length-max}</span>`:'');};
-  const legKm=(a,b)=>{const p=coordinates(a),q=coordinates(b);return p&&q?kmBetween(p,q):null;};
   const legText=km=>km==null?'':km<1?`약 ${Math.max(50,Math.round(km*1000/50)*50)}m`:`약 ${km.toFixed(1)}km`;
-  const routeKm=places=>places.slice(1).reduce((sum,place,i)=>{const km=legKm(places[i],place);return km==null?sum:sum+km;},0);
-  const routeMeta=places=>{const km=routeKm(places);return places.length>1&&km>0?`<span>${icon('route')}직선 ${legText(km).replace('약 ','약 ')}</span>`:'';};
-  const legMinutes=km=>Math.max(1,Math.round(km*1.3/4.2*60)); // 직선거리 × 1.3 ÷ 도보 4.2km/h
+  const routeMeta=(places,id)=>places.length>1&&places.every(coordinates)?`<span data-course-route-meta="${esc(id)}">${icon('route')}도보 경로 계산 중</span>`:'';
+  const walkingLegCache=new Map();
+  async function walkingLeg(start,end){
+    const key=JSON.stringify([start,end]);
+    if(!walkingLegCache.has(key)){
+      const task=fetch('/api/walking-route',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({action:'walking_route',start,end})})
+        .then(async response=>{if(!response.ok)throw Error('walking_route_unavailable');return response.json()})
+        .then(result=>{if(!Array.isArray(result.path)||result.path.length<2||!Number.isFinite(result.meters))throw Error('walking_route_invalid');return result});
+      walkingLegCache.set(key,task);
+      task.catch(()=>walkingLegCache.delete(key));
+    }
+    return walkingLegCache.get(key);
+  }
+  async function drawWalkingRoute(map,points,style,id,isCurrent){
+    if(points.length<2||typeof fetch!=='function')return;
+    try{
+      const legs=await Promise.all(points.slice(1).map((point,index)=>walkingLeg(points[index],point)));
+      if(!isCurrent())return;
+      const path=legs.flatMap((leg,index)=>index?leg.path.slice(1):leg.path);
+      L.polyline(path,{...style,interactive:false}).addTo(map);
+      map.fitBounds(path,{padding:style.padding||[44,44],maxZoom:16});
+      const label=document.querySelector(`[data-course-route-meta="${CSS.escape(id)}"]`);
+      if(label)label.innerHTML=`${icon('route')}도보 ${legText(legs.reduce((sum,leg)=>sum+leg.meters,0)/1000)}`;
+      const note=document.querySelector('.cx-note');if(note&&map===courseMap)note.textContent='실제 보행 최단경로를 기준으로 계산했어요.';
+    }catch{
+      if(!isCurrent())return;
+      const label=document.querySelector(`[data-course-route-meta="${CSS.escape(id)}"]`);
+      if(label)label.textContent='도보 경로를 불러오지 못했어요';
+      const note=document.querySelector('.cx-note');if(note&&map===courseMap)note.textContent='보행 경로를 불러오지 못했어요. 잠시 후 다시 열어 주세요.';
+    }
+  }
   // 지도 화면의 장소 핀과 같은 원형 사진 핀 + 순서 번호
   // 사진은 잘리지 않게 원 안에 전부 보이고(contain), 남는 자리는 같은 사진을 흐리게 채워요 (지도 화면 핀과 같은 방식)
   const photoPin=(place,index,size)=>{const src=esc(thumbnail(place));return `<span class="course-photo-pin is-${size}"><span class="course-photo-pin-img"><img class="course-photo-pin-back" src="${src}" alt=""><img class="course-photo-pin-front" src="${src}" alt=""></span><i>${index+1}</i></span>`;};
@@ -94,7 +121,7 @@
         <button class="cx-new" data-course-new>${icon('plus')}새 코스 만들기</button>
         <div class="cx-section-head"><h2>코스 ${courses.length}개</h2></div>
         ${courses.length?`<div class="cx-plan-list">${courses.map(saved=>{const places=saved.days.flat().map(stop=>findPlace(stop.id)).filter(Boolean);return `<button class="cx-plan" data-course-open="${esc(saved.id)}" aria-label="${esc(saved.title)}, 장소 ${places.length}곳 코스 열기">
-          <span class="cx-plan-copy"><b>${esc(saved.title)}</b><span class="cx-meta"><span>${icon('route')}장소 ${places.length}곳</span>${routeMeta(places)}</span><span class="cx-chips">${places.length?chips(places):''}</span></span>
+          <span class="cx-plan-copy"><b>${esc(saved.title)}</b><span class="cx-meta"><span>${icon('route')}장소 ${places.length}곳</span>${routeMeta(places,saved.id)}</span><span class="cx-chips">${places.length?chips(places):''}</span></span>
           ${places.some(place=>coordinates(place))?`<span class="cx-plan-map course-map-pattern"><span class="course-saved-map" data-course-map="${esc(saved.id)}" role="img" aria-label="${esc(saved.title)} 장소 순서 지도" inert></span></span>`:`<span class="cx-plan-map course-map-pattern is-empty">${icon('route')}</span>`}
         </button>`}).join('')}</div>`:`<div class="course-list-empty">${icon('route')}<h2>아직 저장한 코스가 없어요.</h2><p>저장한 장소로 첫 코스를 만들어 보세요.</p></div>`}
       </div></section>`;
@@ -109,9 +136,9 @@
       <div class="cx-body">
         <div class="cx-map course-map-wrap course-map-pattern"><div id="course-map" aria-label="코스 장소와 이동 순서 지도"></div></div>
         <div class="course-edit-bar" ${editing?'':'hidden'}><span>드래그로 순서 변경, ×로 삭제</span><button data-course-done ${editing?'':'hidden'}>완료</button></div>
-        ${stops.length?`<div class="cx-section-head"><h2>코스 순서</h2><span class="cx-meta"><span>${icon('route')}장소 ${stops.length}곳</span>${routeMeta(places)}</span></div>
+        ${stops.length?`<div class="cx-section-head"><h2>코스 순서</h2><span class="cx-meta"><span>${icon('route')}장소 ${stops.length}곳</span>${routeMeta(places,course.id)}</span></div>
         <ol class="course-timeline cx-timeline">${stops.map((stop,index)=>`<li class="course-row" data-course-id="${esc(stop.id)}"><span class="cx-num" aria-hidden="true">${index+1}</span><article class="course-card cx-stop" tabindex="0" data-course-stop="${esc(stop.id)}" aria-label="${index+1}번째, ${esc(stop.place.title)}. 눌러서 상세 보기, 왼쪽 손잡이로 순서 변경"><button class="course-drag-handle cx-grip" data-course-drag aria-label="${esc(stop.place.title)} 순서 변경" title="끌어서 순서 변경, 방향키 위/아래로 이동">${icon('drag')}</button><span class="cx-stop-copy"><small>${index+1}번째 장소</small><b>${esc(stop.place.title)}</b><span class="cx-stop-address">${esc(stop.place.address)}</span><span class="cx-chips">${chip(stop.place)}</span></span><img class="cx-stop-photo" src="${esc(thumbnail(stop.place))}" alt=""><button class="course-remove" data-course-remove="${esc(stop.id)}" aria-label="${esc(stop.place.title)} 삭제" ${editing?'':'hidden'}>${icon('close')}</button></article></li>`).join('')}</ol>
-        <p class="cx-note">거리는 장소 사이 직선거리로 계산한 예상값이에요.</p>`:'<div class="course-empty">코스가 비어 있어요.<br>저장한 장소를 추가해 보세요.</div>'}
+        <p class="cx-note">${stops.length<2?'장소를 하나 더 추가하면 보행 경로를 볼 수 있어요.':places.every(coordinates)?'보행 최단경로를 확인하고 있어요.':'좌표가 없는 장소는 보행 경로를 계산할 수 없어요.'}</p>`:'<div class="course-empty">코스가 비어 있어요.<br>저장한 장소를 추가해 보세요.</div>'}
         <button type="button" class="cx-add course-add-place" data-course-picker aria-haspopup="dialog">${icon('plus')}장소 추가하기</button>
       </div>
     </section>`;
@@ -154,7 +181,7 @@
       thumbnailMaps.push(map);
       if(points.length>1){
         map.fitBounds(points.map(stop=>stop.point),{padding:[26,26],maxZoom:16});
-        L.polyline(points.map(stop=>stop.point),{color:drawn?'#282828':cssVar('--color-on-surface'),weight:drawn?2.5:2,opacity:drawn?1:.8,lineJoin:'round',interactive:false}).addTo(map);
+        drawWalkingRoute(map,points.map(stop=>stop.point),{color:drawn?'#282828':cssVar('--color-on-surface'),weight:drawn?2.5:2,opacity:drawn?1:.8,lineJoin:'round',padding:[26,26]},saved.id,()=>thumbnailMaps.includes(map));
       }
       points.forEach(({point})=>L.circleMarker(point,{radius:drawn?4:2.5,weight:0,fillColor:drawn?'#282828':cssVar('--color-on-surface'),fillOpacity:1,interactive:false}).addTo(map));
       points.forEach(({point,index})=>L.marker(point,{interactive:false,keyboard:false,icon:L.divIcon(drawn?{
@@ -169,11 +196,12 @@
     window.unmountCourseMap();
     if(!window.L||!document.getElementById('course-map'))return;
     courseMap=L.map('course-map',{zoomControl:false,attributionControl:false,scrollWheelZoom:false,zoomAnimation:false,dragging:true,keyboard:false}).setView([37.5665,126.978],14);
+    const map=courseMap;
     L.control.zoom({position:'bottomleft',zoomInTitle:'지도 확대',zoomOutTitle:'지도 축소'}).addTo(courseMap);
     const points=[],ink=cssVar('--color-on-surface');
     dayStops().forEach((stop,index)=>{const place=findPlace(stop.id),point=place&&coordinates(place);if(!point)return;points.push({point,place,index})});
     // 사진 핀 아래로 이동 경로(방문 순서대로 잇는 선)와 장소 점을 그려요
-    if(points.length>1)L.polyline(points.map(p=>p.point),{color:ink,weight:2.5,opacity:.85,lineJoin:'round',lineCap:'round',interactive:false}).addTo(courseMap);
+    if(points.length>1)drawWalkingRoute(courseMap,points.map(p=>p.point),{color:ink,weight:2.5,opacity:.85,lineJoin:'round',lineCap:'round'},course.id,()=>courseMap===map);
     points.forEach(({point})=>L.circleMarker(point,{radius:3.5,weight:0,fillColor:ink,fillOpacity:1,interactive:false}).addTo(courseMap));
     points.forEach(({point,place,index})=>L.marker(point,{keyboard:true,title:`${index+1}. ${place.title} 상세 보기`,alt:`${index+1}번째 ${place.title}`,riseOnHover:true,icon:L.divIcon({className:'course-photo-marker is-clickable',html:photoPin(place,index,'md'),iconSize:[48,48],iconAnchor:[24,24]})}).on('click',event=>openStopDetail(place,event.originalEvent?.target)).addTo(courseMap));
     if(points.length>1)courseMap.fitBounds(points.map(p=>p.point),{padding:[44,44],maxZoom:16});

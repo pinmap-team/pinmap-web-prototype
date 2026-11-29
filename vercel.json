@@ -2,6 +2,10 @@
   "$schema": "https://openapi.vercel.sh/vercel.json",
   "rewrites": [
     {
+      "source": "/api/walking-route",
+      "destination": "https://pinmap-backend.vercel.app/api/map-config"
+    },
+    {
       "source": "/api/map-config",
       "destination": "https://pinmap-backend.vercel.app/api/map-config"
     },
