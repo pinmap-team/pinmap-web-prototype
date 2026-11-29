@@ -44,7 +44,9 @@ detail = function(){
   const locationIndexes=PinmapPlaces.matchExtracted(extracted,locations);
   const extractedPlaces=PinmapPlaces.forExtracted(x);
   const mappedCount=extractedPlaces.filter(place=>!place.unlocated).length;
-  const extractionInfo = extracted.length ? `<section class="dtsec dt-extraction"><h2>게시물에서 찾은 장소</h2><p class="dt-extraction-count">${extracted.length}곳 찾음, 지도 표시 ${mappedCount}곳</p><ul>${extracted.map((place,i) => {
+  const canRefreshPlaceCovers=PM_ENV.requiresAuth&&x.backendId&&x.source==='Instagram'&&
+    extracted.some((place,i)=>!place.image_data_url&&!locations[locationIndexes[i]]?.image_data_url);
+  const extractionInfo = extracted.length ? `<section class="dtsec dt-extraction"><h2>게시물에서 찾은 장소</h2><p class="dt-extraction-count">${extracted.length}곳 찾음, 지도 표시 ${mappedCount}곳</p>${canRefreshPlaceCovers?'<button type="button" class="dt-extraction-refresh" data-dt-refresh-place-covers>장소 표지 다시 찾기</button>':''}<ul>${extracted.map((place,i) => {
     const index=locationIndexes[i],favorite=extractedPlaces[i],located=!favorite.unlocated;
     const address=String((index>=0?locations[index]?.address:'')||place.address||'').trim();
     const addressInfo=address ? `<div class="dt-extraction-address"><span>${esc(address)}</span><button type="button" class="dt-extraction-copy-button" data-dt-copy-place="${i}" aria-label="${esc(place.name || '장소')} 주소 복사" title="주소 복사">${icon('copy')}</button></div>${!located&&place.reason?`<p>${esc(place.reason)}</p>`:''}` : `<p>${esc(located?'지도 위치 확인됨':place.reason||'주소를 확인하지 못했어요.')}</p>`;
@@ -388,6 +390,40 @@ document.addEventListener('click', event => {
   if(!button||detailId==null)return;
   window.pmMapFocus=button.dataset.dtMapPlace;
   go('map');
+});
+
+document.addEventListener('click', async event => {
+  const button=event.target.closest('[data-dt-refresh-place-covers]');
+  if(!button||button.disabled||detailId==null)return;
+  const item=items.find(entry=>entry.id===detailId);
+  if(!item?.backendId||!item.url)return;
+  button.disabled=true;
+  button.textContent='장소 표지 찾는 중...';
+  try {
+    const client=await PinmapAuth.ready();
+    const {data}=await client.auth.getSession();
+    if(!data?.session?.access_token)throw Error('signed_out');
+    const response=await fetch('/api/content-save',{method:'PATCH',
+      headers:{Authorization:'Bearer '+data.session.access_token,'Content-Type':'application/json'},
+      body:JSON.stringify({url:item.url}),signal:AbortSignal.timeout(280000)});
+    if(!response.ok)throw Error('refresh_failed');
+    const result=await response.json();
+    if(result.updated>0){
+      const refreshed=pinmapAccountItem(result.item,item.id);
+      item.extractionPlaces=refreshed.extractionPlaces;
+      item.mapLocations=refreshed.mapLocations;
+      render();
+      toast(`${result.updated}곳의 장소 표지를 찾았어요.`);
+    }else{
+      button.disabled=false;
+      button.textContent='장소 표지 다시 찾기';
+      toast('새로 확인된 장소 사진이 없어요.');
+    }
+  }catch{
+    button.disabled=false;
+    button.textContent='장소 표지 다시 찾기';
+    toast('장소 표지를 불러오지 못했어요.');
+  }
 });
 
 // 주소 복사 (클립보드 → 안 되면 선택 복사)
