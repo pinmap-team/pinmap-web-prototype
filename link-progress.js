@@ -12,7 +12,7 @@
           <input id="dl-zip-input" class="dl-zip-input" type="file" accept=".zip,application/zip" aria-label="Instagram ZIP 파일 선택" tabindex="-1"><input id="dl-photo-input" class="dl-zip-input" type="file" accept="image/png,image/jpeg,image/webp" aria-label="캡처 이미지 선택" tabindex="-1"></div>
 
       </div><p class="dl-input-error" role="alert" hidden></p></div></div>
-      <div class="dl-body" data-open="true"><div class="dl-body-clip"><div class="dl-head"><div class="dl-texts"><span class="dl-title t-text-swap" id="dl-title"></span><span class="dl-sub" aria-live="polite"><span class="t-text-swap" id="dl-done">0</span>개 처리<span id="dl-estimate-note"> · 예상 진행률</span></span></div>
+      <div class="dl-body" data-open="true"><div class="dl-body-clip"><div class="dl-head"><div class="dl-texts"><span class="dl-title t-text-swap" id="dl-title"></span><span class="dl-sub" aria-live="polite"><span class="t-text-swap" id="dl-done">0</span>개 처리<span id="dl-estimate-note" aria-hidden="true"> · 예상 진행률 0%</span></span></div>
         <button class="dl-btn t-resize" id="dl-btn" type="button"><span class="t-text-swap" id="dl-btn-label"></span></button>
         <button class="dl-transport" id="dl-transport" type="button" hidden aria-label="일시정지" data-state="pause"><svg class="dl-pause-icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="6" y="5" width="4" height="14" rx="1"/><rect x="14" y="5" width="4" height="14" rx="1"/></svg><svg class="dl-play-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.5v13l10-6.5z"/></svg></button>
         <button class="dl-close" id="dl-close" type="button" aria-label="진행창 접기"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2.25" aria-hidden="true"><path d="M6 18 18 6M6 6l12 12"/></svg></button></div>
@@ -447,7 +447,8 @@
       ? `${subject} 저장 중단` : `${subject} 저장 중`;
     swapText(get('#dl-title'), title);
     swapText(get('#dl-done'), `${processed}/${state.total}`);
-    get('#dl-estimate-note').hidden = state.phase === 'done';
+    get('#dl-estimate-note').textContent = state.phase === 'done'
+      ? ' · 100%' : ` · 예상 진행률 ${percent}%`;
     renderRows(state.entries);
     get('.dl-bar').setAttribute('aria-label', state.phase === 'done' ? '링크 처리 완료' : '예상 진행률');
     get('.dl-bar').setAttribute('aria-valuenow', String(percent));

@@ -2816,3 +2816,11 @@ Figma의 colors/accent 변수(VariableID:1393:207), 선택 카드·관심 키워
 - After: classify fresh tests using server-issued app metadata and the shared test using its configured identity; remove the session replay flag.
 - Verification: 200 tests passed. Actual local logins verified shared-test home entry and fresh-test story/setup. Regular-member completion and fresh-test repeated entry were verified by automated auth tests; live regular-member re-login was not performed.
 - Changed: auth-app.js, auth-page.js, regression tests and asset versions.
+
+### 2026-11-30 펼친 저장 진행 카드의 숫자 표시
+
+- 규칙 — 펼친 진행 카드에서도 완료 건수 옆에 현재 퍼센트를 표시한다. 서버가 중간 단계 값을 제공하지 않는 동안에는 `예상 진행률 N%`로 표기하고 저장 응답 후에는 `100%`로 바꾼다.
+- 적용 전 — 접힌 원형 표시에는 숫자가 있었지만 펼친 카드에는 `예상 진행률` 문구만 있어 막대의 수치를 알 수 없었다.
+- 적용 후 — 두 표시가 같은 진행률 값을 사용한다. 완료 건수는 계속 실제 저장 응답을 기준으로 계산한다.
+- 판정·근거 — 사용자 제공 펼친 카드 화면과 현재 진행률 계산 코드. 로그인 모의 계정의 3.8초 지연 응답으로 402×874 및 980×874에서 `예상 진행률 10%` 표시와 응답 후 `100%` 전환을 확인했다. 320px 카드 안에서 줄바꿈과 브라우저 오류는 없었다. 실제 Instagram 분석 서버의 중간 단계는 별도로 확인할 수 없다.
+- 수정내용 — 펼친 진행 카드 문구, 정적 자산 버전.
