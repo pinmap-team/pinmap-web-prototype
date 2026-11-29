@@ -12,7 +12,7 @@
           <input id="dl-zip-input" class="dl-zip-input" type="file" accept=".zip,application/zip" aria-label="Instagram ZIP 파일 선택" tabindex="-1"><input id="dl-photo-input" class="dl-zip-input" type="file" accept="image/png,image/jpeg,image/webp" aria-label="캡처 이미지 선택" tabindex="-1"></div>
 
       </div><p class="dl-input-error" role="alert" hidden></p></div></div>
-      <div class="dl-body" data-open="true"><div class="dl-body-clip"><div class="dl-head"><div class="dl-texts"><span class="dl-title t-text-swap" id="dl-title"></span><span class="dl-sub" aria-live="polite"><span class="t-text-swap" id="dl-done">0</span>개 처리</span></div>
+      <div class="dl-body" data-open="true"><div class="dl-body-clip"><div class="dl-head"><div class="dl-texts"><span class="dl-title t-text-swap" id="dl-title"></span><span class="dl-sub" aria-live="polite"><span class="t-text-swap" id="dl-done">0</span>개 처리<span id="dl-estimate-note"> · 예상 진행률</span></span></div>
         <button class="dl-btn t-resize" id="dl-btn" type="button"><span class="t-text-swap" id="dl-btn-label"></span></button>
         <button class="dl-transport" id="dl-transport" type="button" hidden aria-label="일시정지" data-state="pause"><svg class="dl-pause-icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="6" y="5" width="4" height="14" rx="1"/><rect x="14" y="5" width="4" height="14" rx="1"/></svg><svg class="dl-play-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.5v13l10-6.5z"/></svg></button>
         <button class="dl-close" id="dl-close" type="button" aria-label="진행창 접기"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2.25" aria-hidden="true"><path d="M6 18 18 6M6 6l12 12"/></svg></button></div>
@@ -33,7 +33,9 @@
   const successPath = successCheck.querySelector('path');
   successPath.style.setProperty('--success-path-length', String(Math.ceil(successPath.getTotalLength())));
   const rows = new Map();
+  const progressTracker = window.PinmapProgressEstimate.createTracker();
   let current = null, identity = '', minTimer = 0, inputMode = null, inputPending = false, inputDismissed = false;
+  let progressTimer = 0;
   let zipReadController = null;
   let inputMorphFrame = 0, inputMorphLayer = null;
   let inputCloseTimer = 0;
@@ -413,6 +415,8 @@
         label:single.kind === 'capture' ? photoName || '캡처 이미지' : '',
         status:single.phase === 'done' ? 'saved' : ['paused','failed'].includes(single.phase) ? 'paused' : 'running'}],
       error:single.error || ''} : batch ? {...batch,kind:'batch'} : null;
+    if (state?.phase === 'running' && !progressTimer) progressTimer = setInterval(update, 700);
+    else if (state?.phase !== 'running' && progressTimer) { clearInterval(progressTimer); progressTimer = 0; }
     const enteredProgress = inputMode && inputPending && state?.phase === 'running' &&
       (inputMode === 'photo' ? state.kind === 'single' && state.source === 'capture' :
         inputMode === 'zip' ? state.kind === 'batch' && state.source === 'zip' :
@@ -424,7 +428,7 @@
     linkPanel.dataset.open = inputMode ? 'true' : 'false';
     bodyPanel.dataset.open = inputMode ? 'false' : 'true';
     if (inputMode) return;
-    if (!state) { identity = ''; win.classList.remove('is-success'); return; }
+    if (!state) { identity = ''; progressTracker.read(null, ''); win.classList.remove('is-success'); return; }
     const nextIdentity = state.kind === 'single' ? `single:${single.started}` : `batch:${state.name}:${state.total}`;
     if (identity !== nextIdentity) {
       identity = nextIdentity;
@@ -435,7 +439,7 @@
     const done = state.phase === 'done' && (state.kind === 'single' || state.saved > 0);
     win.classList.toggle('is-success', done);
     const processed = Math.min(state.total, state.processed);
-    const percent = state.phase === 'done' ? 100 : Math.round(processed / Math.max(1,state.total) * 100);
+    const percent = progressTracker.read(state, nextIdentity);
     const subject = state.source === 'capture' ? '캡처' : '링크';
     const title = state.kind === 'batch' ? state.phase === 'done' ? `링크 ${state.total}개 처리 완료`
       : state.phase === 'paused' ? '링크 처리 일시정지' : `링크 ${state.total}개 처리 중`
@@ -443,7 +447,9 @@
       ? `${subject} 저장 중단` : `${subject} 저장 중`;
     swapText(get('#dl-title'), title);
     swapText(get('#dl-done'), `${processed}/${state.total}`);
+    get('#dl-estimate-note').hidden = state.phase === 'done';
     renderRows(state.entries);
+    get('.dl-bar').setAttribute('aria-label', state.phase === 'done' ? '링크 처리 완료' : '예상 진행률');
     get('.dl-bar').setAttribute('aria-valuenow', String(percent));
     get('.dl-bar-fill').style.transform = `scaleX(${percent / 100})`;
     get('.dl-ring-prog').style.strokeDashoffset = String(100 - percent);
