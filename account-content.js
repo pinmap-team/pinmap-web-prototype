@@ -283,7 +283,8 @@ if (PM_ENV.requiresAuth) (() => {
     return typeof response?.error === 'string' && response.error.length < 150
       ? response.error : '저장 서버에 연결하지 못했어요. 다시 시도해 주세요.';
   };
-  async function accountRequest(method, body, query = '', expectedUserId = currentUserId, accessToken = null, signal = null) {
+  async function accountRequest(method, body, query = '', expectedUserId = currentUserId,
+    accessToken = null, signal = null, onProgress = null) {
     if (!client) throw Error('로그인 연결을 확인하고 있어요.');
     signal?.throwIfAborted();
     if (!accessToken) {
@@ -296,10 +297,18 @@ if (PM_ENV.requiresAuth) (() => {
       throw Error('계정이 변경됐어요. 다시 로그인한 뒤 시도해 주세요.');
     const response = await fetch('/api/content-save' + query, {
       method, headers:{'Authorization':'Bearer ' + accessToken,
-        ...(body ? {'Content-Type':'application/json'} : {})},
+        ...(body ? {'Content-Type':'application/json'} : {}),
+        ...(onProgress ? {'Accept':'application/x-ndjson'} : {})},
       ...(body ? {body:JSON.stringify(body)} : {}), cache:'no-store', ...(signal ? {signal} : {})
     });
-    const result = await response.json().catch(() => ({}));
+    let result;
+    if (response.ok && onProgress && response.headers?.get?.('Content-Type')?.includes('application/x-ndjson')) {
+      try { result = await window.PinmapContentProgress.read(response,onProgress,signal); }
+      catch (error) {
+        if (error.status) throw Error(message(error.status,{error:error.code}));
+        throw error;
+      }
+    } else result = await response.json().catch(() => ({}));
     signal?.throwIfAborted();
     if (!response.ok) throw Error(message(response.status, result));
     return result;
@@ -429,12 +438,12 @@ if (PM_ENV.requiresAuth) (() => {
     attempt = run();
     return attempt;
   };
-  async function importZipLink(url, expectedUserId, signal = null) {
+  async function importZipLink(url, expectedUserId, signal = null, onProgress = null) {
     if (!expectedUserId || expectedUserId !== currentUserId) throw Error('로그인 계정이 변경됐어요.');
     if (PinmapSaveProgress.isActive() || contentSaving) throw Error('다른 저장 작업이 진행 중이에요.');
     contentSaving = true;
     try {
-      const result = await accountRequest('POST', {url,content_types:['place','event']}, '', expectedUserId, null, signal);
+      const result = await accountRequest('POST', {url,content_types:['place','event']}, '', expectedUserId, null, signal, onProgress);
       signal?.throwIfAborted();
       if (!result.item || typeof result.item !== 'object') throw Error('게시물 저장 결과를 확인하지 못했어요.');
       if (currentUserId !== expectedUserId) throw Error('로그인 계정이 변경됐어요.');
@@ -465,7 +474,12 @@ if (PM_ENV.requiresAuth) (() => {
     const run = async () => {
       contentSaving = true;
       try {
-        const result = await accountRequest('POST', {url:entered[0],content_types:['place','event']}, '', userId, null, controller.signal);
+        const activeController = controller;
+        const result = await accountRequest('POST', {url:entered[0],content_types:['place','event']}, '',
+          userId, null, activeController.signal, event => {
+            if (controller === activeController && !activeController.signal.aborted)
+              PinmapSaveProgress.progress(event);
+          });
         if (!result.item || typeof result.item !== 'object') throw Error('저장 결과를 확인하지 못했어요.');
         if (currentUserId !== userId) { PinmapSaveProgress.clear(); return; }
         const wasLoading = !window.PinmapAccountLoaded;
