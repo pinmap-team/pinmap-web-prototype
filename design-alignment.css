@@ -2681,7 +2681,7 @@ html body .setrow .sw.t-toggle[data-on="true"]{background:rgba(0,60,255,.8)!impo
 html body .myprofile.profilecard{min-height:0!important;padding:var(--space-lg)!important;margin:0 0 var(--space-md)!important;gap:var(--space-lg)!important;border:0!important;border-radius:var(--rounded-lg)!important;background:var(--color-surface)!important;box-shadow:var(--shadow-sm)!important}
 html body .myprofile .myprofile-go{justify-items:end!important;margin-right:0!important}
 html body .my-quick{gap:var(--space-md)!important;margin:0 0 var(--space-md)!important}
-html body .my-quick .myq-card{padding:var(--space-lg)!important;gap:var(--space-sm)!important;border:0!important;border-radius:var(--rounded-lg)!important;background:var(--color-surface)!important;box-shadow:var(--shadow-sm)!important}
+html body .my-quick .myq-card{align-items:center!important;justify-content:center!important;padding:var(--space-lg)!important;gap:var(--space-sm)!important;border:0!important;border-radius:var(--rounded-lg)!important;background:var(--color-surface)!important;box-shadow:var(--shadow-sm)!important;text-align:center!important}
 html body .my-quick .myq-card .myq-ico{margin:0!important}
 html body .mgroup.my-section:not(.my-quota) .mrow{padding:0!important}
 
