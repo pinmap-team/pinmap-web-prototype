@@ -2808,3 +2808,11 @@ Figma의 colors/accent 변수(VariableID:1393:207), 선택 카드·관심 키워
 - 규칙 — 상세페이지의 장소 목록은 장소별로 찾은 장면을 표지로 쓴다. 기존 저장 게시물에 장소 사진이 비어 있으면 같은 화면에서 표지를 다시 찾을 수 있게 한다.
 - 적용 후 — `장소 표지 다시 찾기`는 로그인한 Instagram 저장 게시물에서 사진이 빠진 장소가 있을 때만 보인다. 다시 찾은 사진만 저장하며 기존 장소명·주소·좌표·메모·게시물 표지는 보존한다. 해당 장면을 찾지 못한 장소는 게시물 표지를 사용한다.
 - 검증 — 장소별 사진 표시, 기존 기록의 새로 찾기 버튼 조건을 자동 검사했다.
+
+### 2026-11-30 Account onboarding policy
+
+- Rule: skip automatic onboarding for the shared test account; show story and setup on each fresh-test entry; regular members use account-persisted completion. Manual guide replay remains available.
+- Before: shared test login forced story replay, while fresh tests followed completion state.
+- After: classify fresh tests using server-issued app metadata and the shared test using its configured identity; remove the session replay flag.
+- Verification: 200 tests passed. Actual local logins verified shared-test home entry and fresh-test story/setup. Regular-member completion and fresh-test repeated entry were verified by automated auth tests; live regular-member re-login was not performed.
+- Changed: auth-app.js, auth-page.js, regression tests and asset versions.
