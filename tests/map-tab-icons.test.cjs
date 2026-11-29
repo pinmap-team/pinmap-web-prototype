@@ -6,28 +6,24 @@ const vm = require('node:vm');
 const source = fs.readFileSync('map-live.js', 'utf8');
 const declarations = [
   /  const placeTabIcon = active => .*;$/m,
-  /  const courseTabIcon = \(\) => .*;$/m,
-  /  const filledCourseTabIcon = \(\) => .*;$/m,
-  /  const tabCourseIcon = active => .*;$/m
+  /  const courseTabIcon = \(\) => .*;$/m
 ].map(pattern => source.match(pattern)?.[0] || (() => { throw Error('map tab icon declaration missing'); })()).join('\n');
-const icons = vm.runInNewContext(`${declarations}\n({placeTabIcon,tabCourseIcon})`);
+const icons = vm.runInNewContext(`${declarations}\n({placeTabIcon,courseTabIcon})`);
 
-test('selected map tabs use filled icons and unselected tabs keep outlines', () => {
+test('selected and unselected map tabs use the original outline icons', () => {
   const place = icons.placeTabIcon(true);
-  const course = icons.tabCourseIcon(true);
+  const course = icons.courseTabIcon();
   assert.match(place, /lm-place-tab-icon is-active/);
-  assert.match(course, /lm-course-tab-icon is-active/);
-  assert.notEqual(course, icons.tabCourseIcon(false));
+  assert.match(course, /lm-course-tab-icon/);
+  assert.doesNotMatch(course, /is-active|lm-course-tab-line/);
   assert.doesNotMatch(icons.placeTabIcon(false), /is-active/);
-  assert.doesNotMatch(icons.tabCourseIcon(false), /is-active/);
   const css = fs.readFileSync('design-alignment.css', 'utf8');
-  assert.match(css, /button\[aria-selected="true"\] svg\.lm-tab-icon path\{fill:currentColor!important;stroke:currentColor!important;stroke-width:1\.7px!important\}/);
-  assert.match(css, /svg\.lm-place-tab-icon path\{fill-rule:evenodd!important\}/);
-  assert.match(course, /class="lm-course-tab-line"/);
-  assert.match(css, /svg\.lm-course-tab-icon \.lm-course-tab-line\{fill:none!important;stroke:#fff!important/);
+  assert.match(css, /button\[aria-selected="true"\] svg\.lm-tab-icon\{width:20px!important;height:20px!important;fill:none!important;stroke:currentColor!important/);
+  assert.match(css, /svg\.lm-tab-icon path\{fill:none!important;stroke:currentColor!important;stroke-width:1\.7px!important/);
+  assert.doesNotMatch(css, /button\[aria-selected="true"\] svg\.lm-tab-icon path\{fill:currentColor!important/);
 });
 
-test('switching map tabs updates both icon variants', () => {
+test('switching map tabs updates selection without changing the course outline', () => {
   const replacements = {};
   const state = { places: 'true', courses: 'false' };
   const buttons = Object.fromEntries(['places', 'courses'].map(name => [name, {
@@ -45,10 +41,10 @@ test('switching map tabs updates both icon variants', () => {
   vm.runInContext(fn, context);
   vm.runInContext("switchPanelTab('courses')", context);
   assert.deepEqual(state, { places: 'false', courses: 'true' });
-  assert.match(replacements.courses, /is-active/);
+  assert.equal(replacements.courses, undefined);
   assert.doesNotMatch(replacements.places, /is-active/);
   vm.runInContext("switchPanelTab('places')", context);
   assert.deepEqual(state, { places: 'true', courses: 'false' });
   assert.match(replacements.places, /is-active/);
-  assert.doesNotMatch(replacements.courses, /is-active/);
+  assert.equal(replacements.courses, undefined);
 });

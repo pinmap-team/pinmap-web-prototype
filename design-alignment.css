@@ -3351,12 +3351,9 @@ html[data-theme="dark"] body :is(.is-active,[data-liked="true"],[aria-pressed="t
 /* 2026-11-27 사용자 요청: 지도 상단 카테고리 아이콘이 글자보다 커 보여 20 → 18px */
 html body .lm-drawn-map .lm-header .lm-categories .lm-category-art{width:18px!important;height:18px!important}
 html body .lm-drawn-map .lm-header .lm-categories .lm-category-art :is(svg,img.pm-category-icon){width:18px!important;height:18px!important}
-/* 지도 목록 탭: 비활성은 윤곽, 활성은 채움 아이콘 */
-html body .lm-drawn-map .lm-drawn-tabs button svg.lm-tab-icon{width:20px!important;height:20px!important;fill:none!important;stroke:currentColor!important;color:inherit!important}
+/* 지도 목록 탭: Figma 'Icon / pin'·'Icon / route' 선 아이콘(선택돼도 채우지 않음) */
+html body .lm-drawn-map .lm-drawn-tabs button svg.lm-tab-icon,html body .lm-drawn-map .lm-drawn-tabs button[aria-selected="true"] svg.lm-tab-icon{width:20px!important;height:20px!important;fill:none!important;stroke:currentColor!important;color:inherit!important}
 html body .lm-drawn-map .lm-drawn-tabs button svg.lm-tab-icon path{fill:none!important;stroke:currentColor!important;stroke-width:1.7px!important;stroke-linecap:round;stroke-linejoin:round}
-html body .lm-drawn-map .lm-drawn-tabs button[aria-selected="true"] svg.lm-tab-icon,html body .lm-drawn-map .lm-drawn-tabs button[aria-selected="true"] svg.lm-tab-icon path{fill:currentColor!important;stroke:currentColor!important;stroke-width:1.7px!important}
-html body .lm-drawn-map .lm-drawn-tabs button[aria-selected="true"] svg.lm-place-tab-icon path{fill-rule:evenodd!important}
-html body .lm-drawn-map .lm-drawn-tabs button[aria-selected="true"] svg.lm-course-tab-icon .lm-course-tab-line{fill:none!important;stroke:#fff!important;stroke-width:1.35px!important;stroke-linecap:round;stroke-linejoin:round}
 /* 2026-11-27 최소 글자 14px 재점검: 지도 묶음 마커 숫자(+N)와 가상 키보드 위 '자동 완성'도 14px */
 html body .lm-drawn-map .lm-drawn-cluster-disc{font-size:14px!important;line-height:1!important}
 html body .pm-keyboard-tools{font-size:14px!important}
