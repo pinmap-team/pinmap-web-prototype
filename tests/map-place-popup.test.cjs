@@ -74,3 +74,20 @@ test('clicking a map badge opens the place popup', () => {
   assert.equal(selected[0], place);
   assert.deepEqual(selected.slice(1), [true, true, true]);
 });
+
+test('clicking a nearby place row opens the same badge popup', () => {
+  const place = { placeId: 'place-1', title: '레몬사우나' };
+  let click;
+  let selected;
+  const clickCode = source.match(/  document\.addEventListener\('click',event => \{[\s\S]*?\n  \}\);/)?.[0];
+  assert(clickCode, 'map click handler exists');
+  const context = vm.createContext({
+    document: { addEventListener(type, callback) { if (type === 'click') click = callback; } },
+    markerEntries: new Map([['place-1', { place }]]),
+    expandPlace(...args) { selected = args; }
+  });
+  vm.runInContext(clickCode, context);
+  click({ target: { closest(selector) { return selector === '[data-lm]' ? { dataset: { lm: 'select-place', placeKey: 'place-1' } } : null; } } });
+  assert.equal(selected[0], place);
+  assert.deepEqual(selected.slice(1), [true, true, true]);
+});
