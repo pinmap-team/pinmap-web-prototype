@@ -55,7 +55,7 @@
     if (!job || !['paused','failed'].includes(job.phase) || !controls?.resume)
       throw Error('이어 할 저장 작업이 없어요.');
     clearTimeout(dismiss);
-    job.phase = 'running'; job.error = '';
+    job.phase = 'running'; job.error = ''; job.progress = null;
     render();
     await controls.resume();
   }
@@ -67,7 +67,14 @@
     render();
     dismiss = setTimeout(clear, error ? 8000 : 5000);
   }
-  window.PinmapSaveProgress = Object.freeze({start, finish, clear, pause, resume, render,
+  function progress(value) {
+    if (job?.phase !== 'running' || job.kind !== 'link' ||
+        !Number.isInteger(value?.completed) || value.completed < (job.progress?.completed || 0) ||
+        value.completed > 10 || value.total !== 10) return;
+    job.progress = {completed:value.completed,total:10,stage:String(value.stage || '').slice(0,100)};
+    render();
+  }
+  window.PinmapSaveProgress = Object.freeze({start, finish, progress, clear, pause, resume, render,
     state:() => job && {...job}, isRunning:() => job?.phase === 'running',
     isActive:() => job?.phase === 'running' || job?.phase === 'paused'});
 })();

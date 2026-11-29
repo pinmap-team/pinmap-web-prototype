@@ -7,7 +7,8 @@
     userId:() => root.window.PinmapAccountContent?.userId(),
     loaded:() => root.window.PinmapAccountLoaded && !root.window.PinmapAccountLoadError,
     knownUrls:() => root.window.PinmapAccountContent?.knownUrls() || [],
-    importLink:(url, userId, signal) => root.window.PinmapAccountContent.importZipLink(url, userId, signal),
+    importLink:(url, userId, signal, onProgress) =>
+      root.window.PinmapAccountContent.importZipLink(url, userId, signal, onProgress),
     refresh:() => root.window.PinmapAccountContent?.refresh()
   };
   const queue = makeQueue({storage:root.localStorage, account,
@@ -32,6 +33,7 @@
       const first = Math.min(Math.max(0, job.index - 2), Math.max(0, job.urls.length - 4));
       return {phase:job.phase, name:job.name, source:job.source || 'zip', total:job.urls.length,
         processed:job.index, saved:job.saved, skipped:job.skipped, review:job.review,
+        progress:job.active_progress || null,
         error:job.error || '', entries:job.urls.slice(first,first + 4).map((url,offset) => {
           const index = first + offset;
           return {index,url,status:index < job.index ? job.results?.[index] || 'processed'
@@ -84,10 +86,19 @@
         while (job === activeJob && job.index < job.urls.length && !pauseRequested && account.userId() === userId) {
           const url = job.urls[job.index];
           try {
+            job.active_progress = null;
+            notify();
             if (known.has(url)) { job.skipped++; job.results ||= []; job.results[job.index] = 'skipped'; }
             else {
               activeController = new AbortController();
-              const item = await account.importLink(url, userId, activeController.signal);
+              const requestController = activeController;
+              const item = await account.importLink(url, userId, requestController.signal, event => {
+                if (job !== activeJob || pauseRequested || requestController.signal.aborted) return;
+                if (!Number.isInteger(event?.completed) || event.total !== 10 ||
+                    event.completed < (job.active_progress?.completed || 0)) return;
+                job.active_progress = event;
+                notify();
+              });
               activeController = null;
               if (job !== activeJob) break;
               known.add(url);
@@ -98,6 +109,7 @@
               job.results[job.index] = needsReview ? 'review' : 'saved';
             }
             job.index++;
+            job.active_progress = null;
             persist();
           } catch (error) {
             activeController = null;
