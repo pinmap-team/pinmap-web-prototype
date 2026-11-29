@@ -49,7 +49,7 @@ test('post detail renders each extracted place scene instead of repeating the po
   assert.doesNotMatch(html,/dt-extraction-map-preview/);
 });
 
-test('saved Instagram detail offers a cover refresh when an old place has no photo',()=>{
+test('saved Instagram detail omits the manual cover refresh button',()=>{
   const item={id:1,backendId:'saved-1',url:'https://www.instagram.com/p/Example123/',
     title:'게시물',type:'맛집/카페',source:'Instagram',photo:'cover',
     extractionPlaces:[{name:'크림라벨',hasCoordinates:true}],
@@ -61,7 +61,11 @@ test('saved Instagram detail offers a cover refresh when an old place has no pho
     typeOf:()=>({place:true}),libThumb:()=>'',esc:value=>String(value),icon:()=>'<svg></svg>',
     likeHeartIcon:()=>'<svg></svg>',savedAgo:()=>'',shortType:()=>''};
   vm.runInNewContext(fs.readFileSync('detail.js','utf8'),context);
-  assert.match(context.detail(),/data-dt-refresh-place-covers/);
+  const before=context.detail();
+  assert.doesNotMatch(before,/data-dt-refresh-place-covers/);
+  assert.match(before,/<img class="dt-extraction-cover" src="cover"/);
   item.mapLocations[0].image_data_url='data:image/jpeg;base64,QUFB';
-  assert.doesNotMatch(context.detail(),/data-dt-refresh-place-covers/);
+  const after=context.detail();
+  assert.doesNotMatch(after,/data-dt-refresh-place-covers/);
+  assert.match(after,/<img class="dt-extraction-cover" src="data:image\/jpeg;base64,QUFB"/);
 });
