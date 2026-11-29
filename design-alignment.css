@@ -1144,11 +1144,11 @@ html.auth-pending #app{visibility:hidden;pointer-events:none}
 [data-theme="dark"] #onboarding .step3 .ob-option.on .ob-emoji{background:var(--color-on-surface)!important;color:var(--color-surface)!important}
 .dtbtn.dtfavorite.is-active .icon,.live-map .lm-carousel-heart.is-active .icon{fill:currentColor}
 .dtbtn.dtfavorite.is-active,.live-map button.lm-carousel-heart.is-active{color:var(--color-primary)!important}
-.dt-extraction-map-button{position:relative;isolation:isolate;display:grid;place-items:center;flex:0 0 68px;width:68px;height:68px;padding:0;border:0;border-radius:var(--rounded-sm);background:var(--color-surface);cursor:pointer}
-.dt-extraction-map-preview{position:absolute;inset:0;z-index:0;overflow:hidden;border-radius:inherit;pointer-events:none}
-.dt-extraction-map-preview.leaflet-container{background:var(--color-surface)}
-.dt-extraction-map-preview .pm-map-error{display:none}
-.dt-extraction-map-button>.lm-drawn-marker-disc{position:relative}
+.dt-extraction-map-button{position:relative;isolation:isolate;display:grid;place-items:center;flex:0 0 68px;width:68px;height:68px;overflow:hidden;padding:0;border:0;border-radius:var(--rounded-sm);background:var(--color-surface);cursor:pointer}
+.dt-extraction-cover{display:block;width:100%;height:100%;object-fit:cover}
+.dt-extraction-map-indicator{position:absolute;right:3px;bottom:3px;display:grid;place-items:center;width:20px;height:20px;border-radius:50%;background:var(--color-surface);color:var(--color-on-surface);box-shadow:var(--shadow-sm)}
+.dt-extraction-map-indicator .icon{width:14px;height:14px}
+.dt-extraction-photo-only{cursor:default}
 .dt-extraction-map-button:focus-visible{outline:2px solid var(--color-primary);outline-offset:2px}
 .dt-extraction-place .dt-extraction-heart,.dtlocation .dt-extraction-heart{position:relative;flex:0 0 44px;width:44px;height:44px;display:grid;place-items:center;border:0;background:transparent;color:var(--color-on-surface);cursor:pointer}
 .dt-extraction-place .dt-extraction-heart.is-active,.dtlocation .dt-extraction-heart.is-active{color:var(--color-primary)}
@@ -3258,9 +3258,9 @@ html body .lm-drawn-map .lm-drawn-empty{padding:30px 14px;color:#858b95;text-ali
 html body .lm-drawn-map .lm-drawn-empty button{display:block;margin:16px auto;padding:8px 16px!important;border-radius:8px;background:#282828!important;color:#fff}
 html body .lm-drawn-map .lm-drawn-marker{z-index:400!important;background:transparent!important;border:0!important}
 html body .lm-drawn-map .lm-drawn-marker-body{position:absolute;left:0;top:0;width:86px;display:flex;flex-direction:column;align-items:center;pointer-events:none}
-html body :is(.lm-drawn-map,.dt-extraction-map-button) .lm-drawn-marker-disc{width:34px;height:34px;display:grid;place-items:center;border:2px solid #fff;border-radius:50%;background:#282828;box-shadow:0 0 10px rgba(0,0,0,.15);transition:transform .25s ease}
-html body :is(.lm-drawn-map,.dt-extraction-map-button) .lm-drawn-marker-disc :is(svg,img){display:block;width:18px!important;height:18px!important;color:#fff}
-html body :is(.lm-drawn-map,.dt-extraction-map-button) .lm-drawn-marker-disc img.pm-category-icon{filter:contrast(1.3)}
+html body .lm-drawn-map .lm-drawn-marker-disc{width:34px;height:34px;display:grid;place-items:center;border:2px solid #fff;border-radius:50%;background:#282828;box-shadow:0 0 10px rgba(0,0,0,.15);transition:transform .25s ease}
+html body .lm-drawn-map .lm-drawn-marker-disc :is(svg,img){display:block;width:18px!important;height:18px!important;color:#fff}
+html body .lm-drawn-map .lm-drawn-marker-disc img.pm-category-icon{filter:contrast(1.3)}
 html body .lm-drawn-map .lm-drawn-cluster{z-index:400!important;background:transparent!important;border:0!important}
 html body .lm-drawn-map .lm-drawn-cluster-disc{width:34px;height:34px;display:flex;align-items:center;justify-content:center;gap:0;overflow:hidden;border:2px solid #fff;border-radius:50%;background:#282828;color:#fff;box-shadow:0 0 10px rgba(0,0,0,.15);font:700 13px/1 var(--font-family)}
 html body .lm-drawn-map .lm-drawn-cluster-disc :is(svg,img){display:block;flex:none;width:15px!important;height:15px!important;color:#fff}

@@ -78,6 +78,19 @@ test('a broad region remains saved without a misleading review state or map pin'
   assert.doesNotMatch(item.extractionPlaces[0].reason,/확인 필요/);
 });
 
+test('saved place scenes stay distinct in the post detail data', () => {
+  const source=accountSource.split('\nif (PM_ENV.requiresAuth)')[0];
+  const first='data:image/jpeg;base64,QUFB',second='data:image/jpeg;base64,QkJC';
+  const record={...eventRecord,content_kind:'place',events:[],cover_data_url:'data:image/jpeg;base64,Q09WRVI=',
+    places:[{name:'첫 카페',coordinates:{lat:37.5,lng:127}},
+      {name:'둘째 카페',image_data_url:second}],
+    map_locations:[{name:'첫 카페',coordinates:{lat:37.5,lng:127},image_data_url:first}]};
+  const item=vm.runInNewContext(`${source}\npinmapAccountItem(record, 7)`,
+    {record,PinmapCategories:require('../categories.js')});
+  const photos=require('../place-state.js').forExtracted(item).map(place=>place.photo);
+  assert.deepEqual(photos,[first,second]);
+});
+
 test('summary-only account content uses AI category without creating a place or schedule', () => {
   const source=accountSource.split('\nif (PM_ENV.requiresAuth)')[0];
   for(const [category,type] of [['travel','여행'],['shopping','쇼핑'],['recipe','레시피'],['lifestyle','생활 정보']]) {
