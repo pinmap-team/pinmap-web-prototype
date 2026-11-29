@@ -34,7 +34,7 @@ test('switching map tabs updates both icon variants', () => {
   }]));
   const panels = Object.fromEntries(['places', 'courses'].map(name => [name, { setAttribute() {}, inert: false }]));
   const context = vm.createContext({
-    ...icons, panelTab: 'places', document: { createElement() { return { set innerHTML(markup) { this.content = { firstChild: { markup } }; } }; } },
+    ...icons, panelTab: 'places', liveMap: null, document: { createElement() { return { set innerHTML(markup) { this.content = { firstChild: { markup } }; } }; } },
     $: selector => selector.includes('.lm-sheet-scroll') ? { dataset: {} } : selector.startsWith('#lm-tab-') ? buttons[selector.slice(8)] : panels[selector.slice(10)],
     syncTabPill() {}, renderCourseRoute() {}, requestAnimationFrame() {}, window: { setTimeout() {} }
   });

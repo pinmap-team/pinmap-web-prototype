@@ -184,6 +184,20 @@
     mapProviderController?.setPlaces(bounds?list.filter(place=>bounds.contains([place.lat,place.lng])):list);
   }
   const placeKey=place=>place.saved&&place.placeId?place.placeId:`search:${place.id}${place.locationIndex==null?'':':'+place.locationIndex}`;
+  const placePopupContent=place=>`<div class="lm-place-popup-card" role="dialog" aria-label="${safe(place.title)} 장소 정보">
+    <button type="button" class="lm-place-popup-close" data-lm="close-place" aria-label="장소 창 닫기">${icon('close')}</button>
+    <div class="lm-place-popup-main"><img src="${safe(place.image||localPhoto(place.kind))}" alt=""><div class="lm-place-popup-copy"><strong>${safe(place.title)}</strong><span>${icon('bookmark')}${safe(place.category||'장소')} · ${safe(place.savedLabel||'저장한 장소')}</span><span>${icon('pin')}${safe(place.address||'주소 정보 없음')}</span></div></div>
+    <div class="lm-place-popup-actions"><button type="button" data-lm="open-place" data-place-key="${safe(placeKey(place))}">상세 보기</button><button type="button" data-lm="popup-course" data-place-key="${safe(placeKey(place))}">코스 만들기</button></div>
+  </div>`;
+  function openPlacePopup(place) {
+    if(!liveMap)return;
+    const size=liveMap.getSize(),sheetHeight=$('#lm-selected-place .lm-sheet')?.offsetHeight||383;
+    const width=Math.min(350,size.x-36);
+    L.popup({className:'lm-place-popup',closeButton:false,autoPan:true,keepInView:true,
+      minWidth:width,maxWidth:width,offset:L.point(0,-27),
+      autoPanPaddingTopLeft:L.point(16,160),autoPanPaddingBottomRight:L.point(16,Math.min(sheetHeight+16,size.y/2))})
+      .setLatLng([place.lat,place.lng]).setContent(placePopupContent(place)).openOn(liveMap);
+  }
   function markerIcon(place,expanded=false) {
     return L.divIcon({className:`lm-photo-marker lm-drawn-marker${expanded?' is-selected':''}`,
       html:`<span class="lm-drawn-marker-body">${categoryMarkerDisc(place.categoryId||place.kind)}<span class="lm-drawn-marker-label">${safe(place.title)}</span></span>`,
@@ -204,6 +218,7 @@
     element?.setAttribute('aria-controls','lm-selected-place');
   }
   function clearSelection(resetProvider=true) {
+    liveMap?.closePopup?.();
     if(expandedKey&&markerEntries.has(expandedKey))updateMarker(markerEntries.get(expandedKey),false);
     expandedKey=null;
     document.querySelectorAll('.lm-drawn-place-row.is-selected').forEach(row=>row.classList.remove('is-selected'));
@@ -326,6 +341,7 @@
   }
   function switchPanelTab(next){
     if(next===panelTab)return;
+    if(next==='courses')liveMap?.closePopup?.();
     panelTab=next;
     const scroll=$('#lm-selected-place .lm-sheet-scroll');
     if(!scroll){renderSheet();return;}
@@ -394,7 +410,7 @@
     if(listOpen)setList(false);
     else if(searchOpen){searchOpen=false;$('#app .live-map')?.classList.remove('is-searching');$('#lm-search input')?.blur();refreshRecentSearches();}
   });
-  function expandPlace(place,moveMap=true,scrollCard=true) {
+  function expandPlace(place,moveMap=true,scrollCard=true,showPopup=false) {
     if(mapProviderController?.current==='naver' && /^google_places$/i.test(place.coordinateSource||'')){
       toast('구글에서 확인한 장소예요. 오른쪽 G 버튼으로 지도를 바꿔 주세요.');
       return;
@@ -416,6 +432,7 @@
       const centerPoint=liveMap.project([place.lat,place.lng],zoom).add([0,size.y/2-badgeY]);
       liveMap.setView(liveMap.unproject(centerPoint,zoom),zoom,{animate:true});
     }
+    if(showPopup)openPlacePopup(place);
   }
   function markers() {
     if (!liveMap) return;
@@ -425,7 +442,7 @@
     list.forEach(place => {
       const marker=L.marker([place.lat,place.lng],{title:place.title,icon:markerIcon(place),bubblingMouseEvents:false});
       const entry={place,marker};markerEntries.set(placeKey(place),entry);
-      marker.on('click',()=>expandPlace(place));
+      marker.on('click',()=>expandPlace(place,true,true,true));
     });
     syncMarkerVisibility();
     renderSheet();
@@ -645,6 +662,7 @@
       case 'focus-address':{if(button.closest('.just-dragged'))break;const place=markerEntries.get(button.dataset.placeKey)?.place;if(place)expandPlace(place,true,false);break;}
       case 'close-place':clearSelection();syncMarkerVisibility();renderSheet();break;
       case 'open-place':{if(button.closest('.just-dragged'))break;const place=markerEntries.get(button.dataset.placeKey)?.place;if(!place)break;window.pmDetailPlace={id:place.id,index:place.locationIndex};openDetail(place.id,button);break;}
+      case 'popup-course':{const place=markerEntries.get(button.dataset.placeKey)?.place;if(place?.placeId)window.startNewCourse?.([place.placeId]);break;}
     }
   });
   document.addEventListener('error',event=>{if(event.target.matches?.('.lm-badge-image img'))event.target.hidden=true;},true);
