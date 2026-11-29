@@ -3171,6 +3171,9 @@ html body .lm-drawn-map .lm-drawn-actions svg{width:30px;height:30px}
 html body .lm-drawn-map .lm-drawn-favorites .t-like-icon{width:30px;height:30px}
 /* The outline artwork sits slightly left and low inside its centered SVG. The filled star is already centered. */
 html body .lm-drawn-map .lm-drawn-favorites .pm-star-line{translate:.5px -.33px}
+/* Match the map's 30px star / 48px circle ratio on other circular star buttons. */
+html body :is(.cf-item .cf-fav.lm-heart-motion,.dt.dt-photo .dttop .dtfavorite.lm-heart-motion) :is(.t-like-icon,.t-like-heart){width:27.5px!important;height:27.5px!important}
+html body :is(.cf-item .cf-fav.lm-heart-motion,.dt.dt-photo .dttop .dtfavorite.lm-heart-motion) .pm-star-line{translate:.46px -.3px}
 html body .lm-drawn-map .lm-drawn-provider .lm-provider-mark{display:grid;place-items:center;width:42px;height:42px}
 html body .lm-drawn-map .lm-drawn-provider .lm-provider-logo{display:block;width:26px;height:26px;object-fit:contain}
 html body .lm-drawn-map .lm-drawn-provider .lm-provider-logo-naver{width:36px;height:36px}
