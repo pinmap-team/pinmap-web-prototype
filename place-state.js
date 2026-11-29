@@ -70,7 +70,7 @@
       const id=`place:${sourceId(item)}:unlocated:${index}`;
       return {id,placeId:id,backendId:id,sourceBackendId:item.backendId,sourceId:item.id,
         sourceItem:item,locationIndex:-1,extractionIndex:index,unlocated:true,
-        title:row.name||'이름 확인 필요',address:row.address||'',lat:null,lng:null,photo:'',
+        title:row.name||'이름 확인 필요',address:row.address||'',lat:null,lng:null,photo:item.photo||'',
         art:item.art,type:item.type,category:item.category,desc:item.desc,memo:item.memo,
         savedAt:item.savedAt,ago:item.ago,
         favorite:Array.isArray(item.placeFavorites)&&item.placeFavorites.includes(id),

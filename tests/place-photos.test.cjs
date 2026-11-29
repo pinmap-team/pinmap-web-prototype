@@ -10,3 +10,8 @@ test('missing venue image uses its post cover, including an unlocated venue',()=
  assert.doesNotMatch(p.markup('11111111-1111-4111-8111-111111111111',0,p.preferredImage({},cover)),/data-pm-photo-id=/);
  assert.equal(p.preferredImage({},''),'data:image/svg+xml,placeholder');
 });
+test('an extracted venue without coordinates retains the post cover',()=>{
+ const Places=require('../place-state.js');
+ const item={id:17,photo:'data:image/jpeg;base64,YQ==',extractionPlaces:[{name:'노즈커피'}],mapLocations:[]};
+ assert.equal(Places.forExtracted(item)[0].photo,item.photo);
+});
