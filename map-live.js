@@ -469,7 +469,6 @@
     sheetDrag=null;expandedKey=null;sheetStage='half';markerEntries.clear();
     window.unmountCourseMap?.();
     window.unmountCourseThumbnails?.();
-    window.PinmapDetailPlaceMaps?.unmount();
     stopLocation();
     if (liveMap) { liveMap.remove(); liveMap=null; mapProviderController=null; courseRouteLayer=null; locationMarker=null; locationHeadingMarker=null; }
     const isMap = page === 'map' && !detailId;
@@ -509,8 +508,7 @@
     }
     else {
       originalRender();
-      if(detailId)window.PinmapDetailPlaceMaps?.mount();
-      else if(page==='course')window.mountCourseMap?.();
+      if(!detailId&&page==='course')window.mountCourseMap?.();
       else if(page==='courses')window.mountCourseThumbnails?.();
     }
   };

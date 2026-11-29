@@ -49,7 +49,7 @@
       if(!valid(lat,lng))return null;
       const id=key(item,index);
       const image=typeof root.PinmapPlacePhotos?.preferredImage==='function'
-        ?root.PinmapPlacePhotos.preferredImage(loc,item.photo):item.photo;
+        ?root.PinmapPlacePhotos.preferredImage(loc,item.photo):loc.image_data_url||item.photo;
       return {id,placeId:id,backendId:id,sourceBackendId:item.backendId,sourceId:item.id,
         sourceItem:item,locationIndex:index,title:loc.name||item.title,address:loc.address||item.address||'',
         lat,lng,photo:image||item.photo||'',art:item.art,type:item.type,category:item.category,
@@ -70,7 +70,8 @@
       const id=`place:${sourceId(item)}:unlocated:${index}`;
       return {id,placeId:id,backendId:id,sourceBackendId:item.backendId,sourceId:item.id,
         sourceItem:item,locationIndex:-1,extractionIndex:index,unlocated:true,
-        title:row.name||'이름 확인 필요',address:row.address||'',lat:null,lng:null,photo:item.photo||'',
+        title:row.name||'이름 확인 필요',address:row.address||'',lat:null,lng:null,
+        photo:row.image_data_url||item.photo||'',
         art:item.art,type:item.type,category:item.category,desc:item.desc,memo:item.memo,
         savedAt:item.savedAt,ago:item.ago,
         favorite:Array.isArray(item.placeFavorites)&&item.placeFavorites.includes(id),

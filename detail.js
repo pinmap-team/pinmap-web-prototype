@@ -48,9 +48,10 @@ detail = function(){
     const index=locationIndexes[i],favorite=extractedPlaces[i],located=!favorite.unlocated;
     const address=String((index>=0?locations[index]?.address:'')||place.address||'').trim();
     const addressInfo=address ? `<div class="dt-extraction-address"><span>${esc(address)}</span><button type="button" class="dt-extraction-copy-button" data-dt-copy-place="${i}" aria-label="${esc(place.name || '장소')} 주소 복사" title="주소 복사">${icon('copy')}</button></div>${!located&&place.reason?`<p>${esc(place.reason)}</p>`:''}` : `<p>${esc(located?'지도 위치 확인됨':place.reason||'주소를 확인하지 못했어요.')}</p>`;
-    const location=locations[index];
-    const mapPreview=located ? `<button type="button" class="dt-extraction-map-button" data-dt-map-place="${esc(favorite.id)}" aria-label="${esc(favorite.title)} 지도에서 보기" title="지도에서 보기"><span class="dt-extraction-map-preview" data-lat="${favorite.lat}" data-lng="${favorite.lng}" data-coordinate-source="${esc(location?.coordinate_source || location?.provider || '')}" aria-hidden="true" inert></span>${window.PinmapMapMarker.disc(PinmapCategories.of(x).id)}</button>` : '';
-    return `<li class="dt-extraction-place">${mapPreview}<div class="dt-extraction-copy"><div class="dt-extraction-heading"><strong>${esc(place.name || '이름 확인 필요')}</strong></div>${addressInfo}</div><button type="button" class="dt-extraction-heart lm-heart-motion t-like${favorite.favorite?' is-active':''}" data-fav-place-id="${esc(favorite.id)}" data-liked="${!!favorite.favorite}" aria-pressed="${!!favorite.favorite}" aria-label="${esc(favorite.title)} 장소 즐겨찾기"><span class="lm-heart-glyph t-like-icon">${likeHeartIcon()}</span></button></li>`;
+    const cover=`<img class="dt-extraction-cover" src="${esc(favorite.photo||PM_ENV.placeholderImage)}" alt="">`;
+    const placeCover=located ? `<button type="button" class="dt-extraction-map-button" data-dt-map-place="${esc(favorite.id)}" aria-label="${esc(favorite.title)} 지도에서 보기" title="지도에서 보기">${cover}<span class="dt-extraction-map-indicator" aria-hidden="true">${icon('pin')}</span></button>`
+      : `<span class="dt-extraction-map-button dt-extraction-photo-only">${cover}</span>`;
+    return `<li class="dt-extraction-place">${placeCover}<div class="dt-extraction-copy"><div class="dt-extraction-heading"><strong>${esc(place.name || '이름 확인 필요')}</strong></div>${addressInfo}</div><button type="button" class="dt-extraction-heart lm-heart-motion t-like${favorite.favorite?' is-active':''}" data-fav-place-id="${esc(favorite.id)}" data-liked="${!!favorite.favorite}" aria-pressed="${!!favorite.favorite}" aria-label="${esc(favorite.title)} 장소 즐겨찾기"><span class="lm-heart-glyph t-like-icon">${likeHeartIcon()}</span></button></li>`;
   }).join('')}</ul></section>` : '';
   const eventInfo=dtEventInfo(x.events);
   const memoInfo = `<section class="dtsec dtmemo"><div class="dtsechead"><h2>내 메모</h2></div><button type="button" class="dtmemobox" data-action="edit" aria-label="메모 수정"><span>${esc(x.memo || '아직 메모가 없어요. 눌러서 남겨 보세요.')}</span>${icon('chevron')}</button></section>`;
@@ -382,38 +383,6 @@ addEventListener('scroll', () => {
 }, {passive: true});
 
 // The button handles navigation. The basemap only renders the surrounding streets.
-window.PinmapDetailPlaceMaps = (() => {
-  const maps=[];
-  let observer;
-
-  function mount() {
-    if(!window.L || !window.attachPinmapBasemap)return;
-    observer=new IntersectionObserver((entries,currentObserver)=>{
-      if(currentObserver!==observer)return;
-      for(const {target,isIntersecting} of entries){
-        if(!isIntersecting || !target.isConnected)continue;
-        observer.unobserve(target);
-        const {lat,lng,coordinateSource}=target.dataset;
-        const place={lat:Number(lat),lng:Number(lng),coordinateSource};
-        const map=L.map(target,{zoomControl:false,attributionControl:false,dragging:false,keyboard:false,
-          scrollWheelZoom:false,touchZoom:false,doubleClickZoom:false,boxZoom:false,zoomAnimation:false})
-          .setView([place.lat,place.lng],16);
-        maps.push(map);
-        window.attachPinmapBasemap(map,undefined,{places:[place]});
-      }
-    });
-    document.querySelectorAll('.dt-extraction-map-preview').forEach(target=>observer.observe(target));
-  }
-
-  function unmount() {
-    observer?.disconnect();
-    observer=null;
-    maps.splice(0).forEach(map=>map.remove());
-  }
-
-  return {mount,unmount};
-})();
-
 document.addEventListener('click', event => {
   const button=event.target.closest('[data-dt-map-place]');
   if(!button||detailId==null)return;

@@ -2,6 +2,7 @@ const {test}=require('node:test');
 const assert=require('node:assert/strict');
 const Places=require('../place-state.js');
 const match=Places.matchExtracted;
+const fs=require('node:fs'),vm=require('node:vm');
 
 test('detail place covers match each location, including reordered and unlocated places',()=>{
   const places=[{name:'리니어 카페',address:'서울 서초구',hasCoordinates:true},
@@ -28,4 +29,22 @@ test('older extracted places still connect to their located map entries',()=>{
   const locations=[{name:'둘째 카페',address:'서울 성동구 둘길 2'},
     {name:'첫 카페',address:'서울 성동구 첫길 1'}];
   assert.deepEqual(match(places,locations),[1,0]);
+});
+
+test('post detail renders each extracted place scene instead of repeating the post cover',()=>{
+  const cover='data:image/jpeg;base64,Q09WRVI=',first='data:image/jpeg;base64,QUFB',second='data:image/jpeg;base64,QkJC';
+  const item={id:1,title:'게시물',type:'맛집/카페',source:'Instagram',photo:cover,
+    extractionPlaces:[{name:'첫 카페',hasCoordinates:true},{name:'둘째 카페',image_data_url:second}],
+    mapLocations:[{name:'첫 카페',coordinates:{lat:37.5,lng:127},image_data_url:first}],events:[],desc:'',favorite:false};
+  const context={items:[item],detailId:1,page:'detail',pages:{},actions:{},paths:{},window:{},
+    document:{addEventListener(){}},addEventListener(){},$:()=>({addEventListener(){}}),
+    MutationObserver:class{observe(){}},requestAnimationFrame(){},PinmapPlaces:Places,
+    PM_ENV:{placeholderImage:'placeholder'},pinmapAnalysisFailure:()=>null,typeOf:()=>({place:true}),
+    libThumb:()=>'',esc:value=>String(value),icon:()=>'<svg></svg>',likeHeartIcon:()=>'<svg></svg>',
+    savedAgo:()=>'',shortType:()=>''};
+  vm.runInNewContext(fs.readFileSync('detail.js','utf8'),context);
+  const html=context.detail();
+  assert.deepEqual([...html.matchAll(/<img class="dt-extraction-cover" src="([^"]+)"/g)].map(match=>match[1]),[first,second]);
+  assert.equal((html.match(/data-dt-map-place=/g)||[]).length,1);
+  assert.doesNotMatch(html,/dt-extraction-map-preview/);
 });

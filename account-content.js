@@ -20,8 +20,10 @@ function pinmapAccountItem(record, id) {
       ambiguous:'동명이점이 있어 위치를 확정하지 못했어요.',
       lookup_failed:'지도 검색에 실패했어요.'
     }[place?.map_lookup?.status] || (place?.address ? '지도에 표시할 정확한 위치 정보가 없어요.' : '게시물에서 장소 주소를 찾지 못했어요.'));
+    const image=text(place.image_data_url, 125000);
     return {name:text(place.name, 120) || '이름 확인 필요', address:text(place.address),
-      hasCoordinates, reason, needsReview:!!place.needs_review};
+      hasCoordinates, reason, needsReview:!!place.needs_review,
+      image_data_url:/^data:image\/(?:jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/.test(image)?image:''};
   });
   const kind = ['place','event','mixed','unknown'].includes(record.content_kind)
     ? record.content_kind : events.length && places.length ? 'mixed' : events.length ? 'event' : places.length ? 'place' : 'unknown';
