@@ -21,8 +21,10 @@ test('selected map tabs use filled icons and unselected tabs keep outlines', () 
   assert.doesNotMatch(icons.placeTabIcon(false), /is-active/);
   assert.doesNotMatch(icons.tabCourseIcon(false), /is-active/);
   const css = fs.readFileSync('design-alignment.css', 'utf8');
-  assert.match(css, /button\[aria-selected="true"\] svg\.lm-tab-icon path\{fill:currentColor!important;stroke:none!important\}/);
+  assert.match(css, /button\[aria-selected="true"\] svg\.lm-tab-icon path\{fill:currentColor!important;stroke:currentColor!important;stroke-width:1\.7px!important\}/);
   assert.match(css, /svg\.lm-place-tab-icon path\{fill-rule:evenodd!important\}/);
+  assert.match(course, /class="lm-course-tab-line"/);
+  assert.match(css, /svg\.lm-course-tab-icon \.lm-course-tab-line\{fill:none!important;stroke:#fff!important/);
 });
 
 test('switching map tabs updates both icon variants', () => {
