@@ -4,6 +4,7 @@ const vm = require('node:vm');
 const fs = require('node:fs');
 const PinmapPlaces=require('../place-state.js');
 const source = fs.readFileSync(require('node:path').join(__dirname, '../course.js'), 'utf8');
+const mapCourseListSource = fs.readFileSync(require('node:path').join(__dirname, '../map-course-list.js'), 'utf8');
 
 test('walking route keeps successful legs visible when another leg fails', async () => {
   const drawSource = source.match(/  async function drawWalkingRoute\([\s\S]*?\n  }\n  \/\/ 지도 화면/);
@@ -38,7 +39,7 @@ function app(seed = {}, development = false) {
   let failSave = false;
   const context = vm.createContext({
     PM_ENV: { development },
-    PinmapPlaces,
+    PinmapPlaces, PinmapCategories: require('../categories.js'),
     crypto: { randomUUID: require('node:crypto').randomUUID },
     localStorage: {
       getItem: key => storage.get(key) ?? null,
@@ -56,6 +57,7 @@ function app(seed = {}, development = false) {
   });
   // app.html loads app.js before course.js; mirror that shared date helper here.
   vm.runInContext(formatDaySource, context);
+  vm.runInContext(mapCourseListSource, context);
   vm.runInContext(source, context);
   return {
     context, storage,
@@ -73,7 +75,7 @@ function app(seed = {}, development = false) {
 
 test('new course stays a draft until Save; reload and editing update the existing entry', async () => {
   const a = app();
-  assert.match(a.html('courses'), /코스 0개/);
+  assert.match(a.html('courses'), /아직 저장한 코스가 없어요/);
   await a.click('data-course-new');
   assert.equal(a.context.page, 'course');
   await a.click('data-course-save');
@@ -100,6 +102,24 @@ test('new course stays a draft until Save; reload and editing update the existin
   assert.equal(saved[0].title, 'Updated');
 });
 
+test('saved courses use the map course sections and open their existing course', async () => {
+  const seed = [
+    { id: 'future', title: '앞으로 갈 곳', date: '2099-12-01', days: [[{ id: 'place:1:0', time: '09:00' }]] },
+    { id: 'past', title: '다녀온 곳', date: '2020-01-01', days: [[{ id: 'place:4:0', time: '10:00' }]] }
+  ];
+  const a = app({ 'pinmap-courses-v1': JSON.stringify(seed) });
+  const html = a.html('courses');
+  assert.match(html, /앞으로 갈 코스 <span>1<\/span>/);
+  assert.match(html, /지난 코스 <span>1<\/span>/);
+  assert.match(html, /lm-drawn-course-card/);
+  assert.match(html, /data-course-open="future"/);
+  assert.match(html, /data-course-map="past"/);
+  assert.doesNotMatch(html, /D\+/);
+  assert.doesNotMatch(html, /cx-plan|코스 2개|나만의 동선을/);
+  await a.click('data-course-open', 'future');
+  assert.equal(a.context.page, 'course');
+});
+
 test('legacy days merge into one ordered course without losing places or original storage', async () => {
   const old = JSON.stringify({ title: 'Legacy', date: '2026-10-19', friends: ['Name'], days: [[{ id: 1, time: '10:00' }], [{ id: 4, time: '12:00' }]] });
   const a = app({ 'pinmap-course-v2': old });
@@ -113,7 +133,7 @@ test('legacy days merge into one ordered course without losing places or origina
   assert.doesNotMatch(a.html('course'), /일차|data-course-day|data-course-add-day/);
   assert.doesNotMatch(a.html('course'), /course-friends|course-companions|course-card-summary/);
   const reloaded = app(Object.fromEntries(a.storage));
-  assert.match(reloaded.html('courses'), /코스 1개/);
+  assert.match(reloaded.html('courses'), /lm-drawn-course-card/);
 });
 
 test('save failure keeps the draft and does not claim success', async () => {
@@ -167,7 +187,7 @@ test('disconnected initial mode neither loads nor overwrites stored development 
   const payload=JSON.stringify([{id:'stored-dev',title:'Stored course',date:'2026-10-28',days:[[{id:1,time:'10:00'}]]}]);
   const originalDraft=JSON.stringify({title:'Existing draft'});
   const current=app({'pinmap.dev.courses.v1':payload,'pinmap.dev.course-draft.v1':originalDraft},true);
-  assert(current.html('courses').includes('코스 0개'));
+  assert(current.html('courses').includes('아직 저장한 코스가 없어요'));
   assert(!current.html('courses').includes('Stored course'));
   await current.click('data-course-new');
   assert.equal(current.context.page,'course');

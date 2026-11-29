@@ -290,14 +290,8 @@
     window.setTimeout(()=>{if(!burst.isConnected)return;burst.remove();button.classList.remove('is-bursting');},650);
   }
   window.PinmapHeartMotion = playHeartMotion;
-  function courseCard(saved) {
-    const labels=PinmapMapCourseList.categories(saved.places);
-    const categoryText=labels.join(' · ');
-    const dayLabel=PinmapMapCourseList.dDay(saved.daysUntil);
-    return `<button type="button" class="lm-drawn-course-card${saved.id===selectedCourseId?' is-selected':''}" data-lm="open-course" data-course-id="${safe(saved.id)}" aria-label="${safe(saved.title)}, ${safe(dayLabel)}, ${safe(categoryText)}, 장소 ${saved.places.length}곳 코스 열기"><span class="lm-drawn-course-copy"><strong>${safe(saved.title)}</strong><span class="lm-drawn-course-date"><small>${safe(saved.date.replace(/-/g,'/'))}</small><b>${safe(dayLabel)}</b></span><span class="lm-drawn-course-categories" title="${safe(categoryText)}">${safe(categoryText||'장소 분류 없음')}</span></span><span class="lm-drawn-course-map course-map-pattern${saved.places.some(place=>place.lat!=null&&place.lng!=null)?'':' is-empty'}" data-course-map="${safe(saved.id)}" role="img" aria-label="${safe(saved.title)} 경로 미리보기"></span></button>`;
-  }
   function courseGroup(title, courses, emptyText) {
-    return `<section class="lm-drawn-course-group" aria-label="${title}"><h3>${title} <span>${courses.length}</span></h3>${courses.length?courses.map(courseCard).join(''):`<p class="lm-drawn-course-group-empty">${emptyText}</p>`}</section>`;
+    return PinmapMapCourseList.section(title,courses,emptyText,safe,{selectedId:selectedCourseId});
   }
   function renderSheet() {
     const host=$('#lm-selected-place');if(!host)return;
