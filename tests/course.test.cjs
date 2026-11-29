@@ -4,6 +4,30 @@ const vm = require('node:vm');
 const fs = require('node:fs');
 const PinmapPlaces=require('../place-state.js');
 const source = fs.readFileSync(require('node:path').join(__dirname, '../course.js'), 'utf8');
+
+test('walking route keeps successful legs visible when another leg fails', async () => {
+  const drawSource = source.match(/  async function drawWalkingRoute\([\s\S]*?\n  }\n  \/\/ 지도 화면/);
+  assert(drawSource, 'course route renderer exists');
+  const lines = [], label = {}, note = {};
+  const map = { fitBounds() {} };
+  const context = {
+    fetch: () => {},
+    walkingLeg: async (start) => {
+      if (start[0] === 2) throw Error('temporary provider failure');
+      return { path: [start, [start[0] + 0.1, start[1] + 0.1]], meters: 100 };
+    },
+    L: { polyline(path) { lines.push(path); return { addTo() {} }; } },
+    document: { querySelector(selector) { return selector === '.cx-note' ? note : label; } },
+    CSS: { escape: value => value }, icon: () => '', legText: () => '', courseMap: map
+  };
+  context.map = map;
+  const vmContext = vm.createContext(context);
+  vm.runInContext(drawSource[0].replace(/\n  \/\/ 지도 화면$/, ''), vmContext);
+  await vm.runInContext('drawWalkingRoute(map, [[1,1],[2,2],[3,3]], {}, "route", () => true)', vmContext);
+  assert.equal(lines.length, 1);
+  assert.match(label.textContent, /1\/2구간 표시/);
+  assert.match(note.innerHTML, /다시 시도/);
+});
 const appSource = fs.readFileSync(require('node:path').join(__dirname, '../app.js'), 'utf8');
 const formatDaySource = appSource.match(/^const fmtDay = .+;$/m)?.[0];
 if (!formatDaySource) throw Error('app.js no longer defines fmtDay');

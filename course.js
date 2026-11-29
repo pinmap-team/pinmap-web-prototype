@@ -82,20 +82,20 @@
   }
   async function drawWalkingRoute(map,points,style,id,isCurrent){
     if(points.length<2||typeof fetch!=='function')return;
-    try{
-      const legs=await Promise.all(points.slice(1).map((point,index)=>walkingLeg(points[index],point)));
-      if(!isCurrent())return;
-      const path=legs.flatMap((leg,index)=>index?leg.path.slice(1):leg.path);
-      L.polyline(path,{...style,interactive:false}).addTo(map);
-      map.fitBounds(path,{padding:style.padding||[44,44],maxZoom:16});
-      const label=document.querySelector(`[data-course-route-meta="${CSS.escape(id)}"]`);
+    const results=await Promise.allSettled(points.slice(1).map((point,index)=>walkingLeg(points[index],point)));
+    if(!isCurrent())return;
+    const legs=results.filter(result=>result.status==='fulfilled').map(result=>result.value);
+    const path=legs.flatMap(leg=>leg.path);
+    legs.forEach(leg=>L.polyline(leg.path,{...style,interactive:false}).addTo(map));
+    if(path.length)map.fitBounds(path,{padding:style.padding||[44,44],maxZoom:16});
+    const label=document.querySelector(`[data-course-route-meta="${CSS.escape(id)}"]`);
+    const note=document.querySelector('.cx-note');
+    if(legs.length===results.length){
       if(label)label.innerHTML=`${icon('route')}도보 ${legText(legs.reduce((sum,leg)=>sum+leg.meters,0)/1000)}`;
-      const note=document.querySelector('.cx-note');if(note&&map===courseMap)note.textContent='실제 보행 최단경로를 기준으로 계산했어요.';
-    }catch{
-      if(!isCurrent())return;
-      const label=document.querySelector(`[data-course-route-meta="${CSS.escape(id)}"]`);
-      if(label)label.textContent='도보 경로를 불러오지 못했어요';
-      const note=document.querySelector('.cx-note');if(note&&map===courseMap)note.textContent='보행 경로를 불러오지 못했어요. 잠시 후 다시 열어 주세요.';
+      if(note&&map===courseMap)note.textContent='실제 보행 최단경로를 기준으로 계산했어요.';
+    }else{
+      if(label)label.textContent=legs.length?`도보 경로 ${legs.length}/${results.length}구간 표시`:'도보 경로를 불러오지 못했어요';
+      if(note&&map===courseMap)note.innerHTML=`일부 보행 경로를 불러오지 못했어요. <button type="button" data-course-route-retry>다시 시도</button>`;
     }
   }
   // 지도 화면의 장소 핀과 같은 원형 사진 핀 + 순서 번호
@@ -321,6 +321,7 @@
       return;
     }
     if(page!=='course')return;
+    if(event.target.closest('[data-course-route-retry]')){window.mountCourseMap();return;}
     const rangeBtn=event.target.closest('[data-course-range]');
     if(rangeBtn&&rangeBtn.dataset){pickRange=rangeBtn.dataset.courseRange;openPicker();return;}
     if(event.target.closest('[data-course-save]')){
