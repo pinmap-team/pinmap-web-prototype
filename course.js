@@ -114,16 +114,11 @@
   pageName.course='코스 만들기';
   pageName.courses='저장한 코스';
   pages.courses=function(){
-    return `<section class="coursepage course-list-page">
-      <header class="cx-head"><button class="cx-back" data-page="my" aria-label="마이페이지로 돌아가기">${icon('back')}</button><h1>저장한 코스</h1></header>
+    const groups=PinmapMapCourseList.group(window.PinmapCourses.list());
+    return `<section class="coursepage course-list-page lm-drawn-map">
+      <header class="cx-head"><button class="cx-back" data-page="my" aria-label="마이페이지로 돌아가기">${icon('back')}</button><h1>저장한 코스</h1><button type="button" class="cx-new-inline" data-course-new aria-label="새 코스 만들기">${icon('plus')}<span>새 코스</span></button></header>
       <div class="cx-body">
-        <p class="cx-lead">나만의 동선을 모아두고 다시 꺼내 보세요.</p>
-        <button class="cx-new" data-course-new>${icon('plus')}새 코스 만들기</button>
-        <div class="cx-section-head"><h2>코스 ${courses.length}개</h2></div>
-        ${courses.length?`<div class="cx-plan-list">${courses.map(saved=>{const places=saved.days.flat().map(stop=>findPlace(stop.id)).filter(Boolean);return `<button class="cx-plan" data-course-open="${esc(saved.id)}" aria-label="${esc(saved.title)}, 장소 ${places.length}곳 코스 열기">
-          <span class="cx-plan-copy"><b>${esc(saved.title)}</b><span class="cx-meta"><span>${icon('route')}장소 ${places.length}곳</span>${routeMeta(places,saved.id)}</span><span class="cx-chips">${places.length?chips(places):''}</span></span>
-          ${places.some(place=>coordinates(place))?`<span class="cx-plan-map course-map-pattern"><span class="course-saved-map" data-course-map="${esc(saved.id)}" role="img" aria-label="${esc(saved.title)} 장소 순서 지도" inert></span></span>`:`<span class="cx-plan-map course-map-pattern is-empty">${icon('route')}</span>`}
-        </button>`}).join('')}</div>`:`<div class="course-list-empty">${icon('route')}<h2>아직 저장한 코스가 없어요.</h2><p>저장한 장소로 첫 코스를 만들어 보세요.</p></div>`}
+        <div class="lm-drawn-course-list">${courses.length?PinmapMapCourseList.section('앞으로 갈 코스',groups.upcoming,'예정된 코스가 없어요.',esc,{source:'saved'})+PinmapMapCourseList.section('지난 코스',groups.past,'지난 코스가 없어요.',esc,{source:'saved'}):'<div class="lm-drawn-empty"><p>아직 저장한 코스가 없어요.</p></div>'}</div>
       </div></section>`;
   };
   pages.course=function(){
