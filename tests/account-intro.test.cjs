@@ -3,8 +3,8 @@ const assert = require('node:assert/strict');
 const vm = require('node:vm');
 const fs = require('node:fs');
 
-async function signIn({done=false, seen=false, testAccount=false, failSave=false}={}) {
-  const user={id:'subscriber',user_metadata:{pinmap_intro_seen:seen}};
+async function signIn({done=false, seen=false, testAccount=false, freshTest=false, failSave=false}={}) {
+  const user={id:'subscriber',email:testAccount?'pinmap2026@gmail.com':'member@example.com',app_metadata:freshTest?{pinmap_test_account:true,pinmap_fresh_test_account:true}:{},user_metadata:{pinmap_intro_seen:seen}};
   const session={data:{session:{user}}};
   const app={}, sheet={}, nodes={app,sheet}, events={}, actions={};
   let intro, guides=0, writes=0, hasTestFlag=testAccount;
@@ -32,10 +32,10 @@ test('new account sees stories and can retry a failed completion before setup',a
   await state.intro();assert.equal(state.app.inert,true);assert.equal(state.guides,0);
   await state.intro();assert.equal(state.writes,1);assert.equal(state.guides,1);
 });
-test('returning users resume setup or home, test sign-in can replay',async()=>{
+test('returning members resume unfinished setup or skip completed onboarding',async()=>{
   assert.equal((await signIn({seen:true})).guides,1);
   assert.equal((await signIn({done:true})).intro,undefined);
-  const replay=await signIn({testAccount:true,done:true});await replay.intro();assert.equal(replay.writes,0);
+
 });
 
 test('replaying stories from the guide returns to the guide without writing account state',async()=>{
@@ -47,4 +47,18 @@ test('replaying stories from the guide returns to the guide without writing acco
   assert.equal(state.app.inert,false);
   assert.equal(state.guides,1);
   assert.equal(state.writes,0);
+});
+
+test('shared test account skips both story and setup regardless of completion',async()=>{
+  for(const done of [false,true]){
+    const state=await signIn({testAccount:true,done});
+    assert.equal(state.intro,undefined);assert.equal(state.guides,0);assert.equal(state.writes,0);
+  }
+});
+test('fresh test account always shows story and setup on each entry even after completion',async()=>{
+  for(let entry=0;entry<2;entry++){
+    const state=await signIn({freshTest:true,done:true,seen:true});
+    assert.equal(typeof state.intro,'function');await state.intro();
+    assert.equal(state.guides,1);assert.equal(state.writes,0);
+  }
 });

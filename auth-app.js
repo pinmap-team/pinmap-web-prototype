@@ -9,16 +9,18 @@ if (PM_ENV.requiresAuth) (() => {
         onboardingUserId === user.id) return;
     onboardingUserId = user.id;
     const owner = user.id;
-    const testIntro = sessionStorage.getItem('pinmap.test-intro') === owner;
-    sessionStorage.removeItem('pinmap.test-intro');
+    const freshTest = user.app_metadata?.pinmap_fresh_test_account === true;
+    const sharedTest = !freshTest && (user.email?.toLowerCase() === 'pinmap2026@gmail.com' || user.app_metadata?.pinmap_test_account === true);
+    if (sharedTest) return;
+    if (freshTest) { openAccountStory(owner, false, false, true); return; }
     const needsIntro = !onboardDone && user.user_metadata?.pinmap_intro_seen !== true;
-    if (!testIntro && !needsIntro) {
+    if (!needsIntro) {
       if (!onboardDone) openOnboarding(1);
       return;
     }
     openAccountStory(owner, false, needsIntro);
   }
-  function openAccountStory(owner, replay, needsIntro = false) {
+  function openAccountStory(owner, replay, needsIntro = false, forceSetup = false) {
     if (document.getElementById('account-story')) return;
     const previousFocus = document.activeElement;
     const panel = document.createElement('div');
@@ -39,7 +41,7 @@ if (PM_ENV.requiresAuth) (() => {
         panel.remove();
         app.inert = false;
         if (replay) previousFocus?.focus();
-        else if (!onboardDone) openOnboarding(1);
+        else if (forceSetup || !onboardDone) openOnboarding(1);
       } catch {
         if (isCurrent()) toast('온보딩을 저장하지 못했어요. 다시 눌러 주세요.');
       } finally { saving = false; }

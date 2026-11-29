@@ -201,8 +201,6 @@
         finally {loading(false);}
       }, '테스트 계정 연결 중');
       if (testUserId) {
-        if(!fresh)sessionStorage.setItem('pinmap.test-intro', testUserId);
-        else sessionStorage.removeItem('pinmap.test-intro');
         enterApp();
       }
       return;
