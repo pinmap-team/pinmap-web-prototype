@@ -14,8 +14,10 @@ const server=http.createServer(async(req,res)=>{
       const headers={};
       if(req.headers.authorization)headers.Authorization=req.headers.authorization;
       if(req.method==='POST')headers['Content-Type']='application/json';
-      // The only POST proxy is fixed-account login; never forward client credentials.
-      const response=await fetch(backend+url.pathname+url.search,{method:req.method,headers,...(req.method==='POST'?{body:'{}'}:{}),signal:AbortSignal.timeout(35000)});
+      // Forward only the supported test mode, never client credentials.
+      let testBody={};
+      if(req.method==='POST'){let raw='';for await(const chunk of req){raw+=chunk;if(raw.length>1024)throw new Error('body too large');}const input=JSON.parse(raw||'{}');if(input.mode==='new'&&Object.keys(input).length===1)testBody={mode:'new'};else if(Object.keys(input).length)throw new Error('unsupported test input');}
+      const response=await fetch(backend+url.pathname+url.search,{method:req.method,headers,...(req.method==='POST'?{body:JSON.stringify(testBody)}:{}),signal:AbortSignal.timeout(35000)});
       res.writeHead(response.status,{'Content-Type':response.headers.get('Content-Type')||'application/json; charset=utf-8','Cache-Control':'no-store'});
       res.end(Buffer.from(await response.arrayBuffer()));
     }catch{res.writeHead(502,{'Content-Type':'application/json; charset=utf-8'});res.end(JSON.stringify({error:'서버 연결을 확인해 주세요.'}));}

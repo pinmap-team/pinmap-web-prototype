@@ -1624,7 +1624,7 @@ html.pm-pulling,html.pm-pulling *{user-select:none!important;-webkit-user-select
 .live-map button.lm-list-copy{background:transparent!important;border:0!important;box-shadow:none!important;backdrop-filter:none;-webkit-backdrop-filter:none}
 
 /* Shared test login uses the existing primary button and spacing. */
-.pm-auth .auth-test-entry { margin-top: var(--space-lg, 16px); }
+.pm-auth .auth-test-entry { display:grid;gap:var(--space-sm);margin-top:var(--space-lg, 16px); }
 
 /* One keyboard focus treatment for app buttons and menus, without an outline ring. */
 html body :is(button,a,[role="button"],[role="menuitem"]):is(:focus,:focus-visible){outline:none!important}
