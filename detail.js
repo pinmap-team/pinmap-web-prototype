@@ -98,7 +98,7 @@ detail = function(){
       ${author ? `<div class="dt-author">${authorPhoto ? `<img src="${esc(authorPhoto)}" alt="">` : `<span class="dt-author-fallback" aria-hidden="true">@</span>`}<span>게시물 작성자 <b>@${esc(author)}</b></span></div>` : ''}
       ${x.desc ? x.source === '직접 추가' || x.aiSummary === false
         ? `<section class="dtsum" data-dtsum><h2>${icon('spark')}장소 설명</h2>${dtSummaryBody(x.desc)}</section>`
-        : `<section class="dtsum dtai-review"><h2 class="dtai">${dtAiSparkIcon()}<span class="dtai-title t-shimmer" data-text="AI 컨텐츠 요약">AI 컨텐츠 요약</span></h2>${dtAiSummaryBody(x)}</section>` : ''}
+        : `<section class="dtsum dtai-review" data-dtai-summary><h2 class="dtai">${dtAiSparkIcon()}<span class="dtai-title t-shimmer" data-text="AI 컨텐츠 요약">AI 컨텐츠 요약</span></h2>${dtAiSummaryBody(x)}</section>` : ''}
       ${extractionInfo}
       ${eventInfo}
       ${memoInfo}
@@ -473,9 +473,16 @@ function dtAiSummaryBody(item){
     const value=typeof word==='string'?word.trim():'';
     if(value.length>=2&&value.length<=24&&!['기타','분류보류'].includes(value)&&!tags.includes(value))tags.push(value);
   }
-  return `<strong class="dtai-keyline" title="${esc(title)}">${esc(title)}</strong><p class="dtai-body">${esc(body)}</p><div class="dtai-tags" aria-label="콘텐츠 키워드">${tags.map(tag=>`<span class="dtai-tag">${esc(tag)}</span>`).join('')}</div>`;
+  return `<strong class="dtai-keyline" title="${esc(title)}">${esc(title)}</strong><p class="dtai-body" id="dtai-summary-text">${esc(body)}</p><button type="button" class="dtai-summary-toggle" data-dtai-summary-toggle aria-controls="dtai-summary-text" aria-expanded="false" hidden>더보기</button><div class="dtai-tags" aria-label="콘텐츠 키워드">${tags.map(tag=>`<span class="dtai-tag">${esc(tag)}</span>`).join('')}</div>`;
 }
 function dtFitSummaries(){
+  document.querySelectorAll('[data-dtai-summary]').forEach(box=>{
+    box.dataset.fit='1';
+    const body=box.querySelector('.dtai-body'),toggle=box.querySelector('[data-dtai-summary-toggle]');
+    if(!body||!toggle)return;
+    const lineHeight=parseFloat(getComputedStyle(body).lineHeight)||25;
+    toggle.hidden=body.scrollHeight<=lineHeight*3+1;
+  });
   document.querySelectorAll('[data-dtsum]:not([data-fit])').forEach(box => {
     box.dataset.fit = '1';
     const line = box.querySelector('.dtsum-line');
@@ -483,8 +490,18 @@ function dtFitSummaries(){
     if (!more) { box.classList.add('is-single'); const b = box.querySelector('[data-dtsum-toggle]'); b?.setAttribute('tabindex', '-1'); b?.removeAttribute('aria-expanded'); }
   });
 }
-new MutationObserver(() => { if (document.querySelector('[data-dtsum]:not([data-fit])')) requestAnimationFrame(dtFitSummaries); }).observe(document.body, {childList:true, subtree:true});
+new MutationObserver(() => { if (document.querySelector('[data-dtsum]:not([data-fit]),[data-dtai-summary]:not([data-fit])')) requestAnimationFrame(dtFitSummaries); }).observe(document.body, {childList:true, subtree:true});
+addEventListener('resize',dtFitSummaries);
+document.fonts?.ready.then(dtFitSummaries);
 document.addEventListener('click', event => {
+  const aiToggle=event.target.closest('[data-dtai-summary-toggle]');
+  if(aiToggle){
+    const box=aiToggle.closest('[data-dtai-summary]');if(!box)return;
+    const open=!box.classList.contains('is-summary-open');
+    box.classList.toggle('is-summary-open',open);
+    aiToggle.setAttribute('aria-expanded',String(open));aiToggle.textContent=open?'접기':'더보기';
+    return;
+  }
   const toggle = event.target.closest('[data-dtsum-toggle]'); if (!toggle) return;
   const box = toggle.closest('[data-dtsum]'); if (!box || box.classList.contains('is-single')) return;
   const open = !box.classList.contains('is-open'); box.classList.toggle('is-open', open); toggle.setAttribute('aria-expanded', String(open));
