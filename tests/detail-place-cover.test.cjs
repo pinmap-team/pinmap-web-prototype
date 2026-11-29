@@ -48,3 +48,20 @@ test('post detail renders each extracted place scene instead of repeating the po
   assert.equal((html.match(/data-dt-map-place=/g)||[]).length,1);
   assert.doesNotMatch(html,/dt-extraction-map-preview/);
 });
+
+test('saved Instagram detail offers a cover refresh when an old place has no photo',()=>{
+  const item={id:1,backendId:'saved-1',url:'https://www.instagram.com/p/Example123/',
+    title:'게시물',type:'맛집/카페',source:'Instagram',photo:'cover',
+    extractionPlaces:[{name:'크림라벨',hasCoordinates:true}],
+    mapLocations:[{name:'크림라벨',coordinates:{lat:37.5,lng:127}}],events:[],desc:'',favorite:false};
+  const context={items:[item],detailId:1,page:'detail',pages:{},actions:{},paths:{},window:{},
+    document:{addEventListener(){}},addEventListener(){},$:()=>({addEventListener(){}}),
+    MutationObserver:class{observe(){}},requestAnimationFrame(){},PinmapPlaces:Places,
+    PM_ENV:{requiresAuth:true,placeholderImage:'placeholder'},pinmapAnalysisFailure:()=>null,
+    typeOf:()=>({place:true}),libThumb:()=>'',esc:value=>String(value),icon:()=>'<svg></svg>',
+    likeHeartIcon:()=>'<svg></svg>',savedAgo:()=>'',shortType:()=>''};
+  vm.runInNewContext(fs.readFileSync('detail.js','utf8'),context);
+  assert.match(context.detail(),/data-dt-refresh-place-covers/);
+  item.mapLocations[0].image_data_url='data:image/jpeg;base64,QUFB';
+  assert.doesNotMatch(context.detail(),/data-dt-refresh-place-covers/);
+});
