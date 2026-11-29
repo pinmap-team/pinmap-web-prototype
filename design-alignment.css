@@ -3160,8 +3160,8 @@ html body .lm-drawn-map .lm-drawn-actions{position:absolute;z-index:650;right:28
 html body .lm-drawn-map :is(.lm-drawn-actions>button,.lm-drawn-provider){width:48px;height:48px;min-width:48px;min-height:48px;display:grid;place-items:center;padding:0;border:0!important;border-radius:50%;background:#fff!important;color:#282828;box-shadow:0 0 10px rgba(0,0,0,.1)!important}
 html body .lm-drawn-map .lm-drawn-provider{position:absolute;z-index:650;left:28px;bottom:calc(var(--lm-drawn-sheet-height) + 25px)}
 html body .lm-drawn-map .lm-drawn-provider[data-provider="naver"]{background:#0fcd00!important;overflow:hidden}
-html body .lm-drawn-map .lm-drawn-actions svg{width:24px;height:24px}
-html body .lm-drawn-map .lm-drawn-favorites .t-like-icon{width:24px;height:24px}
+html body .lm-drawn-map .lm-drawn-actions svg{width:30px;height:30px}
+html body .lm-drawn-map .lm-drawn-favorites .t-like-icon{width:30px;height:30px}
 html body .lm-drawn-map .lm-drawn-provider .lm-provider-mark{display:grid;place-items:center;width:42px;height:42px}
 html body .lm-drawn-map .lm-drawn-provider .lm-provider-logo{display:block;width:26px;height:26px;object-fit:contain}
 html body .lm-drawn-map .lm-drawn-provider .lm-provider-logo-naver{width:36px;height:36px}
