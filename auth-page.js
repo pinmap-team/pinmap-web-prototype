@@ -91,7 +91,7 @@
     updateResend(); resendTimer = setInterval(updateResend, 1000);
   }
   function testEntry() {
-    return PinmapAuth.testLoginAvailable ? '<div class="auth-test-entry"><button class="filled auth-submit auth-submit-wide" type="button" data-auth="test-login">테스트 계정으로 시작하기</button></div>' : '';
+    return PinmapAuth.testLoginAvailable ? `<div class="auth-test-entry"><button class="filled auth-submit auth-submit-wide" type="button" data-auth="test-login">테스트 계정으로 시작하기</button>${PinmapAuth.newTestLoginAvailable?'<button class="outlined auth-submit auth-submit-wide" type="button" data-auth="new-test-login">신규 계정으로 테스트하기</button>':''}</div>` : '';
   }
   function render(next = mode) {
     clearInterval(resendTimer);
@@ -184,12 +184,14 @@
     const button = event.target.closest('[data-auth]');
     if (!button || busy) return;
     const action = button.dataset.auth;
-    if (action === 'test-login' && client && PinmapAuth.testLoginAvailable) {
+    if ((action === 'test-login' || action === 'new-test-login') && client && PinmapAuth.testLoginAvailable) {
+      const fresh=action==='new-test-login';
+      if(fresh&&!PinmapAuth.newTestLoginAvailable)return;
       let testUserId;
       await PinmapButton.run(button, async () => {
         loading(true); notice('');
         try {
-          const response = await fetch('/api/auth/test-login', {method:'POST', headers:{'Content-Type':'application/json'}, body:'{}', cache:'no-store', signal:AbortSignal.timeout(35000)});
+          const response = await fetch('/api/auth/test-login', {method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify(fresh?{mode:'new'}:{}), cache:'no-store', signal:AbortSignal.timeout(35000)});
           const session = await response.json();
           if (!response.ok) throw new Error('TEST_LOGIN');
           const {data,error} = await client.auth.setSession({access_token:session.access_token,refresh_token:session.refresh_token});
@@ -199,7 +201,8 @@
         finally {loading(false);}
       }, '테스트 계정 연결 중');
       if (testUserId) {
-        sessionStorage.setItem('pinmap.test-intro', testUserId);
+        if(!fresh)sessionStorage.setItem('pinmap.test-intro', testUserId);
+        else sessionStorage.removeItem('pinmap.test-intro');
         enterApp();
       }
       return;
