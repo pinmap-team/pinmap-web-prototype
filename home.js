@@ -157,32 +157,32 @@ const homeAddMarkup = () => `<div class="home-add-menu t-goo-anchor" id="home-ad
       <feComposite in="s3-c" in2="s3-o" operator="in" result="s3"/>
       <feMerge><feMergeNode in="s3"/><feMergeNode in="s2"/><feMergeNode in="ring"/><feMergeNode in="shape"/></feMerge>
     </filter></defs><g filter="url(#pinmap-goo-filter)">
-      <circle class="t-goo-blob" cx="100" cy="100" r="20" style="--fx:-54px;--fy:-34px;--i:0"/>
-      <circle class="t-goo-blob" cx="100" cy="100" r="20" style="--fx:0px;--fy:-64px;--i:1"/>
-      <circle class="t-goo-blob" cx="100" cy="100" r="20" style="--fx:54px;--fy:-34px;--i:2"/>
+      <circle class="t-goo-blob" cx="100" cy="100" r="20" style="--fx:-54px;--fy:-64px;--i:0"/>
+      <circle class="t-goo-blob" cx="100" cy="100" r="20" style="--fx:0px;--fy:-94px;--i:1"/>
+      <circle class="t-goo-blob" cx="100" cy="100" r="20" style="--fx:54px;--fy:-64px;--i:2"/>
       <circle class="t-goo-blob t-goo-blob-main" cx="100" cy="100" r="20"/>
     </g></svg>
   <div class="home-add-options" id="home-add-options" role="group" aria-label="콘텐츠 추가 방법" aria-hidden="true" inert>
-    <button type="button" class="t-goo-item" style="--fx:-54px;--fy:-34px;--i:0" data-action="zipimport" aria-label="Instagram ZIP 가져오기" tabindex="-1">${icon('folder')}</button>
-    <button type="button" class="t-goo-item" style="--fx:0px;--fy:-64px;--i:1" data-action="linkimport" aria-label="Instagram 링크로 저장" tabindex="-1">${icon('link')}</button>
-    <button type="button" class="t-goo-item" style="--fx:54px;--fy:-34px;--i:2" data-action="screenshotimport" aria-label="캡처 화면으로 추가" tabindex="-1">${icon('galleryAdd')}</button>
+    <button type="button" class="t-goo-item" style="--fx:-54px;--fy:-64px;--i:0" data-action="zipimport" aria-label="Instagram ZIP 가져오기" tabindex="-1">${icon('folder')}</button>
+    <button type="button" class="t-goo-item" style="--fx:0px;--fy:-94px;--i:1" data-action="linkimport" aria-label="Instagram 링크로 저장" tabindex="-1">${icon('link')}</button>
+    <button type="button" class="t-goo-item" style="--fx:54px;--fy:-64px;--i:2" data-action="screenshotimport" aria-label="캡처 화면으로 추가" tabindex="-1">${icon('galleryAdd')}</button>
   </div>
   <button type="button" class="home-add-fab t-goo-main" data-action="addoptions" aria-label="콘텐츠 추가하기" aria-expanded="false" aria-controls="home-add-options"><span class="t-goo-swap"><span class="t-goo-icon">${icon('plus')}</span></span></button>
 </div>`;
 const homeSkeletonCalendar = () => `<section class="hwidget calw pm-skel-calendar" aria-hidden="true">
-  <div class="hwhead"><span class="pm-skel-line pm-skel-calendar-title"></span><span class="pm-skel-line pm-skel-calendar-more"></span></div>
-  <div class="calw-days">${Array.from({length:7}, () => '<span class="pm-skel-day"><i class="pm-skel-line"></i><b class="pm-skel-line"></b></span>').join('')}</div>
-  <div class="calnext"><div class="cnrow"><span class="cncontent"><i class="pm-skel-line"></i></span><span class="cnbadge pm-skel-line"></span></div></div>
+  <div class="hwhead"></div>
+  <div class="calw-days">${Array.from({length:7}, () => '<span class="pm-skel-day"></span>').join('')}</div>
+  <div class="calnext"></div>
 </section>`;
-const homeSkeletonStrip = () => `<div class="strip pm-skel-strip" aria-hidden="true"><div class="strip-roll"><div class="strip-item"><b class="pm-skel-line"></b><span class="pm-skel-line"></span></div></div><span class="strip-hide pm-skel-line"></span></div>`;
-const homeSkeletonCategories = () => `<div class="chiprows homecategories pm-skel-categories" aria-hidden="true"><div class="hc-row">${Array.from({length:3}, () => '<span class="prefchip"><i class="pm-skel-chip-icon"></i><b class="pm-skel-line"></b></span>').join('')}</div></div>`;
-const homeSkeletonRecent = () => `<section class="recentw pm-skel-recent" aria-hidden="true"><h2 class="rwtitle pm-skel-line"></h2><div class="recentrow">${Array.from({length:3}, () => '<div class="rcard"><span class="rcimg"></span><b class="pm-skel-line"></b><small class="pm-skel-line"></small></div>').join('')}</div></section>`;
+const homeSkeletonStrip = () => `<div class="strip pm-skel-strip" aria-hidden="true"><div class="strip-roll"></div></div>`;
+const homeSkeletonCategories = () => `<div class="chiprows homecategories pm-skel-categories" aria-hidden="true"><div class="hc-row">${Array.from({length:3}, () => '<span class="prefchip"><i class="pm-skel-chip-icon"></i></span>').join('')}</div></div>`;
+const homeSkeletonRecent = () => `<section class="recentw pm-skel-recent" aria-hidden="true"><h2 class="rwtitle"></h2><div class="recentrow">${Array.from({length:3}, () => '<div class="rcard"><span class="rcimg"></span></div>').join('')}</div></section>`;
 function homeSkeletonPinned(id){
-  if(id==='photo-stack')return '<div class="home-photo-widget pm-skel-widget-photo"><span class="home-photo-widget-title pm-skel-line"></span><span class="home-photo-stack">' + Array.from({length:3},(_,i)=>`<span class="home-photo-stack-card" data-photo-depth="${i}"></span>`).join('') + '</span></div>';
-  if(id==='deadline-stack')return '<div class="home-deadline-widget pm-skel-widget-deadline"><div class="home-deadline-head"><h3 class="pm-skel-line"></h3></div><div class="t-stack"><div class="t-stack-banner" data-depth="0"><strong class="pm-skel-line"></strong><span class="home-deadline-copy"><b class="pm-skel-line"></b><small class="pm-skel-line"></small></span></div></div></div>';
-  if(id==='recent')return '<div class="home-widget-recent pm-skel-widget-recent"><h3 class="pm-skel-line"></h3><div class="home-widget-thumbs">' + Array.from({length:3},()=>'<span class="pm-skel-widget-thumb"></span>').join('') + '</div></div>';
-  if(id==='featured')return '<div class="home-widget-picture pm-skel-widget-picture"><span class="pm-skel-line"></span></div>';
-  return '<div class="home-widget-metric pm-skel-widget-metric"><span class="home-metric-head"><i class="pm-skel-chip-icon"></i><span class="pm-skel-line"></span></span><strong class="pm-skel-line"></strong><span class="home-metric-caption pm-skel-line"></span></div>';
+  if(id==='photo-stack')return '<div class="home-photo-widget pm-skel-widget-photo"><span class="home-photo-stack">' + Array.from({length:3},(_,i)=>`<span class="home-photo-stack-card" data-photo-depth="${i}"></span>`).join('') + '</span></div>';
+  if(id==='deadline-stack')return '<div class="home-deadline-widget pm-skel-widget-deadline"><div class="home-deadline-head"></div><div class="t-stack"><div class="t-stack-banner" data-depth="0"></div></div></div>';
+  if(id==='recent')return '<div class="home-widget-recent pm-skel-widget-recent"><div class="home-widget-thumbs">' + Array.from({length:3},()=>'<span class="pm-skel-widget-thumb"></span>').join('') + '</div></div>';
+  if(id==='featured')return '<div class="home-widget-picture pm-skel-widget-picture"></div>';
+  return '<div class="home-widget-metric pm-skel-widget-metric"><span class="home-metric-head"><i class="pm-skel-chip-icon"></i></span></div>';
 }
 pages.home = function(){
   const chips = homeCategoryChips();
@@ -192,8 +192,7 @@ pages.home = function(){
   const emptyHome = PM_ENV.development && !items.length && !accountError && !accountLoading;
   // Keep the real carousel/card geometry while account content is arriving.
   const skeletonPick = () => `<div class="pick pm-skel-pick">
-    <span class="pickimg pm-skel-hero"></span><span class="pickword"><i class="pm-skel-line"></i></span>
-    <span class="picktext"><b><i class="pm-skel-line"></i></b><small><i class="pm-skel-line"></i></small></span>
+    <span class="pickimg pm-skel-hero"></span>
     <span class="pickdots"><i class="on"></i><i></i><i></i></span>
   </div>`;
   const heroSkeleton = `<div class="mainpick" data-placeholder="true" aria-hidden="true">${Array.from({length:3}, skeletonPick).join('')}</div>`;
