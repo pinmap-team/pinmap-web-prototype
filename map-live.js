@@ -182,10 +182,22 @@
     mapProviderController?.setPlaces(bounds?list.filter(place=>bounds.contains([place.lat,place.lng])):list);
   }
   const placeKey=place=>place.saved&&place.placeId?place.placeId:`search:${place.id}${place.locationIndex==null?'':':'+place.locationIndex}`;
+  const externalMapLabel=provider=>provider==='naver'?'네이버지도 바로가기':provider==='google'?'구글지도 바로가기':'지도 바로가기';
+  function externalPlaceMapUrl(place,provider) {
+    const name=String(place?.title||'').trim();
+    const address=String(place?.address||'').trim();
+    const location=[name,address==='주소 확인 필요'?'':address].filter(Boolean).join(' ');
+    if(!['naver','google'].includes(provider))return '';
+    if(provider==='naver')return location?`https://map.naver.com/p/search/${encodeURIComponent(location)}`:'';
+    const lat=Number(place?.lat),lng=Number(place?.lng);
+    const hasCoordinates=Number.isFinite(lat)&&Number.isFinite(lng)&&Math.abs(lat)<=90&&Math.abs(lng)<=180&&(lat!==0||lng!==0);
+    const query=hasCoordinates?`${lat},${lng}`:[name,address==='주소 확인 필요'?'':address].filter(Boolean).join(', ');
+    return query?`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(query)}`:'';
+  }
   const placePopupContent=place=>`<div class="lm-place-popup-card" role="dialog" aria-label="${safe(place.title)} 장소 정보">
     <button type="button" class="lm-place-popup-close" data-lm="close-place" aria-label="장소 창 닫기">${icon('close')}</button>
     <div class="lm-place-popup-main"><img src="${safe(place.image||localPhoto(place.kind))}" alt=""><div class="lm-place-popup-copy"><strong>${safe(place.title)}</strong><span>${icon('bookmark')}${safe(place.category||'장소')} · ${safe(place.savedLabel||'저장한 장소')}</span><span>${icon('pin')}${safe(place.address||'주소 정보 없음')}</span></div></div>
-    <div class="lm-place-popup-actions"><button type="button" data-lm="open-place" data-place-key="${safe(placeKey(place))}">상세 보기</button><button type="button" data-lm="popup-course" data-place-key="${safe(placeKey(place))}">코스 만들기</button></div>
+    <div class="lm-place-popup-actions"><button type="button" data-lm="open-place" data-place-key="${safe(placeKey(place))}">상세 보기</button><button type="button" data-lm="external-map" data-place-key="${safe(placeKey(place))}">${externalMapLabel(mapProviderController?.current)}</button></div>
   </div>`;
   function openPlacePopup(place) {
     if(!liveMap)return;
@@ -616,6 +628,8 @@
         else if(result?.current){
           preferredMapProvider=result.current;
           if(result.current==='naver' && /^google_places$/i.test(markerEntries.get(expandedKey)?.place?.coordinateSource||''))clearSelection();
+          const mapLink=document.querySelector('.lm-place-popup-actions [data-lm="external-map"]');
+          if(mapLink)mapLink.textContent=externalMapLabel(result.current);
         }
         break;
       }
@@ -657,7 +671,13 @@
       case 'focus-address':{if(button.closest('.just-dragged'))break;const place=markerEntries.get(button.dataset.placeKey)?.place;if(place)expandPlace(place,true,false);break;}
       case 'close-place':clearSelection();syncMarkerVisibility();renderSheet();break;
       case 'open-place':{if(button.closest('.just-dragged'))break;const place=markerEntries.get(button.dataset.placeKey)?.place;if(!place)break;window.pmDetailPlace={id:place.id,index:place.locationIndex};openDetail(place.id,button);break;}
-      case 'popup-course':{const place=markerEntries.get(button.dataset.placeKey)?.place;if(place?.placeId)window.startNewCourse?.([place.placeId]);break;}
+      case 'external-map':{
+        const place=markerEntries.get(button.dataset.placeKey)?.place;
+        const url=externalPlaceMapUrl(place,mapProviderController?.current);
+        if(url)window.open(url,'_blank','noopener,noreferrer');
+        else toast('지도를 연결한 뒤 다시 눌러 주세요.');
+        break;
+      }
     }
   });
   document.addEventListener('error',event=>{if(event.target.matches?.('.lm-badge-image img'))event.target.hidden=true;},true);

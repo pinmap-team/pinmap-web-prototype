@@ -4,7 +4,7 @@ const fs = require('node:fs');
 const vm = require('node:vm');
 
 const source = fs.readFileSync('map-live.js', 'utf8');
-const popupCode = source.match(/  const placePopupContent=place=>[\s\S]*?\n  function markerIcon\(/)?.[0].replace(/\n  function markerIcon\($/, '');
+const popupCode = source.match(/  const externalMapLabel=provider=>[\s\S]*?\n  function markerIcon\(/)?.[0].replace(/\n  function markerIcon\($/, '');
 assert(popupCode, 'place popup functions exist');
 
 test('a place badge opens an anchored card with the place photo, details, and working actions', () => {
@@ -22,7 +22,8 @@ test('a place badge opens an anchored card with the place photo, details, and wo
     icon: name => `<svg data-icon="${name}"></svg>`,
     safe: value => String(value || '').replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('"', '&quot;'),
     localPhoto: () => 'img/fallback.jpg',
-    placeKey: place => place.placeId
+    placeKey: place => place.placeId,
+    mapProviderController: {current:'naver'}
   });
   vm.runInContext(`${popupCode}\nthis.openPlacePopup=openPlacePopup`, context);
   context.openPlacePopup({ placeId: 'place-1', title: '신성다방', category: '카페', savedLabel: '저장한 장소', address: '서울 성동구', image: 'img/cafe.jpg', lat: 37.54, lng: 127.04 });
@@ -33,7 +34,7 @@ test('a place badge opens an anchored card with the place photo, details, and wo
   assert.match(popup.content, /신성다방/);
   assert.match(popup.content, /서울 성동구/);
   assert.match(popup.content, /data-lm="open-place" data-place-key="place-1"/);
-  assert.match(popup.content, /data-lm="popup-course" data-place-key="place-1"/);
+  assert.match(popup.content, /data-lm="external-map" data-place-key="place-1">네이버지도 바로가기/);
   assert.equal(options.closeButton, false);
   assert.equal(options.maxWidth, 350);
   assert.equal(options.autoPan, true);
@@ -45,13 +46,31 @@ test('place information and action attributes are escaped before entering the ca
     icon: () => '',
     safe: value => String(value || '').replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('"', '&quot;'),
     localPhoto: () => 'img/fallback.jpg',
-    placeKey: place => place.placeId
+    placeKey: place => place.placeId,
+    mapProviderController: {current:'google'}
   });
   vm.runInContext(`${popupCode}\nthis.placePopupContent=placePopupContent`, context);
   const html = context.placePopupContent({ placeId: 'a" onclick="alert(1)', title: '<script>', image: '', lat: 0, lng: 0 });
   assert.doesNotMatch(html, /<script>|data-place-key="a" onclick=/);
   assert.match(html, /&lt;script>/);
   assert.match(html, /img\/fallback\.jpg/);
+  assert.match(html, /구글지도 바로가기/);
+});
+
+test('external map shortcut follows the currently visible map provider', () => {
+  const context=vm.createContext({});
+  vm.runInContext(`${popupCode}\nthis.externalPlaceMapUrl=externalPlaceMapUrl`,context);
+  const place={title:'우사나 사우나 하우스',address:'서울특별시 마포구 동교로12안길',lat:37.550566,lng:126.923418};
+  const naver=new URL(context.externalPlaceMapUrl(place,'naver'));
+  const google=new URL(context.externalPlaceMapUrl(place,'google'));
+  assert.equal(naver.origin,'https://map.naver.com');
+  assert.equal(decodeURIComponent(naver.pathname),'/p/search/우사나 사우나 하우스 서울특별시 마포구 동교로12안길');
+  assert.equal(google.origin,'https://www.google.com');
+  assert.equal(google.pathname,'/maps/search/');
+  assert.equal(google.searchParams.get('api'),'1');
+  assert.equal(google.searchParams.get('query'),'37.550566,126.923418');
+  assert.equal(new URL(context.externalPlaceMapUrl({title:'좌표 없는 장소',address:'서울'},'google')).searchParams.get('query'),'좌표 없는 장소, 서울');
+  assert.equal(context.externalPlaceMapUrl(place,'loading'),'');
 });
 
 test('clicking a map badge opens the place popup', () => {
