@@ -4,7 +4,7 @@
   let categoryObserver;
   let liveMap, pinLayer, locationMarker, locationHeadingMarker, placeController, mapProviderController, courseRouteLayer;
   let clusterMarkers=[];
-  let expandedKey=null, sheetStage='half', sheetHeight=null, sheetDrag=null, suppressSheetClickUntil=0, selectionZoomPending=false;
+  let expandedKey=null, pendingPopupKey=null, restorePopupAfterAccountLoad=false, sheetStage='half', sheetHeight=null, sheetDrag=null, suppressSheetClickUntil=0, selectionZoomPending=false;
   let mapLocationName=null, searchOpen=false, panelTab='places', favoritesOnly=false, selectedCourseId=null, preferredMapProvider='';
   // 2026-11-24: 목록 아이콘 왼쪽 점은 선이 아니라 칠한 원(Figma Icon / list).
   const listIcon=()=>`<svg class="icon pm-list-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6h11 M9 12h11 M9 18h11"/><circle class="pm-list-dot" cx="4.5" cy="6" r="1.3"/><circle class="pm-list-dot" cx="4.5" cy="12" r="1.3"/><circle class="pm-list-dot" cx="4.5" cy="18" r="1.3"/></svg>`;
@@ -221,6 +221,7 @@
   }
   function openPlacePopup(place) {
     const popup=$('#lm-place-popup');if(!popup)return;
+    pendingPopupKey=null;
     if(popupDismissTimer)clearTimeout(popupDismissTimer);
     popupDismissTimer=null;
     popup.classList?.remove('is-closing');
@@ -278,6 +279,7 @@
     element?.setAttribute('aria-controls','lm-selected-place');
   }
   function clearSelection(resetProvider=true,animatePopup=false) {
+    pendingPopupKey=null;
     const popup=$('#lm-place-popup');
     popupGlassObserver?.disconnect();popupGlassObserver=null;
     if(popupDismissTimer)clearTimeout(popupDismissTimer);
@@ -511,24 +513,26 @@
       row?.scrollIntoView({behavior:'smooth',block:'nearest'});
     }
     const resultsPanel=$('#lm-search-results');if(resultsPanel)resultsPanel.hidden=true;
-    if(showPopup){raiseSheetForPlacePopup();openPlacePopup(place);}
-    if(moveMap){
-      const previousZoom=liveMap.getZoom(),zoom=Math.max(previousZoom,15),size=liveMap.getSize();
-      const visibleTop=$('#app .lm-header')?.offsetHeight||132;
-      const visibleBottom=size.y-($('#lm-selected-place .lm-sheet')?.offsetHeight||383);
-      let badgeY=visibleBottom>visibleTop+80?visibleBottom-58:size.y/2;
+    if(showPopup)raiseSheetForPlacePopup();
+    if(moveMap||showPopup){
+      const previousZoom=liveMap.getZoom(),zoom=moveMap?Math.max(previousZoom,15):previousZoom,size=liveMap.getSize();
+      // The anchor is 18px below the marker disc's top edge. At y=390 the
+      // 178px card sits at y=170, with its tail 6px above the disc.
+      const badgeY=Math.min(390,Math.max(230,size.y-180));
+      const point=liveMap.latLngToContainerPoint?.([place.lat,place.lng]);
+      const needsFocus=zoom!==previousZoom||!point||Math.abs(point.x-size.x/2)>2||Math.abs(point.y-badgeY)>2;
       if(showPopup){
-        const mapTop=liveMap.getContainer().getBoundingClientRect().top;
-        const popupBottom=$('#lm-place-popup')?.getBoundingClientRect().bottom-mapTop;
-        const controlsTop=$('#app .lm-drawn-actions')?.getBoundingClientRect().top-mapTop;
-        if(Number.isFinite(popupBottom)&&Number.isFinite(controlsTop)){
-          const target=popupBottom+41,upper=controlsTop-46;
-          badgeY=upper>=target?target:Math.max(popupBottom+24,Math.min(upper,visibleBottom-48));
-        }
+        if(needsFocus&&typeof liveMap.once==='function'){
+          pendingPopupKey=key;
+          const popup=$('#lm-place-popup');if(popup){popup.hidden=true;popup.classList?.remove('is-open');}
+          liveMap.once('moveend',()=>{if(expandedKey===key&&pendingPopupKey===key)openPlacePopup(place);});
+        }else openPlacePopup(place);
       }
-      const centerPoint=liveMap.project([place.lat,place.lng],zoom).add([0,size.y/2-badgeY]);
-      if(zoom!==previousZoom)selectionZoomPending=true;
-      liveMap.setView(liveMap.unproject(centerPoint,zoom),zoom,{animate:true});
+      if(needsFocus){
+        const centerPoint=liveMap.project([place.lat,place.lng],zoom).add([0,size.y/2-badgeY]);
+        if(zoom!==previousZoom)selectionZoomPending=true;
+        liveMap.setView(liveMap.unproject(centerPoint,zoom),zoom,{animate:true});
+      }
     }
   }
   function addLoadedMarker(place){
@@ -566,7 +570,7 @@
     if (!window.L) { status('지도 라이브러리를 불러오지 못했어요.'); return; }
     liveMap = L.map('live-map-canvas',{zoomControl:false,zoomAnimation:false}).setView(center,zoom);
     const dismissPopupOnMapGesture=()=>{
-      if($('#lm-place-popup')?.hidden!==false)return;
+      if($('#lm-place-popup')?.hidden!==false&&!pendingPopupKey)return;
       clearSelection(true,true);
       syncMarkerVisibility();
       renderSheet();
@@ -591,19 +595,16 @@
     if (page !== 'map' || detailId || !liveMap) return;
     const selected = markerEntries.get(expandedKey)?.place;
     const popup=$('#lm-place-popup');
-    const restorePopup=Boolean(selected?.saved && popup && !popup.hidden);
+    const restorePopup=Boolean(selected?.saved && popup && (!popup.hidden||pendingPopupKey===placeKey(selected)));
     if (selected?.saved) window.pmMapFocus = selected.placeId;
+    restorePopupAfterAccountLoad=restorePopup;
     render();
-    if(restorePopup){
-      const refreshed=markerEntries.get(placeKey(selected))?.place;
-      if(refreshed)openPlacePopup(refreshed);
-    }
   });
   pages.map=content; // Register the active map renderer with the shared route policy.
   render = function() {
     categoryObserver?.disconnect();
     popupGlassObserver?.disconnect();popupGlassObserver=null;
-    sheetDrag=null;expandedKey=null;selectionZoomPending=false;markerEntries.clear();
+    sheetDrag=null;expandedKey=null;pendingPopupKey=null;selectionZoomPending=false;markerEntries.clear();
     window.unmountCourseMap?.();
     window.unmountCourseThumbnails?.();
     stopLocation();
@@ -615,6 +616,8 @@
     const exactPlace = typeof focusId === 'string';
     const focused = focusId == null ? [] : savedPlaces().filter(place=>exactPlace ? place.placeId===focusId : place.id===focusId);
     const target = focused[0];
+    const reopenPopup=Boolean(restorePopupAfterAccountLoad&&exactPlace&&target);
+    restorePopupAfterAccountLoad=false;
     if (focusId != null) {
       window.pmMapFocus = null;
       searchResults = null; searchQuery = ''; category = 'all';
@@ -637,7 +640,7 @@
       if(searchOpen&&searchQuery)searchPlaces(searchQuery); else if(searchResults)showResults();
       if (target && liveMap) {
         if (focused.length>1) liveMap.fitBounds(focused.map(place=>[place.lat,place.lng]),{maxZoom:15,padding:[48,48]});
-        expandPlace(target,exactPlace,!exactPlace);
+        expandPlace(target,exactPlace,!exactPlace,reopenPopup);
         if (exactPlace) {
           const marker=markerEntries.get(placeKey(target))?.marker.getElement();
           (marker||liveMap.getContainer()).focus({preventScroll:true});

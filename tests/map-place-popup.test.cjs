@@ -125,7 +125,36 @@ test('opening a place raises a low sheet once and never locks it', () => {
   height=500;
   context.raiseSheetForPlacePopup();
   assert.equal(stages.length,2,'an already raised sheet keeps its height');
-  assert.match(source,/if\(showPopup\)\{raiseSheetForPlacePopup\(\);openPlacePopup\(place\);\}/);
+  assert.match(source,/if\(showPopup\)raiseSheetForPlacePopup\(\);/);
+});
+
+test('every selected map badge reaches one focus point before its card opens', () => {
+  const code=source.match(/  function expandPlace\(place,moveMap=true,scrollCard=true,showPopup=false\) \{[\s\S]*?\n  \}/)?.[0];
+  assert(code);
+  const places=[{placeId:'a',lat:37.5,lng:127.0},{placeId:'b',lat:37.6,lng:127.1}];
+  const centers=[];
+  let moved,opened=[];
+  const popup={hidden:false,classList:{remove(){}}};
+  const context=vm.createContext({
+    expandedKey:null,placeKey:place=>place.placeId,markerEntries:new Map(places.map(place=>[place.placeId,{place,marker:{}}])),
+    mapProviderController:{current:'google',selectPlace(){}},document:{querySelectorAll:()=>[]},window:{PinmapFx:{landCard(){}}},
+    $:()=>popup,clearSelection(){},syncMarkerVisibility(){},updateMarker(){},raiseSheetForPlacePopup(){},
+    openPlacePopup(place){opened.push(place.placeId);popup.hidden=false;},
+    liveMap:{getZoom:()=>15,getSize:()=>({x:402,y:874}),latLngToContainerPoint:()=>({x:40,y:80}),
+      project:()=>({add:([dx,dy])=>({dx,dy})}),unproject:point=>point,
+      once(type,callback){assert.equal(type,'moveend');moved=callback;},
+      setView(center){centers.push(center);}}
+  });
+  vm.runInContext(`${code}\nthis.expandPlace=expandPlace`,context);
+  for(const place of places){
+    context.expandPlace(place,false,false,true);
+    assert.equal(popup.hidden,true,'the card waits until the marker reaches focus');
+    assert.equal(opened.length,centers.length-1);
+    moved();
+    assert.equal(opened.at(-1),place.placeId);
+  }
+  assert.deepEqual(centers.map(center=>center.dy),[47,47],'both markers target the same y=390 anchor');
+  assert.deepEqual(centers.map(center=>center.dx),[0,0],'both markers target the horizontal center');
 });
 
 test('the glass card and tail share one rounded silhouette', () => {
@@ -386,22 +415,23 @@ test('clicking a grouped badge at maximum zoom opens its selected place popup', 
   assert.deepEqual(selected.slice(1), [true, false, true]);
 });
 
-test('account data refresh keeps an already open place popup visible', () => {
+test('account data refresh restores an open or pending place popup', () => {
   const oldPlace={placeId:'place-1',saved:true};
-  const refreshedPlace={placeId:'place-1',saved:true,title:'카페모호'};
   let onLoaded;
-  let reopened;
-  const markerEntries=new Map([['place-1',{place:oldPlace}]]);
   const reloadCode=source.match(/  window\.addEventListener\('pinmap:account-loaded', \(\) => \{[\s\S]*?\n  \}\);/)?.[0];
   assert(reloadCode);
-  const context=vm.createContext({
-    window:{addEventListener(type,callback){if(type==='pinmap:account-loaded')onLoaded=callback;}},
-    page:'map',detailId:null,liveMap:{},expandedKey:'place-1',markerEntries,
-    $:()=>({hidden:false}),placeKey:place=>place.placeId,
-    render(){markerEntries.set('place-1',{place:refreshedPlace});},
-    openPlacePopup(place){reopened=place;}
-  });
-  vm.runInContext(reloadCode,context);
-  onLoaded();
-  assert.equal(reopened,refreshedPlace);
+  for(const [hidden,pending] of [[false,null],[true,'place-1']]){
+    let preserve;
+    const context=vm.createContext({
+      window:{addEventListener(type,callback){if(type==='pinmap:account-loaded')onLoaded=callback;}},
+      page:'map',detailId:null,liveMap:{},expandedKey:'place-1',pendingPopupKey:pending,restorePopupAfterAccountLoad:false,
+      markerEntries:new Map([['place-1',{place:oldPlace}]]),$:()=>({hidden}),placeKey:place=>place.placeId,
+      render(){preserve=context.restorePopupAfterAccountLoad;}
+    });
+    vm.runInContext(reloadCode,context);
+    onLoaded();
+    assert.equal(preserve,true,'a visible or camera-pending popup survives the account refresh');
+    assert.equal(context.window.pmMapFocus,'place-1');
+  }
+  assert.match(source,/expandPlace\(target,exactPlace,!exactPlace,reopenPopup\)/);
 });
