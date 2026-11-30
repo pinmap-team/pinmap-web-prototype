@@ -5,6 +5,33 @@ const vm=require('node:vm');
 
 const source=fs.readFileSync('map-live.js','utf8');
 
+test('favorite filter keeps the current sheet height and selected tab',()=>{
+  let click;
+  const stages=[];
+  const button={dataset:{lm:'favorite-filter'},classList:{toggle(){}},setAttribute(){}};
+  const input={value:'',blur(){}};
+  const context=vm.createContext({
+    document:{addEventListener(type,handler){if(type==='click')click=handler}},
+    favoritesOnly:false,sheetStage:'half',panelTab:'courses',
+    playHeartMotion(){},selectCategory(){},showResults(){},refreshRecentSearches(){},markers(){},
+    setSheetStage(stage){stages.push(stage)},requestAnimationFrame(){},fitFavoritePlaces(){},
+    $:selector=>selector==='#lm-search input'?input:selector==='#app .live-map'?{classList:{remove(){}}}:{setAttribute(){}},
+    switchPanelTab(){throw Error('favorite filter must keep the selected tab')}
+  });
+  const handler=source.match(/  document\.addEventListener\('click',event => \{[\s\S]*?\n  \}\);/)?.[0];
+  assert.ok(handler);
+  vm.runInContext(handler,context);
+  const event={target:{closest:selector=>selector==='[data-lm]'?button:null}};
+  click(event);
+  assert.equal(context.sheetStage,'half');
+  assert.equal(context.panelTab,'courses');
+  assert.equal(context.favoritesOnly,true);
+  click(event);
+  assert.equal(context.sheetStage,'half');
+  assert.equal(context.panelTab,'courses');
+  assert.deepEqual(stages,['half','half']);
+});
+
 test('favorite overview fits all provider-visible places between header and sheet controls',()=>{
   const code=source.match(/  function fitFavoritePlaces\(\) \{[\s\S]*?\n  \}/)?.[0];
   assert.ok(code);

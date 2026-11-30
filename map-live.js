@@ -4,7 +4,7 @@
   let categoryObserver;
   let liveMap, pinLayer, locationMarker, locationHeadingMarker, placeController, mapProviderController, courseRouteLayer;
   let clusterMarkers=[];
-  let expandedKey=null, sheetStage='half', sheetStageBeforeFavorites=null, sheetStageBeforePopup=null, sheetDrag=null, suppressSheetClickUntil=0;
+  let expandedKey=null, sheetStage='half', sheetStageBeforePopup=null, sheetDrag=null, suppressSheetClickUntil=0;
   let mapLocationName=null, searchOpen=false, panelTab='places', favoritesOnly=false, selectedCourseId=null, preferredMapProvider='';
   // 2026-11-24: 목록 아이콘 왼쪽 점은 선이 아니라 칠한 원(Figma Icon / list).
   const listIcon=()=>`<svg class="icon pm-list-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6h11 M9 12h11 M9 18h11"/><circle class="pm-list-dot" cx="4.5" cy="6" r="1.3"/><circle class="pm-list-dot" cx="4.5" cy="12" r="1.3"/><circle class="pm-list-dot" cx="4.5" cy="18" r="1.3"/></svg>`;
@@ -506,7 +506,8 @@
   pages.map=content; // Register the active map renderer with the shared route policy.
   render = function() {
     categoryObserver?.disconnect();
-    sheetDrag=null;expandedKey=null;sheetStage=favoritesOnly?'peek':'half';markerEntries.clear();
+    sheetDrag=null;expandedKey=null;markerEntries.clear();
+    if(sheetStageBeforePopup){sheetStage=sheetStageBeforePopup;sheetStageBeforePopup=null;}
     window.unmountCourseMap?.();
     window.unmountCourseThumbnails?.();
     stopLocation();
@@ -655,16 +656,13 @@
         button.setAttribute('aria-pressed',String(favoritesOnly));
         playHeartMotion(button,favoritesOnly);
         if(favoritesOnly){
-          sheetStageBeforeFavorites=sheetStage;
           selectCategory('all');
           searchResults=null;searchQuery='';searchOpen=false;
           const input=$('#lm-search input');if(input){input.value='';input.blur();}
           $('#app .live-map')?.classList.remove('is-searching');
           $('#lm-search .lm-drawn-clear')?.setAttribute('hidden','');
           showResults();refreshRecentSearches();
-          switchPanelTab('places');
-          sheetStage='peek';
-        }else if(sheetStageBeforeFavorites){sheetStage=sheetStageBeforeFavorites;sheetStageBeforeFavorites=null;}
+        }
         markers();
         setSheetStage(sheetStage);
         if(favoritesOnly)requestAnimationFrame(fitFavoritePlaces);
