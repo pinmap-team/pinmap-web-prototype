@@ -5,6 +5,8 @@
   let liveMap, pinLayer, locationMarker, locationHeadingMarker, placeController, mapProviderController, courseRouteLayer;
   let clusterMarkers=[];
   let expandedKey=null, pendingPopupKey=null, restorePopupAfterAccountLoad=false, sheetStage='half', sheetHeight=null, sheetDrag=null, suppressSheetClickUntil=0, selectionZoomPending=false;
+  let pendingDomesticFocus=null;
+  const failedDomesticFocus=new Set();
   let mapLocationName=null, searchOpen=false, panelTab='places', favoritesOnly=false, selectedCourseId=null, preferredMapProvider='';
   // 2026-11-24: 목록 아이콘 왼쪽 점은 선이 아니라 칠한 원(Figma Icon / list).
   const listIcon=()=>`<svg class="icon pm-list-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6h11 M9 12h11 M9 18h11"/><circle class="pm-list-dot" cx="4.5" cy="6" r="1.3"/><circle class="pm-list-dot" cx="4.5" cy="12" r="1.3"/><circle class="pm-list-dot" cx="4.5" cy="18" r="1.3"/></svg>`;
@@ -69,6 +71,7 @@
         image:place.photo||libPhoto(item)||sample?.image||localPhoto(item.mapKind||''),
         sourceTitle:item.title,title:place.title,address:place.address||'주소 확인 필요',
         areaHint:loc?.area_hint||'',coordinateSource:loc?.coordinate_source||loc?.provider||'',
+        resolutionStatus:loc?window.PinmapDomesticPlaces?.status(loc):undefined,
         countryCode:loc?.country_code||loc?.countryCode||'',category:item.category||item.type,
         description:item.desc||'',searchSummary:item.searchSummary||'',
         savedLabel:loc?.review_required?'지도 검색 위치(확인 필요)':savedAgo(item)+' 저장',
@@ -529,6 +532,7 @@
     else if(searchOpen){searchOpen=false;$('#app .live-map')?.classList.remove('is-searching');$('#lm-search input')?.blur();refreshRecentSearches();}
   });
   function expandPlace(place,moveMap=true,scrollCard=true,showPopup=false) {
+    if(pendingDomesticFocus&&pendingDomesticFocus.placeId!==placeKey(place))pendingDomesticFocus=null;
     if(mapProviderController?.current==='naver' && /^google_places$/i.test(place.coordinateSource||'')){
       toast('구글에서 확인한 장소예요. 오른쪽 G 버튼으로 지도를 바꿔 주세요.');
       return;
@@ -562,7 +566,14 @@
   }
   function addLoadedMarker(place){
     const key=placeKey(place),existing=markerEntries.get(key);
-    if(existing){existing.place=place;return false;}
+    if(existing){
+      const moved=existing.place.lat!==place.lat||existing.place.lng!==place.lng;
+      const changed=moved||existing.place.coordinateSource!==place.coordinateSource||existing.place.address!==place.address;
+      existing.place=place;
+      if(moved)existing.marker.setLatLng([place.lat,place.lng]);
+      if(expandedKey===key)mapProviderController?.selectPlace(place);
+      return changed;
+    }
     const marker=L.marker([place.lat,place.lng],{title:place.title,icon:markerIcon(place),bubblingMouseEvents:false});
     const entry={place,marker};markerEntries.set(key,entry);
     marker.on('click',()=>expandPlace(entry.place,false,true,true));
@@ -593,6 +604,7 @@
     if (!window.L) { status('지도 라이브러리를 불러오지 못했어요.'); return; }
     liveMap = L.map('live-map-canvas',{zoomControl:false,zoomAnimation:false}).setView(center,zoom);
     const dismissPopupOnMapGesture=()=>{
+      pendingDomesticFocus=null;
       if($('#lm-place-popup')?.hidden!==false&&!pendingPopupKey)return;
       clearSelection(true,true);
       syncMarkerVisibility();
@@ -607,6 +619,7 @@
     mapProviderController=window.attachPinmapBasemap(liveMap,updateMapState,{preferredProvider:initialProvider});
     courseRouteLayer=L.layerGroup().addTo(liveMap);
     pinLayer = L.layerGroup().addTo(liveMap); markers(); drawLocation();
+    window.PinmapDomesticPlaces?.resolve(items);
     locate({recenter:followLocation&&!mapLocationName&&!searchResults,automatic:true});
     liveMap.on('moveend', () => { center=[liveMap.getCenter().lat,liveMap.getCenter().lng]; zoom=liveMap.getZoom(); syncProviderPlaces();syncMarkerVisibility(); if(searchOpen&&searchQuery&&!expandedKey)searchPlaces(searchQuery);else refreshSheetPlaces(); if($('#lm-place-popup')?.hidden===false)requestAnimationFrame(positionPlacePopup); });
     requestAnimationFrame(() => liveMap?.invalidateSize());
@@ -614,6 +627,17 @@
   // Account pages can finish loading after the map opens. Rebuild its pins and
   // categories once the final set of saved places is available.
   window.addEventListener('pinmap:account-content-partial',syncPartialPlaces);
+  window.addEventListener('pinmap:domestic-place-resolved',event=>{
+    if(pendingDomesticFocus&&event.detail?.itemId===pendingDomesticFocus.itemId&&event.detail?.index===pendingDomesticFocus.index){
+      const {placeId:focus}=pendingDomesticFocus;
+      pendingDomesticFocus=null;
+      window.pmMapFocus=focus;
+      if(event.detail?.status!=='matched'){failedDomesticFocus.add(focus);preferredMapProvider='google';}
+      if(page==='map'&&!detailId)render();
+      return;
+    }
+    syncPartialPlaces();
+  });
   window.addEventListener('pinmap:account-loaded', () => {
     if (page !== 'map' || detailId || !liveMap) return;
     const selected = markerEntries.get(expandedKey)?.place;
@@ -633,18 +657,20 @@
     stopLocation();
     if (liveMap) { liveMap.remove(); liveMap=null; mapProviderController=null; courseRouteLayer=null; locationMarker=null; locationHeadingMarker=null; }
     const isMap = page === 'map' && !detailId;
+    if(!isMap)pendingDomesticFocus=null;
     document.body.classList.toggle('live-map-page',isMap);
     // A post focus fits all its places. A detail link selects one saved marker.
     const focusId = isMap ? window.pmMapFocus : null;
     const exactPlace = typeof focusId === 'string';
     const focused = focusId == null ? [] : savedPlaces().filter(place=>exactPlace ? place.placeId===focusId : place.id===focusId);
     const target = focused[0];
+    const awaitingDomestic=Boolean(exactPlace&&target&&!failedDomesticFocus.has(target.placeId)&&(!target.resolutionStatus||target.resolutionStatus==='pending')&&/^google_places$/i.test(target.coordinateSource||'')&&window.PinmapMapProviders.isKoreanCoordinate(target));
     const reopenPopup=Boolean(restorePopupAfterAccountLoad&&exactPlace&&target);
     restorePopupAfterAccountLoad=false;
     if (focusId != null) {
       window.pmMapFocus = null;
       searchResults = null; searchQuery = ''; category = 'all';
-      if (target) { center = [target.lat,target.lng]; zoom = 15; }
+      if (target&&!awaitingDomestic) { center = [target.lat,target.lng]; zoom = 15; }
       if (exactPlace && target) {
         searchOpen = false;
         panelTab = 'places';
@@ -657,11 +683,15 @@
       alignCategoryIndicator(categoryBar);
       categoryObserver=new ResizeObserver(()=>alignCategoryIndicator(categoryBar));
       categoryObserver.observe(categoryBar);
-      const initialProvider = exactPlace && window.PinmapMapProviders.needsGoogle(target) ? 'google' : preferredMapProvider;
+      const initialProvider = exactPlace&&target
+        ? window.PinmapMapProviders.isKoreanCoordinate(target)&&!failedDomesticFocus.has(target.placeId)&&
+          (!/^google_places$/i.test(target.coordinateSource||'')||awaitingDomestic)?'naver':'google'
+        : preferredMapProvider;
       mount(focusId==null,initialProvider);
+      if(awaitingDomestic)pendingDomesticFocus={placeId:target.placeId,itemId:target.id,index:target.locationIndex};
       if(favoritesOnly&&focusId==null)requestAnimationFrame(fitFavoritePlaces);
       if(searchOpen&&searchQuery)searchPlaces(searchQuery); else if(searchResults)showResults();
-      if (target && liveMap) {
+      if (target && liveMap&&!awaitingDomestic) {
         if (focused.length>1) liveMap.fitBounds(focused.map(place=>[place.lat,place.lng]),{maxZoom:15,padding:[48,48]});
         expandPlace(target,exactPlace,!exactPlace,reopenPopup);
         if (exactPlace) {

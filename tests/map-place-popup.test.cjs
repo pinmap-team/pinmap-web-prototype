@@ -160,7 +160,7 @@ test('every selected map badge reaches one focus point before its card opens', (
   let moved,opened=[];
   const popup={hidden:false,classList:{remove(){}}};
   const context=vm.createContext({
-    expandedKey:null,placeKey:place=>place.placeId,markerEntries:new Map(places.map(place=>[place.placeId,{place,marker:{}}])),
+    expandedKey:null,pendingDomesticFocus:null,placeKey:place=>place.placeId,markerEntries:new Map(places.map(place=>[place.placeId,{place,marker:{}}])),
     mapProviderController:{current:'google',selectPlace(){}},document:{querySelectorAll:()=>[]},window:{PinmapFx:{landCard(){}}},
     $:()=>popup,clearSelection(){},syncMarkerVisibility(){},updateMarker(){},refreshSheetPlaces(){},raiseSheetForPlacePopup(){},
     openPlacePopup(place){opened.push(place.placeId);popup.hidden=false;},
@@ -261,7 +261,7 @@ test('selecting a place marks only its automatic zoom for popup preservation',()
   let mapZoom=13,flagAtSetView;
   const popup={hidden:true,getBoundingClientRect:()=>({bottom:320})};
   const context=vm.createContext({
-    expandedKey:'place-1',selectionZoomPending:false,placeKey:item=>item.placeId,
+    expandedKey:'place-1',pendingDomesticFocus:null,selectionZoomPending:false,placeKey:item=>item.placeId,
     markerEntries:new Map([['place-1',{place,marker:{}}]]),
     mapProviderController:{current:'google',selectPlace(){}},
     document:{querySelectorAll:()=>[]},window:{},
@@ -370,11 +370,12 @@ test('partial account places become selectable without replacing an open popup',
   const loaded=[first];
   const entries=new Map();
   let placeRefreshes=0,visibilitySyncs=0,providerSyncs=0;
+  const markerMoves=[];
   const scroll={scrollTop:42};
   const context=vm.createContext({
-    page:'map',detailId:null,liveMap:{},pinLayer:{},markerEntries:entries,
+    page:'map',detailId:null,liveMap:{},pinLayer:{},markerEntries:entries,expandedKey:null,
     visiblePlaces:()=>loaded,placeKey:place=>place.placeId,
-    L:{marker(){return {on(){return this;}}}},markerIcon:()=>({}),
+    L:{marker(){return {on(){return this;},setLatLng(point){markerMoves.push(point);}}}},markerIcon:()=>({}),
     $:selector=>selector==='#lm-selected-place .lm-sheet-scroll'?scroll:null,
     syncProviderPlaces(){providerSyncs++;},syncMarkerVisibility(){visibilitySyncs++;},
     refreshSheetPlaces(){placeRefreshes++;},status(){},
@@ -394,6 +395,11 @@ test('partial account places become selectable without replacing an open popup',
   assert.equal(providerSyncs,2);
   vm.runInContext('syncPartialPlaces()',context);
   assert.equal(placeRefreshes,2,'unchanged partial content does not replace the list');
+  loaded[0]={...first,lat:37.541,coordinateSource:'naver_local_search'};
+  vm.runInContext('syncPartialPlaces()',context);
+  assert.equal(markerMoves[0][0],37.541,'a rechecked Naver coordinate moves the existing badge');
+  assert.equal(markerMoves[0][1],127.04);
+  assert.equal(placeRefreshes,3,'a rechecked badge refreshes the nearby list');
 });
 
 test('map movement refreshes places without remounting or resizing the sheet',()=>{

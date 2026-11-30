@@ -96,7 +96,7 @@ test('selected geographic badge aligns between the detail card and controls',()=
   const place={placeId:'saved:1',lat:37.55,lng:126.92,coordinateSource:'naver'};
   const context=vm.createContext({
     mapProviderController:{current:'naver',selectPlace(){}},markerEntries:new Map([[place.placeId,{place,marker:{}}]]),
-    expandedKey:null,placeKey:value=>value.placeId,clearSelection(){},syncMarkerVisibility(){},updateMarker(){},refreshSheetPlaces(){},
+    expandedKey:null,pendingDomesticFocus:null,placeKey:value=>value.placeId,clearSelection(){},syncMarkerVisibility(){},updateMarker(){},refreshSheetPlaces(){},
     window:{PinmapFx:{landCard(){}}},document:{querySelectorAll:()=>[]},
     $:selector=>selector==='#lm-place-popup'?{getBoundingClientRect:()=>({bottom:347})}:
       selector==='#app .lm-drawn-actions'?{getBoundingClientRect:()=>({top:579})}:
