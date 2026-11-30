@@ -42,6 +42,43 @@ test('a place badge opens the same centered card clear of the top chips and bott
   assert.match(css,/\.lm-place-popup\{[^}]*left:50%;top:168px!important/);
 });
 
+test('dragging the map fades the popup and fixed badge, then restores the map badge', () => {
+  const classes=new Set(['is-open']);
+  const anchorClasses=new Set(['is-selected']);
+  const classList=set=>({add:name=>set.add(name),remove:(...names)=>names.forEach(name=>set.delete(name)),contains:name=>set.has(name)});
+  const anchor={classList:classList(anchorClasses)};
+  const popup={hidden:false,inert:false,classList:classList(classes),replaceChildren(){this.cleared=true;}};
+  let drag,finish,delay,selected='place-1',syncs=0;
+  const context=vm.createContext({
+    liveMap:{on(type,callback){if(type==='dragstart')drag=callback;}},
+    $:selector=>selector==='#lm-place-popup'?popup:{classList:classList(new Set())},
+    markerEntries:new Map([['place-1',{marker:{getElement:()=>anchor}}]]),
+    get expandedKey(){return selected;},set expandedKey(value){selected=value;},
+    popupDismissTimer:null,dismissingAnchor:null,sheetStageBeforePopup:null,
+    window:{matchMedia:()=>({matches:false})},document:{querySelectorAll:()=>[]},
+    updateMarker(){},syncMarkerVisibility(){syncs++;},renderSheet(){syncs++;},
+    mapProviderController:{selectPlace(){}},
+    setTimeout(callback,ms){finish=callback;delay=ms;return 1;},clearTimeout(){}
+  });
+  const clearCode=source.match(/  function clearSelection\(resetProvider=true,animatePopup=false\) \{[\s\S]*?\n  \}/)?.[0];
+  const dragCode=source.match(/    liveMap\.on\('dragstart',\(\)=>\{[\s\S]*?\n    \}\);/)?.[0];
+  assert(clearCode&&dragCode);
+  vm.runInContext(`${clearCode}\n${dragCode}`,context);
+  drag();
+  assert.equal(selected,null);
+  assert.equal(popup.hidden,false,'the popup stays mounted during its exit motion');
+  assert.equal(popup.inert,true);
+  assert.equal(classes.has('is-closing'),true);
+  assert.equal(anchorClasses.has('is-dismissing-anchor'),true);
+  assert.equal(delay,150);
+  assert.equal(syncs,2);
+  finish();
+  assert.equal(popup.hidden,true);
+  assert.equal(popup.cleared,true);
+  assert.equal(anchorClasses.has('is-dismissing-anchor'),false);
+  assert.equal(classes.has('is-closing'),false);
+});
+
 test('place information and action attributes are escaped before entering the card', () => {
   const context = vm.createContext({
     icon: () => '',

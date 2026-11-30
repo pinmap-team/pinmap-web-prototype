@@ -3054,3 +3054,11 @@ Figma의 colors/accent 변수(VariableID:1393:207), 선택 카드·관심 키워
 - Before: circular arrow buttons flanked equal-size dots.
 - After: only centered dots remain, with one active pill. Removed unused arrow markup, click handling and styles.
 - Validation: updated existing gallery navigation tests for active-dot synchronization and bounds; full suite and production visual checks follow.
+
+### 2026-11-30 지도 드래그 시 장소 말풍선 닫기
+
+- 규칙: 열린 장소 말풍선과 화면 고정 뱃지는 사용자가 지도 배경을 드래그하기 시작하면 함께 닫힌다. 장소 선택으로 발생한 자동 지도 이동은 닫힘을 일으키지 않는다.
+- 적용 전: 지도를 드래그해도 말풍선과 뱃지가 화면에 고정된 채 남았다.
+- 적용 후: Leaflet의 `dragstart`에서 선택을 해제하고 말풍선·꼬리·뱃지를 150ms 동안 0.99배 축소하며 투명하게 만든다. 원래 지도 좌표의 뱃지는 닫힘이 끝난 뒤 나타난다. 움직임 줄이기 설정에서는 즉시 닫는다.
+- 판정·근거: 지도 드래그 이벤트의 닫힘·150ms 후 원래 뱃지 복원 회귀 검사와 전체 자동 검사 219개 통과. 로컬 로그인 화면은 열렸으나 현재 계정의 지도에 좌표가 있는 장소가 없어 실제 장소창 드래그의 시각 검증은 미완료다. 말풍선 닫힘은 Transitions UI Agent의 메뉴 닫힘 패턴을 따르며 기존 디자인 색상과 위치는 유지한다.
+- 수정내용: `map-live.js`, `design-alignment.css`, 지도 계약, 정적 자산 버전.

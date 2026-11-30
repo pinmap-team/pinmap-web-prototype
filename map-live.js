@@ -77,7 +77,7 @@
   };
   function content() {
     if(!mapCategories().some(([id])=>id===category))category='all';
-    return `<section class="live-map lm-drawn-map${searchOpen?' is-searching':''}" aria-label="지도에서 장소 탐색"><div id="live-map-canvas"></div><div class="lm-place-popup" id="lm-place-popup" hidden></div>
+    return `<section class="live-map lm-drawn-map${searchOpen?' is-searching':''}" aria-label="지도에서 장소 탐색"><div id="live-map-canvas"></div><div class="lm-place-popup t-dropdown" data-origin="bottom-center" id="lm-place-popup" hidden></div>
       <header class="lm-header">
         <h1 class="lm-sr-only">지도에서 저장한 장소 찾기</h1>
         <form class="lm-drawn-search" id="lm-search" role="search">${icon('search')}<input name="q" type="search" enterkeyhint="search" aria-label="지도 저장 장소 검색" placeholder="근처 장소 검색" value="${safe(searchQuery)}" autocomplete="off" maxlength="80"><button type="button" class="lm-drawn-clear" data-lm="clear-search" aria-label="검색어 지우기" ${searchQuery?'':'hidden'}>${icon('close')}</button></form>
@@ -184,6 +184,7 @@
   }
   const placeKey=place=>place.saved&&place.placeId?place.placeId:`search:${place.id}${place.locationIndex==null?'':':'+place.locationIndex}`;
   const externalMapLabel=provider=>provider==='naver'?'네이버지도 바로가기':provider==='google'?'구글지도 바로가기':'지도 바로가기';
+  let popupDismissTimer=null, dismissingAnchor=null;
   function externalPlaceMapUrl(place,provider) {
     const name=String(place?.title||'').trim();
     if(!name||!['naver','google'].includes(provider))return '';
@@ -197,6 +198,13 @@
   </div><svg class="lm-place-popup-tail" viewBox="0 0 32 18" aria-hidden="true"><path d="M0 0 C8 0 10 16 16 18 C22 16 24 0 32 0 Z"/></svg><span class="lm-popup-fixed-marker lm-drawn-marker is-selected${favoritesOnly&&place.favorite?' is-favorite':''}" aria-hidden="true"><span class="lm-drawn-marker-body">${favoritesOnly&&place.favorite?markerDisc(favoriteMarkerGlyph()):categoryMarkerDisc(place.categoryId||place.kind)}<span class="lm-drawn-marker-label">${safe(place.title)}</span></span></span>`;
   function openPlacePopup(place) {
     const popup=$('#lm-place-popup');if(!popup)return;
+    if(popupDismissTimer)clearTimeout(popupDismissTimer);
+    popupDismissTimer=null;
+    dismissingAnchor?.classList.remove('is-dismissing-anchor');
+    dismissingAnchor=null;
+    popup.classList?.remove('is-closing');
+    popup.classList?.add('is-open');
+    popup.inert=false;
     if(sheetStage!=='peek'){
       sheetStageBeforePopup=sheetStage;
       setSheetStage('peek');
@@ -238,8 +246,29 @@
     element?.setAttribute('aria-current',String(expanded));
     element?.setAttribute('aria-controls','lm-selected-place');
   }
-  function clearSelection(resetProvider=true) {
-    const popup=$('#lm-place-popup');if(popup){popup.hidden=true;popup.replaceChildren();}
+  function clearSelection(resetProvider=true,animatePopup=false) {
+    const popup=$('#lm-place-popup');
+    if(popupDismissTimer)clearTimeout(popupDismissTimer);
+    popupDismissTimer=null;
+    dismissingAnchor?.classList.remove('is-dismissing-anchor');
+    dismissingAnchor=null;
+    if(popup){
+      if(animatePopup&&!popup.hidden&&!window.matchMedia?.('(prefers-reduced-motion: reduce)').matches){
+        dismissingAnchor=markerEntries.get(expandedKey)?.marker.getElement();
+        dismissingAnchor?.classList.add('is-dismissing-anchor');
+        popup.classList.remove('is-open');popup.classList.add('is-closing');
+        popup.inert=true;
+        popupDismissTimer=setTimeout(()=>{
+          popupDismissTimer=null;
+          if(!popup.classList.contains('is-closing'))return;
+          popup.hidden=true;popup.replaceChildren();popup.classList.remove('is-closing');popup.inert=false;
+          dismissingAnchor?.classList.remove('is-dismissing-anchor');
+          dismissingAnchor=null;
+        },150);
+      }else{
+        popup.hidden=true;popup.replaceChildren();popup.classList?.remove('is-open','is-closing');popup.inert=false;
+      }
+    }
     if(sheetStageBeforePopup){const previous=sheetStageBeforePopup;sheetStageBeforePopup=null;setSheetStage(previous);}
     if(expandedKey&&markerEntries.has(expandedKey))updateMarker(markerEntries.get(expandedKey),false);
     expandedKey=null;
@@ -482,6 +511,12 @@
   function mount(followLocation=true, initialProvider=preferredMapProvider) {
     if (!window.L) { status('지도 라이브러리를 불러오지 못했어요.'); return; }
     liveMap = L.map('live-map-canvas',{zoomControl:false,zoomAnimation:false}).setView(center,zoom);
+    liveMap.on('dragstart',()=>{
+      if($('#lm-place-popup')?.hidden!==false)return;
+      clearSelection(true,true);
+      syncMarkerVisibility();
+      renderSheet();
+    });
     mapProviderController=window.attachPinmapBasemap(liveMap,updateMapState,{preferredProvider:initialProvider});
     courseRouteLayer=L.layerGroup().addTo(liveMap);
     pinLayer = L.layerGroup().addTo(liveMap); markers(); drawLocation();
