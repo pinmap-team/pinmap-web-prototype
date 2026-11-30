@@ -181,7 +181,7 @@ function gestureHarness(){
     get expandedKey(){return selected;},set expandedKey(value){selected=value;},
     popupDismissTimer:null,dismissingAnchor:null,popupGlassObserver:null,selectionZoomPending:false,
     window:{matchMedia:()=>({matches:false})},document:{querySelectorAll:()=>[]},
-    updateMarker(){},syncMarkerVisibility(){syncs++;},renderSheet(){syncs++;},
+    updateMarker(){},syncMarkerVisibility(){syncs++;},refreshSheetPlaces(){syncs++;},
     mapProviderController:{selectPlace(){}},
     setTimeout(callback,ms){finish=callback;delay=ms;return 1;},clearTimeout(){}
   });
@@ -306,7 +306,7 @@ test('clicking a map badge opens the place popup', () => {
     L: { marker() { return { on(type, callback) { if (type === 'click') click = callback; } }; } },
     visiblePlaces: () => [place], clearSelection() {}, syncProviderPlaces() {},
     markerIcon() { return {}; }, placeKey: value => value.placeId,
-    syncMarkerVisibility() {}, renderSheet() {}, status() {}, searchResults: null,
+    syncMarkerVisibility() {}, refreshSheetPlaces() {}, status() {}, searchResults: null,
     expandPlace(...args) { selected = args; }
   });
   const markerCode = source.match(/  function addLoadedMarker\(place\)\{[\s\S]*?\n  function syncPartialPlaces\(\)/)?.[0].replace(/\n  function syncPartialPlaces\(\)$/,'');
@@ -347,7 +347,7 @@ test('partial account places become selectable without replacing an open popup',
   const second={placeId:'place-2',title:'새 장소',lat:37.55,lng:127.05};
   const loaded=[first];
   const entries=new Map();
-  let sheetRenders=0,visibilitySyncs=0,providerSyncs=0;
+  let placeRefreshes=0,visibilitySyncs=0,providerSyncs=0;
   const scroll={scrollTop:42};
   const context=vm.createContext({
     page:'map',detailId:null,liveMap:{},pinLayer:{},markerEntries:entries,
@@ -355,7 +355,7 @@ test('partial account places become selectable without replacing an open popup',
     L:{marker(){return {on(){return this;}}}},markerIcon:()=>({}),
     $:selector=>selector==='#lm-selected-place .lm-sheet-scroll'?scroll:null,
     syncProviderPlaces(){providerSyncs++;},syncMarkerVisibility(){visibilitySyncs++;},
-    renderSheet(){sheetRenders++;scroll.scrollTop=0;},status(){},
+    refreshSheetPlaces(){placeRefreshes++;},status(){},
     expandPlace(){}
   });
   const markerCode=source.match(/  function addLoadedMarker\(place\)\{[\s\S]*?\n  function markers\(\)/)?.[0].replace(/\n  function markers\(\)$/,'');
@@ -366,12 +366,33 @@ test('partial account places become selectable without replacing an open popup',
   loaded.push(second);
   vm.runInContext('syncPartialPlaces()',context);
   assert.equal(entries.size,2,'the newly loaded place gets a marker before the full list finishes');
-  assert.equal(sheetRenders,2);
+  assert.equal(placeRefreshes,2);
   assert.equal(scroll.scrollTop,42,'the place list keeps its scroll position');
   assert.equal(visibilitySyncs,2);
   assert.equal(providerSyncs,2);
   vm.runInContext('syncPartialPlaces()',context);
-  assert.equal(sheetRenders,2,'unchanged partial content does not replace the list');
+  assert.equal(placeRefreshes,2,'unchanged partial content does not replace the list');
+});
+
+test('map movement refreshes places without remounting or resizing the sheet',()=>{
+  const code=source.match(/  function refreshSheetPlaces\(\) \{[\s\S]*?\n  \}/)?.[0];
+  assert(code);
+  const panel={scrollTop:42};
+  const container={innerHTML:'old places',closest:()=>panel};
+  let places=['nearby a'];
+  const context=vm.createContext({
+    $:selector=>selector==='#lm-selected-place .lm-drawn-place-list'?container:null,
+    sortedSheetPlaces:()=>places,placeListMarkup:list=>list.join(','),
+    renderSheet(){throw Error('the sheet must not be remounted on a place update');}
+  });
+  vm.runInContext(`${code}\nthis.refreshSheetPlaces=refreshSheetPlaces`,context);
+  context.refreshSheetPlaces();
+  assert.equal(container.innerHTML,'nearby a');
+  places=['nearby b','nearby c'];
+  context.refreshSheetPlaces();
+  assert.equal(container.innerHTML,'nearby b,nearby c');
+  assert.equal(panel.scrollTop,42);
+  assert.match(source,/liveMap\.on\('moveend',[^\n]*else refreshSheetPlaces\(\)/);
 });
 
 test('clicking a map search result also opens the badge popup', () => {
