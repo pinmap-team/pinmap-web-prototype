@@ -1,3 +1,6 @@
+function pinmapAccountGallery(value){
+ return [...new Set((Array.isArray(value)?value:[]).slice(0,20).filter(image=>typeof image==='string'&&image.length<=125000&&/^data:image\/(?:jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/.test(image)))];
+}
 // The authenticated app uses the account API as its content source.
 function pinmapAccountItem(record, id) {
   if (!record || typeof record !== 'object') throw Error('저장된 콘텐츠 형식이 올바르지 않습니다.');
@@ -50,7 +53,7 @@ function pinmapAccountItem(record, id) {
   const title = text(record.ai_title, 120) || eventName || text(places[0]?.name, 120) || (capture ? '저장한 캡처' : 'Instagram 게시물');
   const rawCover = text(record.cover_data_url, 700000);
   const cover = /^data:image\/(?:jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/.test(rawCover) ? rawCover : '';
-  const photos = [...new Set((Array.isArray(record.gallery_images) ? record.gallery_images : []).slice(0,20).filter(image => typeof image === 'string' && image.length <= 125000 && /^data:image\/(?:jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/.test(image)))];
+  const photos = pinmapAccountGallery(record.gallery_images);
   const savedAt = typeof record.created_at === 'string' && Number.isFinite(Date.parse(record.created_at))
     ? record.created_at : null;
   const notes = [...(Array.isArray(record.extraction_notes) ? record.extraction_notes : []),
@@ -285,7 +288,7 @@ if (PM_ENV.requiresAuth) (() => {
       ? response.error : '저장 서버에 연결하지 못했어요. 다시 시도해 주세요.';
   };
   async function accountRequest(method, body, query = '', expectedUserId = currentUserId,
-    accessToken = null, signal = null, onProgress = null) {
+    accessToken = null, signal = null, onProgress = null, endpoint = '/api/content-save') {
     if (!client) throw Error('로그인 연결을 확인하고 있어요.');
     signal?.throwIfAborted();
     if (!accessToken) {
@@ -296,7 +299,7 @@ if (PM_ENV.requiresAuth) (() => {
     signal?.throwIfAborted();
     if (!expectedUserId || currentUserId !== expectedUserId)
       throw Error('계정이 변경됐어요. 다시 로그인한 뒤 시도해 주세요.');
-    const response = await fetch('/api/content-save' + query, {
+    const response = await fetch(endpoint + query, {
       method, headers:{'Authorization':'Bearer ' + accessToken,
         ...(body ? {'Content-Type':'application/json'} : {}),
         ...(onProgress ? {'Accept':'application/x-ndjson'} : {})},
@@ -314,6 +317,29 @@ if (PM_ENV.requiresAuth) (() => {
     if (!response.ok) throw Error(message(response.status, result));
     return result;
   }
+  const galleryAttempts = new Map();
+  window.PinmapEnsurePostGallery = async item => {
+    if(!currentUserId||!item?.backendId||item.photos?.length||!/^https:\/\/(?:www\.)?instagram\.com\/p\//.test(item.url||''))return;
+    const owner=currentUserId,key=owner+':'+item.backendId;
+    if(galleryAttempts.has(key))return;
+    galleryAttempts.set(key,true);item.galleryLoading=true;
+    if(detailId===item.id)render();
+    try{
+      const result=await accountRequest('POST',{content_id:item.backendId},'',owner,null,AbortSignal.timeout(200000),null,'/api/content-gallery');
+      if(currentUserId!==owner)return;
+      const target=items.find(x=>x.backendId===item.backendId);
+      if(!target)return;
+      const photos=pinmapAccountGallery(result.gallery_images);
+      if(photos.length)target.photos=photos;
+    }catch{/* Retain the existing cover and retry on the next app session. */}
+    finally{
+      item.galleryLoading=false;
+      if(currentUserId===owner){
+        const target=items.find(x=>x.backendId===item.backendId);if(target)target.galleryLoading=false;
+        if(target&&detailId===target.id)render();
+      }
+    }
+  };
   function clearAccount() {
     loadVersion++;
     currentUserId = null;

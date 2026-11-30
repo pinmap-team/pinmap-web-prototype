@@ -2907,3 +2907,11 @@ Figma의 colors/accent 변수(VariableID:1393:207), 선택 카드·관심 키워
 - Production extraction of an existing post saved eight ordered photos (443,488 encoded characters). The account API returned the same eight photos on a separate read.
 - A fresh login to the deployed account app restored all eight images; opening detail and pressing next changed 1 / 8 to 2 / 8 with the correct photo. Existing records without gallery images retained their detail view.
 - The actual screen exposed a downward next icon; next now uses the same left-chevron asset rotated 180 degrees. Current-main regression suite: 204 tests passed.
+
+### 2026-11-30 Legacy post gallery completion
+
+- Rule: opening a legacy Instagram photo post fills its missing gallery automatically. Reuse the original cover while loading and keep the existing detail accessible. Do not consume AI analysis quota or change summaries, memos, favorites or saved dates.
+- Before: legacy posts needed to be saved again to collect additional photos.
+- After: request only an owned saved content ID; a media-only worker fills the missing photo array. Completed galleries are cached; concurrent requests in one app session are deduplicated and stale responses cannot mutate another account. A private server maintenance route also fills existing records in batches.
+- Verification: 206 frontend tests passed, including repeated opening, preserved user data and a late response after an account change. Backend tests verify owned-record access, cached galleries, optimistic writes and no billing calls. Production batch and live UI verification are recorded after rollout.
+- Changed: account-content.js automatic completion, detail.js loading label, design-alignment.css, proxy route and regression tests.
