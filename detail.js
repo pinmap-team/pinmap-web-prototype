@@ -34,7 +34,7 @@ function dtGallery(x){
   if (images.length < 2 || pinmapAnalysisFailure(x)) return libThumb(x)+(x.galleryLoading?'<span class="dt-gallery-loading" role="status">사진을 불러오는 중…</span>':'');
   return `<div class="dt-gallery" role="region" aria-label="게시물 사진" aria-roledescription="캐러셀">
     <div class="dt-gallery-track" tabindex="0" aria-label="게시물 사진, 좌우 방향키로 넘기기">${images.map((image,index)=>`<div class="dt-gallery-slide" role="group" aria-label="${index+1} / ${images.length}"><img src="${esc(image)}" alt="게시물 사진 ${index+1}" loading="${index?'lazy':'eager'}" draggable="false"></div>`).join('')}</div>
-    <div class="dt-gallery-controls"><button type="button" class="dtbtn" data-dt-gallery="-1" aria-label="이전 사진" disabled>${icon('chevleft')}</button><span class="pickdots dt-gallery-dots${images.length>14?' is-long':''}" aria-hidden="true">${images.map((_,i)=>`<i class="${i===0?'on':''}"></i>`).join('')}</span><span class="sr dt-gallery-status" role="status" aria-live="polite">1 / ${images.length}</span><button type="button" class="dtbtn" data-dt-gallery="1" aria-label="다음 사진">${icon('chevleft')}</button></div>
+    <div class="dt-gallery-controls"><span class="pickdots dt-gallery-dots${images.length>14?' is-long':''}" aria-hidden="true">${images.map((_,i)=>`<i class="${i===0?'on':''}"></i>`).join('')}</span><span class="sr dt-gallery-status" role="status" aria-live="polite">1 / ${images.length}</span></div>
   </div>`;
 }
 function dtGallerySync(track){
@@ -42,8 +42,6 @@ function dtGallerySync(track){
   const index=Math.max(0,Math.min(track.children.length-1,Math.round(track.scrollLeft/track.clientWidth)));
   gallery.querySelector('.dt-gallery-status').textContent=`${index+1} / ${track.children.length}`;
   gallery.querySelectorAll('.dt-gallery-dots i').forEach((dot,i)=>dot.classList.toggle('on',i===index));
-  gallery.querySelector('[data-dt-gallery="-1"]').disabled=index===0;
-  gallery.querySelector('[data-dt-gallery="1"]').disabled=index===track.children.length-1;
 }
 function dtGalleryMove(track,step){
   if(!track||!track.clientWidth)return;
@@ -133,10 +131,6 @@ detail = function(){
 };
 
 document.addEventListener('scroll',event=>{if(event.target?.classList?.contains('dt-gallery-track'))dtGallerySync(event.target);},true);
-document.addEventListener('click',event=>{
-  const button=event.target.closest?.('[data-dt-gallery]');if(!button)return;
-  dtGalleryMove(button.closest('.dt-gallery').querySelector('.dt-gallery-track'),Number(button.dataset.dtGallery));
-});
 document.addEventListener('keydown',event=>{
   const track=event.target.closest?.('.dt-gallery-track');if(!track||!['ArrowLeft','ArrowRight'].includes(event.key))return;
   event.preventDefault();dtGalleryMove(track,event.key==='ArrowRight'?1:-1);
