@@ -40,7 +40,7 @@ test('favorite filter uses mint star markers and grouped badges',()=>{
   const cluster=source.match(/  function clusterIcon\([\s\S]*?\n  \}/)?.[0];
   assert.ok(glyph&&marker&&cluster);
   const context=vm.createContext({
-    favoritesOnly:true,FIGMA_ICON_PATHS:{favStar:'M1 2'},
+    favoritesOnly:true,FIGMA_ICON_PATHS:{favStarFill:'M1 2'},
     markerDisc:content=>`<disc>${content}</disc>`,categoryMarkerDisc:()=>'<category/>',
     safe:value=>value,L:{divIcon:options=>options}
   });
@@ -48,6 +48,8 @@ test('favorite filter uses mint star markers and grouped badges',()=>{
   const badge=context.markerIcon({favorite:true,title:'서울'});
   assert.match(badge.className,/is-favorite/);
   assert.match(badge.html,/lm-favorite-marker-glyph/);
+  assert.match(badge.html,/fill="currentColor"/);
+  assert.match(badge.html,/M1 2/,'the existing filled star path is used');
   assert.doesNotMatch(badge.html,/<category\/>/);
   const favoriteCluster=context.clusterIcon([{},{}]);
   assert.match(favoriteCluster.html,/lm-favorite-marker-glyph/);
@@ -57,4 +59,34 @@ test('favorite filter uses mint star markers and grouped badges',()=>{
   assert.doesNotMatch(context.clusterIcon([{},{}]).html,/lm-favorite-marker-glyph/);
   const css=fs.readFileSync('design-alignment.css','utf8');
   assert.match(css,/\.lm-drawn-marker\.is-favorite \.lm-drawn-marker-disc[^\n]*background:var\(--color-accent-strong\)/);
+  assert.match(css,/\.lm-drawn-marker\.is-favorite \.lm-favorite-marker-glyph[^\n]*color:#fff/);
+});
+
+test('selected badge moves between the fixed detail card and the controls',()=>{
+  const code=source.match(/  function expandPlace\(place,moveMap=true,scrollCard=true,showPopup=false\) \{[\s\S]*?\n  \}/)?.[0];
+  assert.ok(code);
+  const calls=[];
+  const place={placeId:'saved:1',lat:37.55,lng:126.92,coordinateSource:'naver'};
+  const context=vm.createContext({
+    mapProviderController:{current:'naver',selectPlace(){}},markerEntries:new Map([[place.placeId,{place,marker:{}}]]),
+    expandedKey:null,placeKey:value=>value.placeId,clearSelection(){},syncMarkerVisibility(){},updateMarker(){},
+    window:{PinmapFx:{landCard(){}}},document:{querySelectorAll:()=>[]},
+    $:selector=>selector==='#lm-place-popup'?{getBoundingClientRect:()=>({bottom:347})}:
+      selector==='#app .lm-drawn-actions'?{getBoundingClientRect:()=>({top:579})}:
+      selector==='#app .lm-header'?{offsetHeight:132}:
+      selector==='#lm-selected-place .lm-sheet'?{offsetHeight:162}:{hidden:false},
+    openPlacePopup(){calls.push('popup')},
+    liveMap:{getZoom:()=>15,getSize:()=>({x:402,y:874}),getContainer:()=>({getBoundingClientRect:()=>({top:0})}),
+      project:()=>({add:([,dy])=>({dy})}),unproject:point=>point,setView:point=>calls.push(point)}
+  });
+  vm.runInContext(`${code}\nexpandPlace({placeId:'saved:1',lat:37.55,lng:126.92,coordinateSource:'naver'},true,false,true)`,context);
+  assert.equal(calls[0],'popup','popup and sheet geometry are set before the camera moves');
+  const badgeY=874/2-calls[1].dy;
+  assert.ok(badgeY>347+30&&badgeY<579-46,`badge center ${badgeY} stays in the available gap`);
+});
+
+test('rebuilding the nearby sheet resynchronizes the floating button offset',()=>{
+  const code=source.match(/  function renderSheet\(\) \{[\s\S]*?\n  \}/)?.[0];
+  assert.ok(code);
+  assert.match(code,/host\.innerHTML=[\s\S]*?setSheetStage\(sheetStage\);[\s\S]*?bindSheetHandle/);
 });

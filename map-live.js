@@ -4,7 +4,7 @@
   let categoryObserver;
   let liveMap, pinLayer, locationMarker, locationHeadingMarker, placeController, mapProviderController, courseRouteLayer;
   let clusterMarkers=[];
-  let expandedKey=null, sheetStage='half', sheetStageBeforeFavorites=null, sheetDrag=null, suppressSheetClickUntil=0;
+  let expandedKey=null, sheetStage='half', sheetStageBeforeFavorites=null, sheetStageBeforePopup=null, sheetDrag=null, suppressSheetClickUntil=0;
   let mapLocationName=null, searchOpen=false, panelTab='places', favoritesOnly=false, selectedCourseId=null, preferredMapProvider='';
   // 2026-11-24: 목록 아이콘 왼쪽 점은 선이 아니라 칠한 원(Figma Icon / list).
   const listIcon=()=>`<svg class="icon pm-list-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6h11 M9 12h11 M9 18h11"/><circle class="pm-list-dot" cx="4.5" cy="6" r="1.3"/><circle class="pm-list-dot" cx="4.5" cy="12" r="1.3"/><circle class="pm-list-dot" cx="4.5" cy="18" r="1.3"/></svg>`;
@@ -35,7 +35,7 @@
   const markerGlyph = kind => { const c=PinmapCategories.get(({eat:'food',event:'exhibition',walk:'nature',shop:'fashion'}[kind]||kind))||PinmapCategories.get('other'); return `<img class="pm-category-icon lm-marker-glyph" src="img/category/${c.id}-marker.svg?v=20261127d" width="18" height="18" alt="" aria-hidden="true">`; };
   const markerDisc = glyph => `<span class="lm-drawn-marker-disc" aria-hidden="true">${glyph}</span>`;
   const categoryMarkerDisc = kind => markerDisc(markerGlyph(kind));
-  const favoriteMarkerGlyph = () => `<svg class="lm-favorite-marker-glyph" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="${FIGMA_ICON_PATHS.favStar}" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
+  const favoriteMarkerGlyph = () => `<svg class="lm-favorite-marker-glyph" viewBox="0 0 24 24" aria-hidden="true"><path d="${FIGMA_ICON_PATHS.favStarFill}" fill="currentColor"/></svg>`;
   window.PinmapMapMarker = {disc:categoryMarkerDisc};
   const mapChipIcon = (kind,active=false) => kind==='all' ? categoryIcon('all',active) : PinmapCategories.chipIcon(kind,active);
   // 2026-11-27 Figma 'Icon / pin' · 'Icon / route'(선 아이콘). 선택돼도 채우지 않고 같은 선 모양을 써요.
@@ -202,6 +202,10 @@
   </div>`;
   function openPlacePopup(place) {
     const popup=$('#lm-place-popup');if(!popup)return;
+    if(sheetStage!=='peek'){
+      sheetStageBeforePopup=sheetStage;
+      setSheetStage('peek');
+    }
     popup.innerHTML=placePopupContent(place);
     popup.hidden=false;
   }
@@ -241,6 +245,7 @@
   }
   function clearSelection(resetProvider=true) {
     const popup=$('#lm-place-popup');if(popup){popup.hidden=true;popup.replaceChildren();}
+    if(sheetStageBeforePopup){const previous=sheetStageBeforePopup;sheetStageBeforePopup=null;setSheetStage(previous);}
     if(expandedKey&&markerEntries.has(expandedKey))updateMarker(markerEntries.get(expandedKey),false);
     expandedKey=null;
     document.querySelectorAll('.lm-drawn-place-row.is-selected').forEach(row=>row.classList.remove('is-selected'));
@@ -347,6 +352,7 @@
       <div class="lm-sheet-scroll t-page-slide" data-map-panel="${panelTab}"><section id="lm-panel-places" class="t-page" data-page-id="1" role="tabpanel" aria-labelledby="lm-tab-places" aria-hidden="${panelTab!=='places'}" ${panelTab==='places'?'':'inert'}><div class="lm-drawn-place-list">${list.length?list.map(place=>`<article class="lm-drawn-place-row${placeKey(place)===expandedKey?' is-selected':''}" data-lm="select-place" data-place-key="${safe(placeKey(place))}">${PinmapPlacePhotos.markup(place.backendId,place.locationIndex,place.image||localPhoto(place.kind),'lm-drawn-place-photo')}<div class="lm-drawn-place-copy"><button type="button" class="lm-drawn-place-main" aria-label="${safe(place.title)} 지도에서 보기"><span class="lm-drawn-place-heading"><strong>${safe(place.title)}</strong><small>${safe(place.category||'장소')}</small></span></button><button type="button" class="lm-drawn-place-address" data-lm="open-place" data-place-key="${safe(placeKey(place))}" aria-label="${safe(place.title)} 상세 보기, ${safe(place.address||'주소 정보 없음')}">${safe(place.address||'주소 정보 없음')}</button><span class="lm-drawn-place-description">${safe(place.description||place.searchSummary||'')}</span></div>${favoriteButton(place)}</article>`).join(''):'<p class="lm-drawn-empty">이 근처에 저장한 장소가 없어요.</p>'}</div></section>
       <section id="lm-panel-courses" class="t-page" data-page-id="2" role="tabpanel" aria-labelledby="lm-tab-courses" aria-hidden="${panelTab!=='courses'}" ${panelTab==='courses'?'':'inert'}><div class="lm-drawn-course-list">${courses.length?courseGroup('앞으로 갈 코스',courseGroups.upcoming,'예정된 코스가 없어요.')+courseGroup('지난 코스',courseGroups.past,'지난 코스가 없어요.'):'<div class="lm-drawn-empty"><p>아직 저장한 코스가 없어요.</p><button type="button" data-course-new>새 코스 만들기</button></div>'}</div></section></div>
     </section>`;
+    setSheetStage(sheetStage);
     bindSheetHandle(host.querySelector('.lm-sheet'));
     syncTabPill(false);
     if(panelTab==='courses')requestAnimationFrame(()=>window.mountCourseThumbnails?.());
@@ -363,7 +369,7 @@
   }
   function switchPanelTab(next){
     if(next===panelTab)return;
-    if(next==='courses'){const popup=$('#lm-place-popup');if(popup)popup.hidden=true;}
+    if(next==='courses')clearSelection();
     panelTab=next;
     const scroll=$('#lm-selected-place .lm-sheet-scroll');
     if(!scroll){renderSheet();return;}
@@ -445,15 +451,24 @@
       row?.scrollIntoView({behavior:'smooth',block:'nearest'});
     }
     const resultsPanel=$('#lm-search-results');if(resultsPanel)resultsPanel.hidden=true;
+    if(showPopup)openPlacePopup(place);
     if(moveMap){
       const zoom=Math.max(liveMap.getZoom(),15),size=liveMap.getSize();
       const visibleTop=$('#app .lm-header')?.offsetHeight||132;
       const visibleBottom=size.y-($('#lm-selected-place .lm-sheet')?.offsetHeight||383);
-      const badgeY=visibleBottom>visibleTop+80?visibleBottom-58:size.y/2;
+      let badgeY=visibleBottom>visibleTop+80?visibleBottom-58:size.y/2;
+      if(showPopup){
+        const mapTop=liveMap.getContainer().getBoundingClientRect().top;
+        const popupBottom=$('#lm-place-popup')?.getBoundingClientRect().bottom-mapTop;
+        const controlsTop=$('#app .lm-drawn-actions')?.getBoundingClientRect().top-mapTop;
+        if(Number.isFinite(popupBottom)&&Number.isFinite(controlsTop)){
+          const lower=popupBottom+30,upper=controlsTop-46;
+          badgeY=upper>lower?(lower+upper)/2:Math.max(popupBottom+18,Math.min(upper,visibleBottom-48));
+        }
+      }
       const centerPoint=liveMap.project([place.lat,place.lng],zoom).add([0,size.y/2-badgeY]);
       liveMap.setView(liveMap.unproject(centerPoint,zoom),zoom,{animate:true});
     }
-    if(showPopup)openPlacePopup(place);
   }
   function markers() {
     if (!liveMap) return;

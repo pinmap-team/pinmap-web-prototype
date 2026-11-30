@@ -9,18 +9,23 @@ assert(popupCode, 'place popup functions exist');
 
 test('a place badge opens the same centered card clear of the top chips and bottom controls', () => {
   const popup = { hidden: true, style: {} };
+  let sheetStage='half';
   const context = vm.createContext({
     $: () => popup,
     icon: name => `<svg data-icon="${name}"></svg>`,
     safe: value => String(value || '').replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('"', '&quot;'),
     localPhoto: () => 'img/fallback.jpg',
     placeKey: place => place.placeId,
-    mapProviderController: {current:'naver'}
+    mapProviderController: {current:'naver'},
+    get sheetStage(){return sheetStage;},
+    set sheetStage(value){sheetStage=value;},
+    setSheetStage(value){sheetStage=value;}
   });
   vm.runInContext(`${popupCode}\nthis.openPlacePopup=openPlacePopup`, context);
   context.openPlacePopup({ placeId: 'place-1', title: '신성다방', category: '카페', savedLabel: '저장한 장소', address: '서울 성동구', image: 'img/cafe.jpg', lat: 37.54, lng: 127.04 });
 
   assert.equal(popup.hidden, false);
+  assert.equal(sheetStage,'peek','the sheet leaves room for the selected badge below the popup');
   assert.equal(popup.style.top, undefined, 'opening a place never writes a marker-dependent position');
   assert.match(popup.innerHTML, /img\/cafe\.jpg/);
   assert.match(popup.innerHTML, /신성다방/);
