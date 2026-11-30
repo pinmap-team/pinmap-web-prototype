@@ -15,6 +15,8 @@ test('a place badge opens the same centered card clear of the top chips and bott
     icon: name => `<svg data-icon="${name}"></svg>`,
     safe: value => String(value || '').replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('"', '&quot;'),
     localPhoto: () => 'img/fallback.jpg',
+    favoritesOnly: false,
+    categoryMarkerDisc: () => '<span class="lm-drawn-marker-disc"></span>',
     placeKey: place => place.placeId,
     mapProviderController: {current:'naver'},
     get sheetStage(){return sheetStage;},
@@ -32,6 +34,8 @@ test('a place badge opens the same centered card clear of the top chips and bott
   assert.match(popup.innerHTML, /서울 성동구/);
   assert.match(popup.innerHTML, /data-lm="open-place" data-place-key="place-1"/);
   assert.match(popup.innerHTML, /data-lm="external-map" data-place-key="place-1">네이버지도 바로가기/);
+  assert.match(popup.innerHTML, /lm-place-popup-tail/);
+  assert.match(popup.innerHTML, /lm-popup-fixed-marker/);
   context.openPlacePopup({ placeId: 'place-2', title: '다른 장소', lat: 36, lng: 128 });
   assert.equal(popup.style.top, undefined, 'switching places never changes the position');
   const css=fs.readFileSync('design-alignment.css','utf8');
@@ -43,6 +47,8 @@ test('place information and action attributes are escaped before entering the ca
     icon: () => '',
     safe: value => String(value || '').replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('"', '&quot;'),
     localPhoto: () => 'img/fallback.jpg',
+    favoritesOnly: false,
+    categoryMarkerDisc: () => '<span class="lm-drawn-marker-disc"></span>',
     placeKey: place => place.placeId,
     mapProviderController: {current:'google'}
   });
