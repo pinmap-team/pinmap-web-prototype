@@ -3642,3 +3642,5 @@ html body .mypage.accountpage .account-info dd{font:var(--type-body-md)!importan
 .dt-photo .dt-gallery-controls .dtbtn:disabled{opacity:.35}
 .dt-photo .dtshade,.dt-photo .dthtitle{pointer-events:none}
 .dt-photo .dt-gallery-track:focus-visible{outline:2px solid var(--color-accent);outline-offset:-4px}
+
+.dt-photo .dt-gallery-controls [data-dt-gallery="1"] .icon{transform:rotate(180deg)}
