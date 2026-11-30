@@ -69,7 +69,7 @@ detail = function(){
   const extractionInfo = extracted.length ? `<section class="dtsec dt-extraction"><h2>게시물에서 찾은 장소</h2><ul>${extracted.map((place,i) => {
     const index=locationIndexes[i],favorite=extractedPlaces[i],located=!favorite.unlocated;
     const address=String((index>=0?locations[index]?.address:'')||place.address||'').trim();
-    const addressInfo=address ? `<div class="dt-extraction-address"><span>${esc(address)}</span></div>${!located&&place.reason?`<p>${esc(place.reason)}</p>`:''}` : `<p>${esc(located?'지도 위치 확인됨':place.reason||'주소를 확인하지 못했어요.')}</p>`;
+    const addressInfo=address ? `<div class="dt-extraction-address"><span>${esc(address)}</span></div>` : '';
     const cover=`<img class="dt-extraction-cover" src="${esc(favorite.photo||PM_ENV.placeholderImage)}" alt="">`;
     const placeCover=located ? `<button type="button" class="dt-extraction-map-button" data-dt-map-place="${esc(favorite.id)}" aria-label="${esc(favorite.title)} 지도에서 보기" title="지도에서 보기">${cover}<span class="dt-extraction-map-indicator" aria-hidden="true">${icon('pin')}</span></button>`
       : `<span class="dt-extraction-map-button dt-extraction-photo-only">${cover}</span>`;
