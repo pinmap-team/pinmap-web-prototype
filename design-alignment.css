@@ -3098,7 +3098,7 @@ html body .lm-drawn-map .lm-sheet.is-full{--lm-sheet-height:100%;border-radius:0
 html body .lm-drawn-map:has(.lm-sheet.is-full) :is(.lm-drawn-actions,.lm-drawn-provider){display:none}
 html body .lm-drawn-map .lm-sheet-handle{flex:none;width:100%;height:35px;min-height:35px;display:flex;align-items:flex-start;justify-content:center;padding:11px 0 0!important;background:transparent!important;touch-action:none}
 html body .lm-drawn-map .lm-sheet-handle span{width:57px;height:5px;min-width:57px;min-height:5px;border-radius:100px;background:#8c8c8c}
-html body .lm-drawn-map .lm-drawn-tabs{--tabs-dur:250ms;--tabs-ease:cubic-bezier(.22,1,.36,1);position:relative;flex:none;display:flex;gap:0;width:calc(100% - 33px);height:58px;margin:0 16px 0 17px;padding:7px;border-radius:10px;background:#f0f2f4}
+html body .lm-drawn-map .lm-drawn-tabs{--tabs-dur:250ms;--tabs-ease:cubic-bezier(.22,1,.36,1);position:relative;flex:none;display:flex;gap:0;width:calc(100% - 32px);height:58px;margin:0 16px;padding:7px;border-radius:10px;background:#f0f2f4}
 html body .lm-drawn-map .t-tabs-pill.lm-drawn-tab-pill{position:absolute;z-index:0;left:0;top:7px;height:44px;border-radius:8px;background:#fff;transition:transform var(--tabs-dur) var(--tabs-ease),width var(--tabs-dur) var(--tabs-ease);pointer-events:none}
 html body .lm-drawn-map .lm-drawn-tabs button{position:relative;z-index:1;flex:1;display:flex;align-items:center;justify-content:center;gap:9px;min-width:0;height:44px;padding:0!important;border:0!important;border-radius:8px;background:transparent!important;color:#2e2e2e;font:600 19px/24px var(--font-family);white-space:nowrap}
 html body .lm-drawn-map .lm-drawn-tabs button svg{width:18px;height:18px;color:#282828;stroke-width:2}
