@@ -125,8 +125,8 @@ detail = function(){
       </div>
     </div>
     <div class="dtmenu" id="dtmenu" role="menu" aria-label="콘텐츠 메뉴" hidden>
-      <button type="button" role="menuitem" data-action="edit">${icon('pen')}수정</button>
-      <button type="button" role="menuitem" class="dtmenu-danger" data-unsave="${x.id}">${icon('trash')}삭제</button>
+      <button type="button" role="menuitem" data-action="edit">${icon('pen')}<span class="dtmenu-label">수정</span></button>
+      <button type="button" role="menuitem" class="dtmenu-danger" data-unsave="${x.id}">${icon('trash')}<span class="dtmenu-label">삭제</span></button>
     </div>
     <section class="dtsheet" id="detail-info" aria-label="콘텐츠 상세 정보">
       <button type="button" class="dt-sheet-handle" data-action="dtsheettoggle" aria-label="상세 정보 펼치기" aria-controls="detail-info" aria-expanded="false"><span aria-hidden="true"></span></button>
