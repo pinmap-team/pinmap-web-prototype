@@ -87,7 +87,7 @@ test('an open place popup lets the sheet keep any dragged height', () => {
   const mapStyle={setProperty(name,value){this[name]=value;}};
   const classes=new Set(['is-half']);
   const sheet={querySelector:()=>handle,getBoundingClientRect:()=>({height:383}),parentElement:{clientHeight:874},style:{setProperty(name,value){this[name]=value;},removeProperty(name){delete this[name];}},classList:{add:name=>classes.add(name),remove:(...names)=>names.forEach(name=>classes.delete(name))},closest:()=>({style:mapStyle})};
-  const context=vm.createContext({$:()=>sheet,sheetDrag:null,suppressSheetClickUntil:0,expandedKey:'place-1',sheetStage:'half',sheetHeight:null,Date});
+  const context=vm.createContext({$:()=>sheet,sheetDrag:null,suppressSheetClickUntil:0,expandedKey:'place-1',sheetStage:'half',sheetHeight:null,Date,closePopupWhenSheetRaised(){}});
   vm.runInContext(`${stageCode}\n${bindCode}\nthis.bindSheetHandle=bindSheetHandle;this.setSheetHeight=setSheetHeight`,context);
   context.bindSheetHandle(sheet);
   handlers.pointerdown({pointerId:1,pointerType:'touch',clientY:400});
@@ -106,7 +106,29 @@ test('an open place popup lets the sheet keep any dragged height', () => {
   assert.equal(context.sheetStage,'half','keyboard users can still lower the sheet');
   const css=fs.readFileSync('design-alignment.css','utf8');
   assert.match(css,/\.lm-selected-host\{[^}]*z-index:680/);
-  assert.match(css,/\.lm-place-popup\{[^}]*z-index:690/,'the popup layers above the sheet and round map buttons');
+  assert.match(css,/\.lm-place-popup\{[^}]*z-index:590/,'the popup stays below the map controls and sheet');
+});
+
+test('raising the sheet to the middle closes the place card with its exit motion',()=>{
+  const code=source.match(/  function closePopupWhenSheetRaised\(previousHeight,nextHeight\) \{[\s\S]*?\n  \}/)?.[0];
+  assert(code);
+  const sheet={parentElement:{clientHeight:874}},popup={hidden:false};
+  const calls=[];
+  const context=vm.createContext({
+    $:selector=>selector==='#lm-place-popup'?popup:sheet,
+    expandedKey:'place-1',pendingPopupKey:null,
+    clearSelection(...args){calls.push(['close',...args]);this.expandedKey=null;popup.hidden=true;},
+    syncMarkerVisibility(){calls.push(['markers']);},refreshSheetPlaces(){calls.push(['list']);}
+  });
+  vm.runInContext(`${code}\nthis.closePopupWhenSheetRaised=closePopupWhenSheetRaised`,context);
+  context.closePopupWhenSheetRaised(162,300);
+  assert.equal(calls.length,0,'a low sheet does not dismiss the card');
+  context.closePopupWhenSheetRaised(300,383);
+  assert.equal(JSON.stringify(calls),JSON.stringify([['close',true,true],['markers'],['list']]));
+  context.closePopupWhenSheetRaised(383,500);
+  assert.equal(calls.length,3,'the close motion starts only once');
+  assert.match(source,/setSheetHeight\(sheetDrag\.height\+delta\);\s*closePopupWhenSheetRaised\(sheetDrag\.height,sheetHeight\)/);
+  assert.match(source,/setSheetStage\(next\);\s*closePopupWhenSheetRaised\(previousHeight/);
 });
 
 test('opening a place raises a low sheet once and never locks it', () => {

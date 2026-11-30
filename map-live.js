@@ -329,6 +329,15 @@
     const halfHeight=Math.min(383,Math.max(162,sheet.parentElement.clientHeight-144));
     if(sheet.getBoundingClientRect().height<halfHeight-1)setSheetStage('half');
   }
+  function closePopupWhenSheetRaised(previousHeight,nextHeight) {
+    const sheet=$('#lm-selected-place .lm-sheet'),popup=$('#lm-place-popup');
+    if(!sheet||!expandedKey||(popup?.hidden!==false&&!pendingPopupKey))return;
+    const halfHeight=Math.min(383,Math.max(162,sheet.parentElement.clientHeight-144));
+    if(nextHeight<halfHeight-1||nextHeight<=previousHeight+1)return;
+    clearSelection(true,true);
+    syncMarkerVisibility();
+    refreshSheetPlaces();
+  }
   function bindSheetHandle(sheet) {
     const handle=sheet.querySelector('.lm-sheet-handle');
     handle.addEventListener('pointerdown',event=>{
@@ -343,6 +352,7 @@
       if(!sheetDrag.moved)return;
       event.preventDefault();sheet.classList.add('is-dragging');
       setSheetHeight(sheetDrag.height+delta);
+      closePopupWhenSheetRaised(sheetDrag.height,sheetHeight);
     });
     const finish=event=>{
       if(!sheetDrag||event.pointerId!==sheetDrag.id)return;
@@ -351,17 +361,22 @@
       suppressSheetClickUntil=Date.now()+350;
       sheet.classList.remove('is-dragging');
       setSheetHeight(drag.height+drag.y-event.clientY);
+      closePopupWhenSheetRaised(drag.height,sheetHeight);
     };
     handle.addEventListener('pointerup',finish);handle.addEventListener('pointercancel',finish);
     handle.addEventListener('click',()=>{
       if(Date.now()<suppressSheetClickUntil)return;
       const stages=['peek','half','full'];
-      setSheetStage(stages[(stages.indexOf(sheetStage)+1)%stages.length]);
+      const previousHeight=sheet.getBoundingClientRect().height,next=stages[(stages.indexOf(sheetStage)+1)%stages.length];
+      setSheetStage(next);
+      closePopupWhenSheetRaised(previousHeight,next==='peek'?162:next==='full'?sheet.parentElement.clientHeight:Math.min(383,Math.max(162,sheet.parentElement.clientHeight-144)));
     });
     handle.addEventListener('keydown',event=>{
       if(!['ArrowUp','ArrowDown'].includes(event.key))return;
       event.preventDefault();const stages=['peek','half','full'];
-      setSheetStage(stages[Math.max(0,Math.min(stages.length-1,stages.indexOf(sheetStage)+(event.key==='ArrowUp'?1:-1)))]);
+      const previousHeight=sheet.getBoundingClientRect().height,next=stages[Math.max(0,Math.min(stages.length-1,stages.indexOf(sheetStage)+(event.key==='ArrowUp'?1:-1)))];
+      setSheetStage(next);
+      closePopupWhenSheetRaised(previousHeight,next==='peek'?162:next==='full'?sheet.parentElement.clientHeight:Math.min(383,Math.max(162,sheet.parentElement.clientHeight-144)));
     });
   }
   const favoriteButton = place => place.saved ? `<button type="button" class="lm-carousel-heart lm-heart-motion t-like${place.favorite?' is-active':''}" data-lm="toggle-favorite" data-place-key="${safe(placeKey(place))}" data-liked="${!!place.favorite}" aria-pressed="${!!place.favorite}" aria-label="${safe(place.title)} 장소 즐겨찾기"><span class="lm-heart-glyph t-like-icon">${likeHeartIcon()}</span></button>` : '';
