@@ -1,7 +1,7 @@
 /* Saved place map, searchable category chips, and the drawn place/course sheet. */
 (() => {
   const originalRender = render;
-  let categoryObserver;
+  let categoryObserver, popupSheetObserver;
   let liveMap, pinLayer, locationMarker, locationHeadingMarker, placeController, mapProviderController, courseRouteLayer;
   let clusterMarkers=[];
   let expandedKey=null, sheetStage='half', sheetDrag=null, suppressSheetClickUntil=0;
@@ -76,7 +76,7 @@
   };
   function content() {
     if(!mapCategories().some(([id])=>id===category))category='all';
-    return `<section class="live-map lm-drawn-map${searchOpen?' is-searching':''}" aria-label="지도에서 장소 탐색"><div id="live-map-canvas"></div>
+    return `<section class="live-map lm-drawn-map${searchOpen?' is-searching':''}" aria-label="지도에서 장소 탐색"><div id="live-map-canvas"></div><div class="lm-place-popup" id="lm-place-popup" hidden></div>
       <header class="lm-header">
         <h1 class="lm-sr-only">지도에서 저장한 장소 찾기</h1>
         <form class="lm-drawn-search" id="lm-search" role="search">${icon('search')}<input name="q" type="search" enterkeyhint="search" aria-label="지도 저장 장소 검색" placeholder="근처 장소 검색" value="${safe(searchQuery)}" autocomplete="off" maxlength="80"><button type="button" class="lm-drawn-clear" data-lm="clear-search" aria-label="검색어 지우기" ${searchQuery?'':'hidden'}>${icon('close')}</button></form>
@@ -199,14 +199,24 @@
     <div class="lm-place-popup-main"><img src="${safe(place.image||localPhoto(place.kind))}" alt=""><div class="lm-place-popup-copy"><strong>${safe(place.title)}</strong><span>${icon('bookmark')}${safe(place.category||'장소')} · ${safe(place.savedLabel||'저장한 장소')}</span><span>${icon('pin')}${safe(place.address||'주소 정보 없음')}</span></div></div>
     <div class="lm-place-popup-actions"><button type="button" data-lm="open-place" data-place-key="${safe(placeKey(place))}">상세 보기</button><button type="button" data-lm="external-map" data-place-key="${safe(placeKey(place))}">${externalMapLabel(mapProviderController?.current)}</button></div>
   </div>`;
+  function positionPlacePopup() {
+    const map=$('#app .lm-drawn-map'),popup=$('#lm-place-popup');
+    if(!map||!popup||popup.hidden)return;
+    const frame=map.getBoundingClientRect();
+    const topControl=map.querySelector(searchOpen?'.lm-drawn-search':'.lm-categories');
+    const top=(topControl?.getBoundingClientRect().bottom||frame.top+144)+12;
+    const lowerControls=[...map.querySelectorAll('.lm-drawn-actions>button,.lm-drawn-provider')]
+      .filter(control=>getComputedStyle(control).display!=='none').map(control=>control.getBoundingClientRect().top);
+    const sheetTop=map.querySelector('.lm-sheet')?.getBoundingClientRect().top||frame.bottom;
+    const bottom=Math.min(sheetTop,...lowerControls)-12;
+    const height=popup.getBoundingClientRect().height;
+    popup.style.top=`${Math.max(top,Math.min((top+bottom-height)/2,bottom-height))-frame.top}px`;
+  }
   function openPlacePopup(place) {
-    if(!liveMap)return;
-    const size=liveMap.getSize(),sheetHeight=$('#lm-selected-place .lm-sheet')?.offsetHeight||383;
-    const width=Math.min(350,size.x-36);
-    L.popup({className:'lm-place-popup',closeButton:false,autoPan:true,keepInView:true,
-      minWidth:width,maxWidth:width,offset:L.point(0,-27),
-      autoPanPaddingTopLeft:L.point(16,160),autoPanPaddingBottomRight:L.point(16,Math.min(sheetHeight+16,size.y/2))})
-      .setLatLng([place.lat,place.lng]).setContent(placePopupContent(place)).openOn(liveMap);
+    const popup=$('#lm-place-popup');if(!popup)return;
+    popup.innerHTML=placePopupContent(place);
+    popup.hidden=false;
+    positionPlacePopup();
   }
   function markerIcon(place,expanded=false) {
     return L.divIcon({className:`lm-photo-marker lm-drawn-marker${expanded?' is-selected':''}`,
@@ -228,7 +238,7 @@
     element?.setAttribute('aria-controls','lm-selected-place');
   }
   function clearSelection(resetProvider=true) {
-    liveMap?.closePopup?.();
+    const popup=$('#lm-place-popup');if(popup){popup.hidden=true;popup.replaceChildren();}
     if(expandedKey&&markerEntries.has(expandedKey))updateMarker(markerEntries.get(expandedKey),false);
     expandedKey=null;
     document.querySelectorAll('.lm-drawn-place-row.is-selected').forEach(row=>row.classList.remove('is-selected'));
@@ -246,6 +256,7 @@
     sheet.closest('.live-map')?.style.setProperty('--lm-drawn-sheet-height',stage==='peek'?'162px':stage==='full'?'100%':'383px');
     const handle=sheet.querySelector('.lm-sheet-handle');
     handle?.setAttribute('aria-expanded',String(stage!=='peek'));
+    positionPlacePopup();
   }
   function bindSheetHandle(sheet) {
     const handle=sheet.querySelector('.lm-sheet-handle');
@@ -336,6 +347,10 @@
       <section id="lm-panel-courses" class="t-page" data-page-id="2" role="tabpanel" aria-labelledby="lm-tab-courses" aria-hidden="${panelTab!=='courses'}" ${panelTab==='courses'?'':'inert'}><div class="lm-drawn-course-list">${courses.length?courseGroup('앞으로 갈 코스',courseGroups.upcoming,'예정된 코스가 없어요.')+courseGroup('지난 코스',courseGroups.past,'지난 코스가 없어요.'):'<div class="lm-drawn-empty"><p>아직 저장한 코스가 없어요.</p><button type="button" data-course-new>새 코스 만들기</button></div>'}</div></section></div>
     </section>`;
     bindSheetHandle(host.querySelector('.lm-sheet'));
+    popupSheetObserver?.disconnect();
+    popupSheetObserver=new ResizeObserver(positionPlacePopup);
+    popupSheetObserver.observe(host.querySelector('.lm-sheet'));
+    positionPlacePopup();
     syncTabPill(false);
     if(panelTab==='courses')requestAnimationFrame(()=>window.mountCourseThumbnails?.());
     renderCourseRoute();
@@ -351,7 +366,7 @@
   }
   function switchPanelTab(next){
     if(next===panelTab)return;
-    if(next==='courses')liveMap?.closePopup?.();
+    if(next==='courses'){const popup=$('#lm-place-popup');if(popup)popup.hidden=true;}
     panelTab=next;
     const scroll=$('#lm-selected-place .lm-sheet-scroll');
     if(!scroll){renderSheet();return;}
@@ -368,7 +383,7 @@
     if(next==='courses')requestAnimationFrame(()=>window.mountCourseThumbnails?.());
     else window.setTimeout(()=>{if(panelTab==='places')window.unmountCourseThumbnails?.();},250);
   }
-  window.addEventListener('resize',()=>{if(page==='map')syncTabPill(false);});
+  window.addEventListener('resize',()=>{if(page==='map'){syncTabPill(false);positionPlacePopup();}});
   function renderCourseRoute() {
     if(!liveMap||!courseRouteLayer)return;
     courseRouteLayer.clearLayers();
@@ -437,7 +452,7 @@
       const zoom=Math.max(liveMap.getZoom(),15),size=liveMap.getSize();
       const visibleTop=$('#app .lm-header')?.offsetHeight||132;
       const visibleBottom=size.y-($('#lm-selected-place .lm-sheet')?.offsetHeight||383);
-      const badgeY=visibleBottom>visibleTop+80?(visibleTop+visibleBottom)/2:size.y/2;
+      const badgeY=visibleBottom>visibleTop+80?visibleBottom-58:size.y/2;
       const centerPoint=liveMap.project([place.lat,place.lng],zoom).add([0,size.y/2-badgeY]);
       liveMap.setView(liveMap.unproject(centerPoint,zoom),zoom,{animate:true});
     }
@@ -478,6 +493,7 @@
   pages.map=content; // Register the active map renderer with the shared route policy.
   render = function() {
     categoryObserver?.disconnect();
+    popupSheetObserver?.disconnect();
     sheetDrag=null;expandedKey=null;sheetStage='half';markerEntries.clear();
     window.unmountCourseMap?.();
     window.unmountCourseThumbnails?.();
@@ -682,8 +698,8 @@
   });
   document.addEventListener('error',event=>{if(event.target.matches?.('.lm-badge-image img'))event.target.hidden=true;},true);
   document.addEventListener('keydown',event=>{if(page==='map'&&event.key===' '&&event.target.closest('.lm-photo-marker')){event.preventDefault();event.target.closest('.lm-photo-marker').click();}});
-  document.addEventListener('focusin',event=>{if(!event.target.matches('#lm-search input'))return;searchOpen=true;$('#app .live-map')?.classList.add('is-searching');refreshRecentSearches();});
-  document.addEventListener('focusout',event=>{if(!event.target.matches('#lm-search input'))return;setTimeout(()=>{if(document.activeElement?.closest?.('.lm-header'))return;searchOpen=false;$('#app .live-map')?.classList.remove('is-searching');refreshRecentSearches();},150);});
+  document.addEventListener('focusin',event=>{if(!event.target.matches('#lm-search input'))return;searchOpen=true;$('#app .live-map')?.classList.add('is-searching');refreshRecentSearches();positionPlacePopup();});
+  document.addEventListener('focusout',event=>{if(!event.target.matches('#lm-search input'))return;setTimeout(()=>{if(document.activeElement?.closest?.('.lm-header'))return;searchOpen=false;$('#app .live-map')?.classList.remove('is-searching');refreshRecentSearches();positionPlacePopup();},150);});
   document.addEventListener('input',event=>{if(event.target.matches('#lm-search input')){const clear=event.target.form?.querySelector('.lm-drawn-clear');if(clear)clear.hidden=!event.target.value;searchPlaces(event.target.value);}});
   document.addEventListener('compositionend',event=>{if(event.target.matches('#lm-search input'))searchPlaces(event.target.value);});
   document.addEventListener('submit',event => {

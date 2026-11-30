@@ -7,18 +7,20 @@ const source = fs.readFileSync('map-live.js', 'utf8');
 const popupCode = source.match(/  const externalMapLabel=provider=>[\s\S]*?\n  function markerIcon\(/)?.[0].replace(/\n  function markerIcon\($/, '');
 assert(popupCode, 'place popup functions exist');
 
-test('a place badge opens an anchored card with the place photo, details, and working actions', () => {
-  const options = {};
-  const popup = {
-    setLatLng(value) { this.latLng = value; return this; },
-    setContent(value) { this.content = value; return this; },
-    openOn(value) { this.map = value; return this; }
+test('a place badge opens the same centered card clear of the top chips and bottom controls', () => {
+  const popup = { hidden: true, style: {}, getBoundingClientRect: () => ({ height: 180 }) };
+  const chips = { getBoundingClientRect: () => ({ bottom: 156 }) };
+  const sheet = { getBoundingClientRect: () => ({ top: 491 }) };
+  const favorite = { getBoundingClientRect: () => ({ top: 358 }) };
+  const map = {
+    getBoundingClientRect: () => ({ top: 0, bottom: 874 }),
+    querySelector: selector => selector === '.lm-categories' ? chips : selector === '.lm-sheet' ? sheet : null,
+    querySelectorAll: () => [favorite]
   };
-  const liveMap = { getSize: () => ({ x: 402, y: 874 }) };
   const context = vm.createContext({
-    liveMap,
-    L: { point: (x, y) => ({ x, y }), popup: settings => { Object.assign(options, settings); return popup; } },
-    $: () => ({ offsetHeight: 383 }),
+    $: selector => selector === '#lm-place-popup' ? popup : map,
+    getComputedStyle: () => ({ display: 'block' }),
+    searchOpen: false,
     icon: name => `<svg data-icon="${name}"></svg>`,
     safe: value => String(value || '').replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('"', '&quot;'),
     localPhoto: () => 'img/fallback.jpg',
@@ -28,17 +30,15 @@ test('a place badge opens an anchored card with the place photo, details, and wo
   vm.runInContext(`${popupCode}\nthis.openPlacePopup=openPlacePopup`, context);
   context.openPlacePopup({ placeId: 'place-1', title: '신성다방', category: '카페', savedLabel: '저장한 장소', address: '서울 성동구', image: 'img/cafe.jpg', lat: 37.54, lng: 127.04 });
 
-  assert.equal(popup.map, liveMap);
-  assert.deepEqual(Array.from(popup.latLng), [37.54, 127.04]);
-  assert.match(popup.content, /img\/cafe\.jpg/);
-  assert.match(popup.content, /신성다방/);
-  assert.match(popup.content, /서울 성동구/);
-  assert.match(popup.content, /data-lm="open-place" data-place-key="place-1"/);
-  assert.match(popup.content, /data-lm="external-map" data-place-key="place-1">네이버지도 바로가기/);
-  assert.equal(options.closeButton, false);
-  assert.equal(options.maxWidth, 350);
-  assert.equal(options.autoPan, true);
-  assert.equal(options.autoPanPaddingBottomRight.y, 399);
+  assert.equal(popup.hidden, false);
+  assert.equal(popup.style.top, '168px');
+  assert.match(popup.innerHTML, /img\/cafe\.jpg/);
+  assert.match(popup.innerHTML, /신성다방/);
+  assert.match(popup.innerHTML, /서울 성동구/);
+  assert.match(popup.innerHTML, /data-lm="open-place" data-place-key="place-1"/);
+  assert.match(popup.innerHTML, /data-lm="external-map" data-place-key="place-1">네이버지도 바로가기/);
+  context.openPlacePopup({ placeId: 'place-2', title: '다른 장소', lat: 36, lng: 128 });
+  assert.equal(popup.style.top, '168px', 'the card position does not follow the marker');
 });
 
 test('place information and action attributes are escaped before entering the card', () => {
