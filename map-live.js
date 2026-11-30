@@ -4,7 +4,7 @@
   let categoryObserver;
   let liveMap, pinLayer, locationMarker, locationHeadingMarker, placeController, mapProviderController, courseRouteLayer;
   let clusterMarkers=[];
-  let expandedKey=null, sheetStage='half', sheetDrag=null, suppressSheetClickUntil=0;
+  let expandedKey=null, sheetStage='half', sheetDrag=null, suppressSheetClickUntil=0, selectionZoomPending=false;
   let mapLocationName=null, searchOpen=false, panelTab='places', favoritesOnly=false, selectedCourseId=null, preferredMapProvider='';
   // 2026-11-24: 목록 아이콘 왼쪽 점은 선이 아니라 칠한 원(Figma Icon / list).
   const listIcon=()=>`<svg class="icon pm-list-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6h11 M9 12h11 M9 18h11"/><circle class="pm-list-dot" cx="4.5" cy="6" r="1.3"/><circle class="pm-list-dot" cx="4.5" cy="12" r="1.3"/><circle class="pm-list-dot" cx="4.5" cy="18" r="1.3"/></svg>`;
@@ -491,7 +491,7 @@
     const resultsPanel=$('#lm-search-results');if(resultsPanel)resultsPanel.hidden=true;
     if(showPopup)openPlacePopup(place);
     if(moveMap){
-      const zoom=Math.max(liveMap.getZoom(),15),size=liveMap.getSize();
+      const previousZoom=liveMap.getZoom(),zoom=Math.max(previousZoom,15),size=liveMap.getSize();
       const visibleTop=$('#app .lm-header')?.offsetHeight||132;
       const visibleBottom=size.y-($('#lm-selected-place .lm-sheet')?.offsetHeight||383);
       let badgeY=visibleBottom>visibleTop+80?visibleBottom-58:size.y/2;
@@ -505,6 +505,7 @@
         }
       }
       const centerPoint=liveMap.project([place.lat,place.lng],zoom).add([0,size.y/2-badgeY]);
+      if(zoom!==previousZoom)selectionZoomPending=true;
       liveMap.setView(liveMap.unproject(centerPoint,zoom),zoom,{animate:true});
     }
   }
@@ -525,12 +526,18 @@
   function mount(followLocation=true, initialProvider=preferredMapProvider) {
     if (!window.L) { status('지도 라이브러리를 불러오지 못했어요.'); return; }
     liveMap = L.map('live-map-canvas',{zoomControl:false,zoomAnimation:false}).setView(center,zoom);
-    liveMap.on('dragstart',()=>{
+    const dismissPopupOnMapGesture=()=>{
       if($('#lm-place-popup')?.hidden!==false)return;
       clearSelection(true,true);
       syncMarkerVisibility();
       renderSheet();
+    };
+    liveMap.on('dragstart',dismissPopupOnMapGesture);
+    liveMap.on('zoomstart',()=>{
+      if(selectionZoomPending)return;
+      dismissPopupOnMapGesture();
     });
+    liveMap.on('zoomend',()=>{selectionZoomPending=false;});
     mapProviderController=window.attachPinmapBasemap(liveMap,updateMapState,{preferredProvider:initialProvider});
     courseRouteLayer=L.layerGroup().addTo(liveMap);
     pinLayer = L.layerGroup().addTo(liveMap); markers(); drawLocation();
@@ -556,7 +563,7 @@
   render = function() {
     categoryObserver?.disconnect();
     popupGlassObserver?.disconnect();popupGlassObserver=null;
-    sheetDrag=null;expandedKey=null;markerEntries.clear();
+    sheetDrag=null;expandedKey=null;selectionZoomPending=false;markerEntries.clear();
     window.unmountCourseMap?.();
     window.unmountCourseThumbnails?.();
     stopLocation();

@@ -62,41 +62,99 @@ test('the glass card and tail share one rounded silhouette', () => {
   assert.match(shape,/H 22 Q 0 180 0 158 V 22 Q 0 0 22 0 Z/);
 });
 
-test('dragging the map fades the popup and fixed badge, then restores the map badge', () => {
+function gestureHarness(){
   const classes=new Set(['is-open']);
   const anchorClasses=new Set(['is-selected']);
   const classList=set=>({add:name=>set.add(name),remove:(...names)=>names.forEach(name=>set.delete(name)),contains:name=>set.has(name)});
   const anchor={classList:classList(anchorClasses)};
   const popup={hidden:false,inert:false,classList:classList(classes),replaceChildren(){this.cleared=true;}};
-  let drag,finish,delay,selected='place-1',syncs=0;
+  const handlers={};
+  let finish,delay,selected='place-1',syncs=0;
   const context=vm.createContext({
-    liveMap:{on(type,callback){if(type==='dragstart')drag=callback;}},
+    liveMap:{on(type,callback){handlers[type]=callback;}},
     $:selector=>selector==='#lm-place-popup'?popup:{classList:classList(new Set())},
     markerEntries:new Map([['place-1',{marker:{getElement:()=>anchor}}]]),
     get expandedKey(){return selected;},set expandedKey(value){selected=value;},
-    popupDismissTimer:null,dismissingAnchor:null,popupGlassObserver:null,
+    popupDismissTimer:null,dismissingAnchor:null,popupGlassObserver:null,selectionZoomPending:false,
     window:{matchMedia:()=>({matches:false})},document:{querySelectorAll:()=>[]},
     updateMarker(){},syncMarkerVisibility(){syncs++;},renderSheet(){syncs++;},
     mapProviderController:{selectPlace(){}},
     setTimeout(callback,ms){finish=callback;delay=ms;return 1;},clearTimeout(){}
   });
   const clearCode=source.match(/  function clearSelection\(resetProvider=true,animatePopup=false\) \{[\s\S]*?\n  \}/)?.[0];
-  const dragCode=source.match(/    liveMap\.on\('dragstart',\(\)=>\{[\s\S]*?\n    \}\);/)?.[0];
-  assert(clearCode&&dragCode);
-  vm.runInContext(`${clearCode}\n${dragCode}`,context);
-  drag();
-  assert.equal(selected,null);
+  const gestureCode=source.match(/    const dismissPopupOnMapGesture=\(\)=>\{[\s\S]*?    liveMap\.on\('zoomend',\(\)=>\{selectionZoomPending=false;\}\);/)?.[0];
+  assert(clearCode&&gestureCode);
+  vm.runInContext(`${clearCode}\n${gestureCode}`,context);
+  return {context,handlers,popup,classes,anchorClasses,get finish(){return finish;},get delay(){return delay;},get selected(){return selected;},get syncs(){return syncs;}};
+}
+
+test('dragging the map fades the popup and fixed badge, then restores the map badge', () => {
+  const state=gestureHarness();
+  state.handlers.dragstart();
+  const {popup,classes,anchorClasses}=state;
+  assert.equal(state.selected,null);
   assert.equal(popup.hidden,false,'the popup stays mounted during its exit motion');
   assert.equal(popup.inert,true);
   assert.equal(classes.has('is-closing'),true);
   assert.equal(anchorClasses.has('is-dismissing-anchor'),true);
-  assert.equal(delay,150);
-  assert.equal(syncs,2);
-  finish();
+  assert.equal(state.delay,150);
+  assert.equal(state.syncs,2);
+  state.finish();
   assert.equal(popup.hidden,true);
   assert.equal(popup.cleared,true);
   assert.equal(anchorClasses.has('is-dismissing-anchor'),false);
   assert.equal(classes.has('is-closing'),false);
+});
+
+test('user zoom closes the popup while an automatic place-selection zoom leaves it open', () => {
+  const state=gestureHarness();
+  state.context.selectionZoomPending=true;
+  state.handlers.zoomstart();
+  assert.equal(state.selected,'place-1','place selection zoom keeps the popup open');
+  assert.equal(state.popup.hidden,false);
+  state.handlers.zoomend();
+  assert.equal(state.context.selectionZoomPending,false);
+  state.handlers.zoomstart();
+  const {popup,classes,anchorClasses}=state;
+  assert.equal(state.selected,null);
+  assert.equal(popup.hidden,false,'zoom uses the existing exit motion');
+  assert.equal(popup.inert,true);
+  assert.equal(classes.has('is-closing'),true);
+  assert.equal(anchorClasses.has('is-dismissing-anchor'),true);
+  assert.equal(state.delay,150);
+  assert.equal(state.syncs,2);
+  state.finish();
+  assert.equal(popup.hidden,true);
+  assert.equal(anchorClasses.has('is-dismissing-anchor'),false);
+});
+
+test('selecting a place marks only its automatic zoom for popup preservation',()=>{
+  const place={placeId:'place-1',title:'신성다방',lat:37.54,lng:127.04};
+  let mapZoom=13,flagAtSetView;
+  const popup={hidden:true,getBoundingClientRect:()=>({bottom:320})};
+  const context=vm.createContext({
+    expandedKey:'place-1',selectionZoomPending:false,placeKey:item=>item.placeId,
+    markerEntries:new Map([['place-1',{place,marker:{}}]]),
+    mapProviderController:{current:'google',selectPlace(){}},
+    document:{querySelectorAll:()=>[]},window:{},
+    $:selector=>selector==='#lm-place-popup'?popup:
+      selector==='#app .lm-header'?{offsetHeight:132}:
+      selector==='#lm-selected-place .lm-sheet'?{offsetHeight:383}:
+      selector==='#app .lm-drawn-actions'?{getBoundingClientRect:()=>({top:490})}:null,
+    openPlacePopup(){popup.hidden=false;},
+    liveMap:{getZoom:()=>mapZoom,getSize:()=>({x:402,y:874}),
+      getContainer:()=>({getBoundingClientRect:()=>({top:0})}),
+      project:()=>({add:()=>({})}),unproject:()=>[0,0],
+      setView(){flagAtSetView=context.selectionZoomPending;}}
+  });
+  const expandCode=source.match(/  function expandPlace\(place,moveMap=true,scrollCard=true,showPopup=false\) \{[\s\S]*?\n  \}/)?.[0];
+  assert(expandCode);
+  vm.runInContext(`${expandCode}\nexpandPlace(${JSON.stringify(place)},true,false,true)`,context);
+  assert.equal(popup.hidden,false);
+  assert.equal(flagAtSetView,true,'the selection zoom is marked before setView fires');
+  mapZoom=15;context.selectionZoomPending=false;
+  vm.runInContext(`expandPlace(${JSON.stringify(place)},true,false,true)`,context);
+  assert.equal(flagAtSetView,false,'a map pan at the same zoom does not suppress a later user zoom');
 });
 
 test('place information and action attributes are escaped before entering the card', () => {
