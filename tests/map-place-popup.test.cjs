@@ -160,7 +160,7 @@ test('every selected map badge reaches one focus point before its card opens', (
   const context=vm.createContext({
     expandedKey:null,placeKey:place=>place.placeId,markerEntries:new Map(places.map(place=>[place.placeId,{place,marker:{}}])),
     mapProviderController:{current:'google',selectPlace(){}},document:{querySelectorAll:()=>[]},window:{PinmapFx:{landCard(){}}},
-    $:()=>popup,clearSelection(){},syncMarkerVisibility(){},updateMarker(){},raiseSheetForPlacePopup(){},
+    $:()=>popup,clearSelection(){},syncMarkerVisibility(){},updateMarker(){},refreshSheetPlaces(){},raiseSheetForPlacePopup(){},
     openPlacePopup(place){opened.push(place.placeId);popup.hidden=false;},
     liveMap:{getZoom:()=>15,getSize:()=>({x:402,y:874}),latLngToContainerPoint:()=>({x:40,y:80}),
       project:()=>({add:([dx,dy])=>({dx,dy})}),unproject:point=>point,
@@ -267,7 +267,7 @@ test('selecting a place marks only its automatic zoom for popup preservation',()
       selector==='#app .lm-header'?{offsetHeight:132}:
       selector==='#lm-selected-place .lm-sheet'?{offsetHeight:383}:
       selector==='#app .lm-drawn-actions'?{getBoundingClientRect:()=>({top:490})}:null,
-    raiseSheetForPlacePopup(){},openPlacePopup(){popup.hidden=false;},
+    raiseSheetForPlacePopup(){},refreshSheetPlaces(){},openPlacePopup(){popup.hidden=false;},
     liveMap:{getZoom:()=>mapZoom,getSize:()=>({x:402,y:874}),
       getContainer:()=>({getBoundingClientRect:()=>({top:0})}),
       project:()=>({add:()=>({})}),unproject:()=>[0,0],
@@ -397,7 +397,7 @@ test('partial account places become selectable without replacing an open popup',
 });
 
 test('map movement refreshes places without remounting or resizing the sheet',()=>{
-  const code=source.match(/  function refreshSheetPlaces\(\) \{[\s\S]*?\n  \}/)?.[0];
+  const code=source.match(/  function refreshSheetPlaces\(scrollToTop=false\) \{[\s\S]*?\n  \}/)?.[0];
   assert(code);
   const panel={scrollTop:42};
   const container={innerHTML:'old places',closest:()=>panel};
@@ -414,7 +414,21 @@ test('map movement refreshes places without remounting or resizing the sheet',()
   context.refreshSheetPlaces();
   assert.equal(container.innerHTML,'nearby b,nearby c');
   assert.equal(panel.scrollTop,42);
+  context.refreshSheetPlaces(true);
+  assert.equal(panel.scrollTop,0,'a selected place scrolls the list back to its first row');
   assert.match(source,/liveMap\.on\('moveend',[^\n]*else refreshSheetPlaces\(\)/);
+});
+
+test('the active nearby place sorts first while other places stay ordered by distance',()=>{
+  const code=source.match(/  function sortedSheetPlaces\(\) \{[\s\S]*?\n  \}/)?.[0];
+  assert(code);
+  const places=[{placeId:'near',lat:0,lng:1},{placeId:'selected',lat:0,lng:9},{placeId:'middle',lat:0,lng:3}];
+  const context=vm.createContext({favoritesOnly:false,searchResults:null,expandedKey:'selected',nearbyPlaces:()=>places,placeKey:place=>place.placeId,liveMap:{getCenter:()=>({lat:0,lng:0})}});
+  vm.runInContext(`${code}\nthis.sortedSheetPlaces=sortedSheetPlaces`,context);
+  assert.deepEqual(Array.from(context.sortedSheetPlaces(),place=>place.placeId),['selected','near','middle']);
+  context.expandedKey=null;
+  assert.deepEqual(Array.from(context.sortedSheetPlaces(),place=>place.placeId),['near','middle','selected']);
+  assert.match(source,/mapProviderController\?\.selectPlace\(place\);\s*refreshSheetPlaces\(true\)/);
 });
 
 test('clicking a map search result also opens the badge popup', () => {

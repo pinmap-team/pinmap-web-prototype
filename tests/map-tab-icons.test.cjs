@@ -36,7 +36,7 @@ test('switching map tabs updates selection without changing the course outline',
   const context = vm.createContext({
     ...icons, panelTab: 'places', liveMap: null, document: { createElement() { return { set innerHTML(markup) { this.content = { firstChild: { markup } }; } }; } },
     $: selector => selector==='#app .lm-drawn-favorites' ? favoriteFilter : selector.includes('.lm-sheet-scroll') ? scroll : selector.startsWith('#lm-tab-') ? buttons[selector.slice(8)] : panels[selector.slice(10)],
-    clearSelection() {}, syncTabPill() {}, renderCourseRoute() {}, requestAnimationFrame() {}, window: { setTimeout() {} }
+    clearSelection() {}, refreshSheetPlaces() {}, syncTabPill() {}, renderCourseRoute() {}, requestAnimationFrame() {}, window: { setTimeout() {} }
   });
   const fn = source.match(/  function switchPanelTab\(next\)\{[\s\S]*?\n  \}/)?.[0];
   assert(fn);

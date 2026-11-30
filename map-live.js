@@ -414,15 +414,19 @@
   }
   function sortedSheetPlaces() {
     return (favoritesOnly ? visiblePlaces() : searchResults ? visiblePlaces() : nearbyPlaces())
-      .sort((a,b)=>{const point=liveMap?.getCenter();return point ? (a.lat-point.lat)**2+(a.lng-point.lng)**2-(b.lat-point.lat)**2-(b.lng-point.lng)**2 : 0;});
+      .sort((a,b)=>{
+        if(expandedKey){const selected=Number(placeKey(b)===expandedKey)-Number(placeKey(a)===expandedKey);if(selected)return selected;}
+        const point=liveMap?.getCenter();
+        return point ? (a.lat-point.lat)**2+(a.lng-point.lng)**2-(b.lat-point.lat)**2-(b.lng-point.lng)**2 : 0;
+      });
   }
   const placeListMarkup=list=>list.length?list.map(place=>`<article class="lm-drawn-place-row${placeKey(place)===expandedKey?' is-selected':''}" data-lm="select-place" data-place-key="${safe(placeKey(place))}">${PinmapPlacePhotos.markup(place.backendId,place.locationIndex,place.image||localPhoto(place.kind),'lm-drawn-place-photo')}<div class="lm-drawn-place-copy"><button type="button" class="lm-drawn-place-main" aria-label="${safe(place.title)} 지도에서 보기"><span class="lm-drawn-place-heading"><strong>${safe(place.title)}</strong><small>${safe(place.category||'장소')}</small></span></button><button type="button" class="lm-drawn-place-address" data-lm="open-place" data-place-key="${safe(placeKey(place))}" aria-label="${safe(place.title)} 상세 보기, ${safe(place.address||'주소 정보 없음')}">${safe(place.address||'주소 정보 없음')}</button><span class="lm-drawn-place-description">${safe(place.description||place.searchSummary||'')}</span></div>${favoriteButton(place)}</article>`).join(''):'<p class="lm-drawn-empty">이 근처에 저장한 장소가 없어요.</p>';
-  function refreshSheetPlaces() {
+  function refreshSheetPlaces(scrollToTop=false) {
     const container=$('#lm-selected-place .lm-drawn-place-list');
     if(!container){renderSheet();return;}
     const panel=container.closest('#lm-panel-places'),previousScroll=panel?.scrollTop||0;
     container.innerHTML=placeListMarkup(sortedSheetPlaces());
-    if(panel)panel.scrollTop=previousScroll;
+    if(panel)panel.scrollTop=scrollToTop?0:previousScroll;
   }
   function renderSheet() {
     const host=$('#lm-selected-place');if(!host)return;
@@ -455,7 +459,7 @@
   }
   function switchPanelTab(next){
     if(next===panelTab)return;
-    if(next==='courses')clearSelection();
+    if(next==='courses'){clearSelection();refreshSheetPlaces();}
     panelTab=next;
     const favoriteFilter=$('#app .lm-drawn-favorites');
     if(favoriteFilter)favoriteFilter.hidden=next==='courses';
@@ -533,11 +537,7 @@
     const key=placeKey(place),entry=markerEntries.get(key);if(!entry)return;
     if(expandedKey!==key){clearSelection(false);expandedKey=key;syncMarkerVisibility();updateMarker(entry,true);window.PinmapFx?.landCard(key);}
     mapProviderController?.selectPlace(place);
-    document.querySelectorAll('.lm-drawn-place-row').forEach(row=>row.classList.toggle('is-selected',row.dataset.placeKey===key));
-    if(scrollCard){
-      const row=[...document.querySelectorAll('.lm-drawn-place-row')].find(node=>node.dataset.placeKey===key);
-      row?.scrollIntoView({behavior:'smooth',block:'nearest'});
-    }
+    refreshSheetPlaces(true);
     const resultsPanel=$('#lm-search-results');if(resultsPanel)resultsPanel.hidden=true;
     if(showPopup)raiseSheetForPlacePopup();
     if(moveMap||showPopup){
