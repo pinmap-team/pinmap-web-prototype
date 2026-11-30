@@ -1388,112 +1388,7 @@ body:has(.dt) .dtbar::before,.dt.dt-photo .dtbar::before{bottom:0}
 .pm-spinner.pm-spinner-inline,button[aria-busy="true"]::after{width:16px;height:16px;border-width:2px}
 button[aria-busy="true"]::after{content:"";position:absolute;inset:0;margin:auto;text-indent:0}
 @keyframes pm-spin{to{transform:rotate(360deg)}}
-/* Skeleton loader and reveal: transitions.dev motion, scoped to account content. */
-.pm-account-skeleton{--pulse-dur:1000ms;--pulse-count:1;--pulse-min:.5;--reveal-dur:400ms;--reveal-blur:2px;--reveal-ease:ease-in-out}
-/* The wrap stacks two layers on the same coordinates. The
-   skeleton owns the cold pulse + the fade-out side of the
-   reveal; the content owns the fade-in side. They share the
-   same duration / ease so the swap reads as one motion. */
-.t-skel { position: relative; }
-.t-skel-skeleton,
-.t-skel-content {
-  position: absolute;
-  inset: 0;
-}
-
-.t-skel-skeleton {
-  z-index: 1;
-  opacity: 1;
-  filter: blur(0);
-  transition:
-    opacity var(--reveal-dur) var(--reveal-ease),
-    filter  var(--reveal-dur) var(--reveal-ease);
-}
-.t-skel-content {
-  z-index: 2;
-  opacity: 0;
-  filter: blur(var(--reveal-blur));
-  transition:
-    opacity var(--reveal-dur) var(--reveal-ease),
-    filter  var(--reveal-dur) var(--reveal-ease);
-}
-.t-skel.is-revealed .t-skel-skeleton {
-  opacity: 0;
-  filter: blur(var(--reveal-blur));
-}
-.t-skel.is-revealed .t-skel-content {
-  opacity: 1;
-  filter: blur(0);
-}
-/* Snap-back when replaying: kill transitions so the reverse
-   (revealed → skeleton) is instant. Drop `.is-resetting`
-   after a forced reflow and the next reveal animates again. */
-.t-skel.is-resetting .t-skel-skeleton,
-.t-skel.is-resetting .t-skel-content {
-  transition: none !important;
-}
-
-/* Pulse: place the animation on the bar/avatar children, not
-   on the skeleton itself, so the skeleton's opacity / filter
-   stay free for the cross-fade transition above. */
-.t-skel-skeleton.is-pulsing > * {
-  animation: t-skel-pulse var(--pulse-dur) ease-in-out var(--pulse-count);
-}
-@keyframes t-skel-pulse {
-  0%, 100% { opacity: 1; }
-  50%      { opacity: var(--pulse-min); }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .t-skel-skeleton, .t-skel-content {
-    transition: none !important;
-  }
-  .t-skel-skeleton.is-pulsing > * { animation: none !important; }
-}
-.pm-account-skeleton[data-state="loading"] .t-skel-skeleton{position:relative}
-.pm-skel-home{--pw:min(264px,66vw);--ph:calc(var(--pw) * 1.22);height:calc(var(--ph) + 56px)}
-.pm-skel-home .t-skel-skeleton .mainpick{width:100%;margin-inline:0}
-.pm-skel-home .pm-skel-pick{background:var(--color-disabled);box-shadow:none}
-.pm-skel-home .pm-skel-hero{background:var(--color-disabled)}
-.pm-skel-home .pm-skel-hero::after{display:none}
-.pm-skel-home .pm-skel-pick .pickdots i{background:var(--color-secondary)}
-.pm-skel-calendar.hwidget.calw{background:var(--color-disabled)!important;border-color:var(--color-disabled)!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important;box-shadow:none!important}
-.pm-skel-calendar .pm-skel-day{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:var(--space-xs);min-height:52px;border-radius:var(--rounded-md);background:color-mix(in srgb,var(--color-disabled) 68%,var(--color-surface))}
-.pm-skel-calendar .calnext{min-height:48px}
-.layout .main .strip.pm-skel-strip{background:var(--color-disabled)!important;box-shadow:none!important;pointer-events:none}
-.pm-skel-strip{min-height:52px}
-.pm-skel-categories .prefchip{display:flex;align-items:center;gap:var(--space-sm);width:94px;background:var(--color-disabled);pointer-events:none}
-.pm-skel-chip-icon{display:block;flex:none;width:18px;height:18px;border-radius:50%;background:color-mix(in srgb,var(--color-disabled) 72%,var(--color-secondary))}
-.pm-skel-recent .rwtitle{min-height:25px}.pm-skel-recent .rcard{min-height:190px;pointer-events:none}
-.pm-skel-recent .rcimg{background:var(--color-disabled);box-shadow:none}
-.home-widget.pm-skel-widget{background:var(--color-disabled)!important;border-color:var(--color-disabled)!important;box-shadow:none!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important;pointer-events:none}
-.pm-skel-widget-metric{padding:var(--space-lg)}.pm-skel-widget-metric .home-metric-head{display:flex;align-items:center;gap:var(--space-sm)}
-.pm-skel-widget-picture{height:148px;background:var(--color-disabled)}
-.pm-skel-widget-photo .home-photo-stack-card,.pm-skel-widget-recent .pm-skel-widget-thumb,.pm-skel-widget-deadline .t-stack-banner{background:color-mix(in srgb,var(--color-disabled) 80%,var(--color-secondary))}
-.pm-skel-widget-recent .home-widget-thumbs{display:flex;gap:var(--space-sm)}.pm-skel-widget-recent .pm-skel-widget-thumb{width:72px;height:72px;border-radius:var(--rounded-sm)}
-:is(.pm-skel-calendar,.pm-skel-strip,.pm-skel-categories,.pm-skel-recent,.pm-skel-widget){animation:t-skel-pulse 1000ms ease-in-out 1}
-@media (prefers-reduced-motion:reduce){:is(.pm-skel-calendar,.pm-skel-strip,.pm-skel-categories,.pm-skel-recent,.pm-skel-widget){animation:none}}
-.pm-skel-collection .t-skel-skeleton{width:100%}
-.pm-skel-collection .cf-folder-toolbar{min-height:44px;align-items:center}
-.pm-skel-collection .cf-grid{margin-top:var(--space-sm)}
-.pm-skel-folder{pointer-events:none}
-.pm-skel-collection .pm-skel-folder .cf-backshape,.pm-skel-collection .pm-skel-folder .cf-front,.pm-skel-collection .pm-skel-folder .cf-addplus{background:var(--color-disabled);box-shadow:none;filter:none;backdrop-filter:none;-webkit-backdrop-filter:none}
-.pm-skel-collection .pm-skel-folder .cf-photo{background:color-mix(in srgb,var(--color-disabled) 80%,var(--color-secondary));border:0;box-shadow:none}
-.pm-skel-collection .pm-skel-folder .cf-front{background:var(--color-disabled)!important;opacity:.88}
-.pm-skel-collection .pm-skel-folder .cf-addplus{background:var(--color-neutral);opacity:.9}
-/* Loading placeholders keep their shape, but never inherit real-card elevation. */
-.pm-account-skeleton[data-state="loading"] .t-skel-skeleton,
-.pm-account-skeleton[data-state="loading"] .t-skel-skeleton *,
-.pm-account-skeleton[data-state="loading"] .t-skel-skeleton *::before,
-.pm-account-skeleton[data-state="loading"] .t-skel-skeleton *::after,
-:is(.pm-skel-calendar,.pm-skel-strip,.pm-skel-categories,.pm-skel-recent,.pm-skel-widget),
-:is(.pm-skel-calendar,.pm-skel-strip,.pm-skel-categories,.pm-skel-recent,.pm-skel-widget) *,
-:is(.pm-skel-calendar,.pm-skel-strip,.pm-skel-categories,.pm-skel-recent,.pm-skel-widget) *::before,
-:is(.pm-skel-calendar,.pm-skel-strip,.pm-skel-categories,.pm-skel-recent,.pm-skel-widget) *::after{box-shadow:none!important;text-shadow:none!important}
-.pm-account-skeleton[data-state="loading"] .t-skel-skeleton .mainpick .pick.pm-skel-pick{box-shadow:none!important}
-.pm-skel-collection[data-state="loading"] .pm-skel-folder .cf-back{filter:none!important}
-.pm-account-skeleton[data-state="loading"] .t-skel-content{pointer-events:none}
-.pm-account-skeleton[data-state="ready"] .t-skel-skeleton{pointer-events:none}
+.pm-account-loading{min-height:calc(100svh - 180px)}
 /* Disable browser pull-to-refresh while keeping normal vertical scrolling. */
 html,body{overscroll-behavior-y:contain}
 
@@ -2563,7 +2458,7 @@ html body .homecategories .prefchip{padding-top:0!important;padding-bottom:0!imp
 }
 
 /* Keep the existing 60px nav affordance visually sized through an enlarged source fan. */
-.bottomnav .home-add-menu.t-goo-anchor{position:absolute;left:50%;top:-50px;z-index:3;transform:translateX(-50%) scale(1.35);transform-origin:50% 100%;pointer-events:none}
+.bottomnav .home-add-menu.t-goo-anchor{position:absolute;left:50%;top:-76px;z-index:3;transform:translateX(-50%) scale(1.35);transform-origin:50% 100%;pointer-events:none}
 .bottomnav .home-add-options{display:contents}
 .bottomnav .t-goo-main,.bottomnav .t-goo-item{left:78px;top:78px;min-width:44px;min-height:44px;width:44px;height:44px;background:transparent!important;box-shadow:none!important;-webkit-backdrop-filter:none!important;backdrop-filter:none!important}
 .bottomnav .t-goo-main{pointer-events:auto}
@@ -3555,7 +3450,7 @@ html body .mypage.accountpage .account-info dd{font:var(--type-body-md)!importan
 [data-home-widget-default]>.home-widget-remove:focus-visible{
   outline:2px solid var(--color-border)!important;outline-offset:2px;filter:none!important
 }
-[data-home-widget-default="featured"]>.mainpick,[data-home-widget-default="featured"]>.pm-skel-home{isolation:isolate}
+[data-home-widget-default="featured"]>.mainpick{isolation:isolate}
 [data-home-widget-default="featured"]>.home-widget-remove{
   top:var(--space-sm);right:calc((100% - min(264px,66vw))/2 - 16px)
 }

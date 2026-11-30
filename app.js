@@ -172,18 +172,6 @@ const galleryMode = () => !collection && filter!=='전체' && !typeOf(filter).pl
 const unavailableScreen = () => '<div class="empty small" role="status"><p class="muted">화면을 불러오지 못했어요. 새로고침해 주세요.</p></div>';
 let resultCards = unavailableScreen;
 
-const pendingSkeletonSlots = new Set();
-function accountSkeletonSlot(name, skeleton, content, loading, className = '') {
-  if (loading) pendingSkeletonSlots.add(name);
-  else if (!pendingSkeletonSlots.has(name)) return content;
-  else pendingSkeletonSlots.delete(name);
-  const state = loading ? 'loading' : 'ready';
-  return `<div class="t-skel pm-account-skeleton ${className}" data-state="${state}" aria-busy="${loading}">
-    <div class="t-skel-skeleton is-pulsing" aria-hidden="true">${skeleton}</div>
-    <div class="t-skel-content" ${loading ? 'inert aria-hidden="true"' : ''}>${content}</div>
-  </div>`;
-}
-
 const readyPlaces = () => items.filter(x=>isPlace(x)&&x.address&&!x.pending);
 const distanceOf = x => /도보/.test(x.distance||'') ? Number(String(x.distance).replace(/\D/g,''))||99 : 999;
 
@@ -201,13 +189,6 @@ function render(){
     requestAnimationFrame(() => { if (badge.isConnected) badge.dataset.open = String(open); });
   }
   window.PinmapBottomNav?.mount();
-  const revealing = [...document.querySelectorAll('.pm-account-skeleton[data-state="ready"]')];
-  if (revealing.length) window.PinmapSkeletonRevealingUntil = Date.now() + 400;
-  if (typeof requestAnimationFrame === 'function') requestAnimationFrame(() => revealing.forEach(slot => {
-    if (!slot.isConnected) return;
-    if (slot.classList.contains('pm-skel-auto-height')) slot.style.height = `${slot.querySelector('.t-skel-content').scrollHeight}px`;
-    slot.classList.add('is-revealed');
-  }));
 }
 function go(p){p=PinmapScreenPolicy.resolve(p,pages);page=p;detailId=null;collection=null;filter='전체';query='';render();window.scrollTo(0,0)}
 let detailReturnTarget=null;

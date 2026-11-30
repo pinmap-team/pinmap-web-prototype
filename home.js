@@ -169,48 +169,25 @@ const homeAddMarkup = () => `<div class="home-add-menu t-goo-anchor" id="home-ad
   </div>
   <button type="button" class="home-add-fab t-goo-main" data-action="addoptions" aria-label="콘텐츠 추가하기" aria-expanded="false" aria-controls="home-add-options"><span class="t-goo-swap"><span class="t-goo-icon">${icon('plus')}</span></span></button>
 </div>`;
-const homeSkeletonCalendar = () => `<section class="hwidget calw pm-skel-calendar" aria-hidden="true">
-  <div class="hwhead"></div>
-  <div class="calw-days">${Array.from({length:7}, () => '<span class="pm-skel-day"></span>').join('')}</div>
-  <div class="calnext"></div>
-</section>`;
-const homeSkeletonStrip = () => `<div class="strip pm-skel-strip" aria-hidden="true"><div class="strip-roll"></div></div>`;
-const homeSkeletonCategories = () => `<div class="chiprows homecategories pm-skel-categories" aria-hidden="true"><div class="hc-row">${Array.from({length:3}, () => '<span class="prefchip"><i class="pm-skel-chip-icon"></i></span>').join('')}</div></div>`;
-const homeSkeletonRecent = () => `<section class="recentw pm-skel-recent" aria-hidden="true"><h2 class="rwtitle"></h2><div class="recentrow">${Array.from({length:3}, () => '<div class="rcard"><span class="rcimg"></span></div>').join('')}</div></section>`;
-function homeSkeletonPinned(id){
-  if(id==='photo-stack')return '<div class="home-photo-widget pm-skel-widget-photo"><span class="home-photo-stack">' + Array.from({length:3},(_,i)=>`<span class="home-photo-stack-card" data-photo-depth="${i}"></span>`).join('') + '</span></div>';
-  if(id==='deadline-stack')return '<div class="home-deadline-widget pm-skel-widget-deadline"><div class="home-deadline-head"></div><div class="t-stack"><div class="t-stack-banner" data-depth="0"></div></div></div>';
-  if(id==='recent')return '<div class="home-widget-recent pm-skel-widget-recent"><div class="home-widget-thumbs">' + Array.from({length:3},()=>'<span class="pm-skel-widget-thumb"></span>').join('') + '</div></div>';
-  if(id==='featured')return '<div class="home-widget-picture pm-skel-widget-picture"></div>';
-  return '<div class="home-widget-metric pm-skel-widget-metric"><span class="home-metric-head"><i class="pm-skel-chip-icon"></i></span></div>';
-}
 pages.home = function(){
   const chips = homeCategoryChips();
   const picks = homePicks();
   const accountError = PM_ENV.requiresAuth && !items.length && window.PinmapAccountLoadError;
   const accountLoading = PM_ENV.requiresAuth && !items.length && !window.PinmapAccountLoaded && !accountError;
   const emptyHome = PM_ENV.development && !items.length && !accountError && !accountLoading;
-  // Keep the real carousel/card geometry while account content is arriving.
-  const skeletonPick = () => `<div class="pick pm-skel-pick">
-    <span class="pickimg pm-skel-hero"></span>
-    <span class="pickdots"><i class="on"></i><i></i><i></i></span>
-  </div>`;
-  const heroSkeleton = `<div class="mainpick" data-placeholder="true" aria-hidden="true">${Array.from({length:3}, skeletonPick).join('')}</div>`;
   const pickMarkup = `<div class="mainpick" role="group" aria-label="최근 저장한 콘텐츠">${picks.map((p, i) => pickCard(p, i, picks.length)).join('')}</div>`;
   const main = accountError
     ? '<div class="empty small" role="status"><p class="muted">저장한 콘텐츠를 불러오지 못했어요.</p><button class="tonal" data-action="accountretry">다시 불러오기</button></div>'
-    : accountLoading || picks.length
-    ? `<div class="mainwrap">${accountSkeletonSlot('home-hero', heroSkeleton, pickMarkup, accountLoading, 'pm-skel-home')}</div>`
+    : accountLoading
+    ? '<div class="pm-loading pm-account-loading" role="status" aria-label="저장한 콘텐츠 불러오는 중"><span class="pm-spinner" aria-hidden="true"></span></div>'
+    : picks.length
+    ? `<div class="mainwrap">${pickMarkup}</div>`
     : emptyHome
     ? `<div class="mainwrap"><div class="mainpick" ${picks.length?'role="group" aria-label="최근 저장한 콘텐츠"':'data-placeholder="true" aria-hidden="true"'}>${picks.length?picks.map((p, i) => pickCard(p, i, picks.length)).join(''):emptyPickCards()}</div>${emptyHome ? `<section class="home-first-save" aria-label="첫 콘텐츠 추가"><h2>첫 콘텐츠를 저장해 볼까요?</h2><p>다시 보고 싶은 콘텐츠를 모아 보세요.</p><button type="button" class="home-share-help" data-action="sharehelp">공유로 저장하는 방법</button></section>` : ''}</div>`
     : `<div class="empty small"><p class="muted">아직 저장한 콘텐츠가 없어요.</p></div>`;
-  if (!accountLoading && !picks.length) pendingSkeletonSlots.delete('home-hero');
   const brand = '<div class="homebrand" aria-label="Pinmap"><img class="homebrand-symbol" src="img/pinmap-symbol-splash.svg" alt=""><span class="homebrand-name" aria-hidden="true">Pinmap</span></div>';
   if(accountError)return brand+main+stripBar()+chips;
-  if(accountLoading)return brand+homeWidgetLayout([
-    ['featured',main],['calendar',homeSkeletonCalendar()],['deadlines',homeSkeletonStrip()],
-    ['categories',homeSkeletonCategories()],['recent',homeSkeletonRecent()],['end','']
-  ],true);
+  if(accountLoading)return brand+main;
   return brand+homeWidgetLayout([
     ['featured',main,picks.length>0],['calendar',emptyHome?`<div class="home-empty-calendar" inert aria-hidden="true">${calWidget()}</div>`:calWidget(),!emptyHome],
     ['deadlines',stripBar()],['categories',chips],['recent',emptyHome?'':subWidgets()],['end','']
@@ -429,7 +406,7 @@ function homeWidgetRemoveButton(id,isDefault=false){
   return `<button type="button" class="home-widget-remove" data-home-widget-remove="${id}" ${isDefault?'data-home-widget-remove-default':''} aria-label="${isDefault?'기본 ':''}${title} 홈에서 빼기"><span aria-hidden="true">−</span></button>`;
 }
 
-function homeWidgetLayout(sections,loading=false){
+function homeWidgetLayout(sections){
   const placements=homeWidgetPlacements();
   const hidden=new Set(homeHiddenWidgets());
   const defaults=new Map(sections.map(([id,content,removable=true])=>[
@@ -455,7 +432,7 @@ function homeWidgetLayout(sections,loading=false){
       const controls=homeWidgetEditing?`
         <button type="button" class="home-widget-grab" data-home-widget-grab="${id}" aria-label="${widget.title} 위치 옮기기"></button>
         ${homeWidgetRemoveButton(id)}`:'';
-      return `<section class="home-widget${widget.wide?' is-wide':''}${loading?' pm-skel-widget':''}" data-home-widget-pinned="${id}" ${loading?'aria-hidden="true"':`aria-label="${widget.title}"`}><div class="home-widget-preview" ${loading||homeWidgetEditing?'inert':''}>${loading?homeSkeletonPinned(id):homeWidgetContent(id)}</div>${controls}</section>`;
+      return `<section class="home-widget${widget.wide?' is-wide':''}" data-home-widget-pinned="${id}" aria-label="${widget.title}"><div class="home-widget-preview" ${homeWidgetEditing?'inert':''}>${homeWidgetContent(id)}</div>${controls}</section>`;
     }).join('');
     if(!cards&&(!homeWidgetEditing||(!content&&!moved.has(slot)&&slot!=='end')))return content;
     const target=homeWidgetEditing?`<button type="button" class="home-widget-drop" data-home-widget-drop aria-label="${content?homeWidgetCatalog[slot].title+' 앞에 놓기':slot==='end'?'홈 끝에 놓기':moved.has(slot)?homeWidgetCatalog[slot].title+' 원래 위치에 놓기':'이 구간에 놓기'}">배치</button>`:'';
