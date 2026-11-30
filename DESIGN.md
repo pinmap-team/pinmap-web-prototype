@@ -3055,6 +3055,14 @@ Figma의 colors/accent 변수(VariableID:1393:207), 선택 카드·관심 키워
 - After: only centered dots remain, with one active pill. Removed unused arrow markup, click handling and styles.
 - Validation: updated existing gallery navigation tests for active-dot synchronization and bounds; full suite and production visual checks follow.
 
+### 2026-11-30 상세 상단 사진 캐러셀의 다중 카드 배치
+
+- 규칙: 여러 장의 게시물 사진은 상세 상단의 기존 갤러리 자리에서 여러 장이 동시에 보이는 가로 카드 캐러셀로 표시한다. 요약 위에 별도의 사진 영역을 중복 생성하지 않는다.
+- 적용 전: 한 사진이 상단 전체를 채우고 한 장씩 넘겨야 다음 사진을 볼 수 있었다.
+- 적용 후: 첫 사진을 흐린 상단 배경으로 사용하고, 원본 순서의 사진 카드를 가로로 배치한다. 손가락·트랙패드 스크롤과 좌우 방향키로 카드를 넘기며, 현재 사진 표시를 동기화한다. 한 장 또는 분석 실패 항목은 기존 표지를 유지한다.
+- 판정·근거: 사용자가 제공한 여러 사진이 나란히 배치된 예시와 기존 상세 상단 위치. 로컬 로그인 계정의 `서울숲 뷰 감상 가능한 5층 대형 카페` 상세 화면(사진 10장, 402px)에서 카드 약 2.5장 노출, 제목·시트 간격과 오른쪽 방향키 이동 후 2/10 표시를 확인했다. 전체 자동 검사 225개 통과. 넓은 화면의 독립 시각 검증은 아직 하지 않았다.
+- 수정내용: `detail.js`, `design-alignment.css`, 갤러리 회귀 검사, 정적 자산 버전.
+
 ### 2026-11-30 지도 드래그 시 장소 말풍선 닫기
 
 - 규칙: 열린 장소 말풍선과 화면 고정 뱃지는 사용자가 지도 배경을 드래그하기 시작하면 함께 닫힌다. 장소 선택으로 발생한 자동 지도 이동은 닫힘을 일으키지 않는다.

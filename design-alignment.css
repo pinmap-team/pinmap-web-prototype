@@ -3582,6 +3582,11 @@ html body .mypage.accountpage .account-info dd{font:var(--type-body-md)!importan
 .dt-photo .dt-gallery-track::-webkit-scrollbar{display:none}
 .dt-photo .dt-gallery-slide{flex:0 0 100%;height:100%;scroll-snap-align:start;scroll-snap-stop:always;overflow:hidden}
 .dt-photo .dt-gallery-slide img{display:block;width:100%;height:100%;object-fit:cover;background:transparent}
+.dt-photo .dt-gallery-mosaic{overflow:hidden;background:var(--color-primary)}
+.dt-photo .dt-gallery-mosaic .dt-gallery-backdrop{position:absolute;inset:-24px;display:block;width:calc(100% + 48px);height:calc(100% + 48px);object-fit:cover;filter:blur(24px) brightness(.58);pointer-events:none}
+.dt-photo .dt-gallery-mosaic .dt-gallery-track{position:absolute;top:clamp(220px,30svh,280px);bottom:calc(var(--space-2xl) + var(--space-lg));height:auto;gap:var(--space-xs);box-sizing:border-box;padding-left:var(--space-xl);padding-right:calc(100% - clamp(136px,38vw,180px) - var(--space-xl));scroll-padding-left:var(--space-xl)}
+.dt-photo .dt-gallery-mosaic .dt-gallery-slide{flex:0 0 clamp(136px,38vw,180px);height:100%;border-radius:var(--rounded-md);scroll-snap-align:start}
+.dt-photo .dt-gallery-mosaic .dt-gallery-slide img{object-fit:cover}
 .dt-photo .dt-gallery-controls{position:absolute;left:var(--space-xl);right:var(--space-xl);bottom:var(--space-2xl);display:flex;justify-content:center;align-items:center;gap:var(--space-md);pointer-events:none;z-index:2}
 .dt-photo .dt-gallery-dots{position:static;transform:none;gap:var(--space-sm);pointer-events:none}
 .dt-photo .dt-gallery-dots.is-long{gap:var(--space-xs)}

@@ -32,22 +32,33 @@ function dtEventInfo(events){
 function dtGallery(x){
   const images = [...new Set((Array.isArray(x.photos) ? x.photos : []).filter(image => typeof image === 'string' && image.length <= 125000 && /^data:image\/(?:jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/.test(image)))].slice(0,20);
   if (images.length < 2 || pinmapAnalysisFailure(x)) return libThumb(x)+(x.galleryLoading?'<span class="dt-gallery-loading" role="status">사진을 불러오는 중…</span>':'');
-  return `<div class="dt-gallery" role="region" aria-label="게시물 사진" aria-roledescription="캐러셀">
+  return `<div class="dt-gallery dt-gallery-mosaic" role="region" aria-label="게시물 사진" aria-roledescription="캐러셀">
+    <img class="dt-gallery-backdrop" src="${esc(images[0])}" alt="" aria-hidden="true" draggable="false">
     <div class="dt-gallery-track" tabindex="0" aria-label="게시물 사진, 좌우 방향키로 넘기기">${images.map((image,index)=>`<div class="dt-gallery-slide" role="group" aria-label="${index+1} / ${images.length}"><img src="${esc(image)}" alt="게시물 사진 ${index+1}" loading="${index?'lazy':'eager'}" draggable="false"></div>`).join('')}</div>
     <div class="dt-gallery-controls"><span class="pickdots dt-gallery-dots${images.length>14?' is-long':''}" aria-hidden="true">${images.map((_,i)=>`<i class="${i===0?'on':''}"></i>`).join('')}</span><span class="sr dt-gallery-status" role="status" aria-live="polite">1 / ${images.length}</span></div>
   </div>`;
 }
-function dtGallerySync(track){
-  const gallery=track.closest('.dt-gallery');if(!gallery||!track.clientWidth)return;
-  const index=Math.max(0,Math.min(track.children.length-1,Math.round(track.scrollLeft/track.clientWidth)));
+function dtGalleryIndex(track){
+  const slides=Array.from(track.children);
+  if(!slides.length)return 0;
+  const first=slides[0].offsetLeft;
+  return slides.reduce((best,slide,index)=>Math.abs(slide.offsetLeft-first-track.scrollLeft)<Math.abs(slides[best].offsetLeft-first-track.scrollLeft)?index:best,0);
+}
+function dtGallerySetActive(track,index){
+  const gallery=track.closest('.dt-gallery');if(!gallery)return;
   gallery.querySelector('.dt-gallery-status').textContent=`${index+1} / ${track.children.length}`;
   gallery.querySelectorAll('.dt-gallery-dots i').forEach((dot,i)=>dot.classList.toggle('on',i===index));
 }
+function dtGallerySync(track){
+  if(!track?.children.length)return;
+  dtGallerySetActive(track,dtGalleryIndex(track));
+}
 function dtGalleryMove(track,step){
-  if(!track||!track.clientWidth)return;
-  const index=Math.max(0,Math.min(track.children.length-1,Math.round(track.scrollLeft/track.clientWidth)+step));
-  track.scrollTo({left:index*track.clientWidth,behavior:'instant'});
-  dtGallerySync(track);
+  if(!track?.children.length)return;
+  const index=Math.max(0,Math.min(track.children.length-1,dtGalleryIndex(track)+step));
+  const reducedMotion=typeof matchMedia==='function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
+  track.scrollTo({left:track.children[index].offsetLeft-track.children[0].offsetLeft,behavior:reducedMotion?'instant':'smooth'});
+  dtGallerySetActive(track,index);
 }
 
 detail = function(){
