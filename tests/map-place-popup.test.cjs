@@ -4,7 +4,9 @@ const fs = require('node:fs');
 const vm = require('node:vm');
 
 const source = fs.readFileSync('map-live.js', 'utf8');
-const popupCode = source.match(/  const externalMapLabel=provider=>[\s\S]*?\n  function markerIcon\(/)?.[0].replace(/\n  function markerIcon\($/, '');
+const providerWindow={};
+vm.runInNewContext(fs.readFileSync('map-providers.js','utf8'),{window:providerWindow});
+const popupCode = source.match(/  const externalMapProvider=place=>[\s\S]*?\n  function markerIcon\(/)?.[0].replace(/\n  function markerIcon\($/, '');
 assert(popupCode, 'place popup functions exist');
 
 test('opening a place card leaves the bottom sheet height alone', () => {
@@ -19,7 +21,7 @@ test('opening a place card leaves the bottom sheet height alone', () => {
     favoritesOnly: false,
     categoryMarkerDisc: () => '<span class="lm-drawn-marker-disc"></span>',
     placeKey: place => place.placeId,
-    mapProviderController: {current:'naver'},
+    mapProviderController: {current:'google'},window:providerWindow,
     get sheetStage(){return sheetStage;},
     set sheetStage(value){sheetStage=value;},
     setSheetStage(value){stageChanges++;sheetStage=value;}
@@ -35,7 +37,7 @@ test('opening a place card leaves the bottom sheet height alone', () => {
   assert.match(popup.innerHTML, /신성다방/);
   assert.match(popup.innerHTML, /서울 성동구/);
   assert.match(popup.innerHTML, /data-lm="open-place" data-place-key="place-1"/);
-  assert.match(popup.innerHTML, /data-lm="external-map" data-place-key="place-1">네이버지도 바로가기/);
+  assert.match(popup.innerHTML, /data-lm="external-map" data-place-key="place-1">네이버지도 바로가기/,'a Korean place uses Naver even on a Google map');
   assert.doesNotMatch(popup.innerHTML, /lm-place-popup-tail/);
   assert.doesNotMatch(popup.innerHTML, /lm-popup-fixed-marker/,'the map marker remains the only badge');
   context.openPlacePopup({ placeId: 'place-2', title: '다른 장소', lat: 36, lng: 128 });
@@ -291,7 +293,7 @@ test('place information and action attributes are escaped before entering the ca
     favoritesOnly: false,
     categoryMarkerDisc: () => '<span class="lm-drawn-marker-disc"></span>',
     placeKey: place => place.placeId,
-    mapProviderController: {current:'google'}
+    mapProviderController: {current:'google'},window:providerWindow
   });
   vm.runInContext(`${popupCode}\nthis.placePopupContent=placePopupContent`, context);
   const html = context.placePopupContent({ placeId: 'a" onclick="alert(1)', title: '<script>', image: '', lat: 0, lng: 0 });
@@ -301,22 +303,20 @@ test('place information and action attributes are escaped before entering the ca
   assert.match(html, /구글지도 바로가기/);
 });
 
-test('external map shortcut follows the currently visible map provider', () => {
-  const context=vm.createContext({});
+test('external map shortcut uses Naver for Korean places and Google for overseas places', () => {
+  const context=vm.createContext({window:providerWindow});
   vm.runInContext(`${popupCode}\nthis.externalPlaceMapUrl=externalPlaceMapUrl`,context);
   const place={title:'우사나 사우나 하우스',address:'서울특별시 마포구 동교로12안길',lat:37.550566,lng:126.923418};
-  const naver=new URL(context.externalPlaceMapUrl(place,'naver'));
-  const google=new URL(context.externalPlaceMapUrl(place,'google'));
+  const naver=new URL(context.externalPlaceMapUrl(place));
+  const google=new URL(context.externalPlaceMapUrl({title:'Mid Levels Cafe',countryCode:'HK',lat:22.28,lng:114.15}));
   assert.equal(naver.origin,'https://map.naver.com');
   assert.equal(decodeURIComponent(naver.pathname),'/p/search/우사나 사우나 하우스');
+  assert.equal(new URL(context.externalPlaceMapUrl({...place,coordinateSource:'google_places'})).origin,'https://map.naver.com','a domestic Google Places location still searches Naver');
   assert.equal(google.origin,'https://www.google.com');
   assert.equal(google.pathname,'/maps/search/');
   assert.equal(google.searchParams.get('api'),'1');
-  assert.equal(google.searchParams.get('query'),'우사나 사우나 하우스');
-  assert.equal(new URL(context.externalPlaceMapUrl({title:'좌표 없는 장소',address:'서울'},'google')).searchParams.get('query'),'좌표 없는 장소');
-  assert.equal(context.externalPlaceMapUrl({title:'',address:'서울',lat:37.55,lng:126.92},'naver'),'');
-  assert.equal(context.externalPlaceMapUrl({title:'',address:'서울',lat:37.55,lng:126.92},'google'),'');
-  assert.equal(context.externalPlaceMapUrl(place,'loading'),'');
+  assert.equal(google.searchParams.get('query'),'Mid Levels Cafe');
+  assert.equal(context.externalPlaceMapUrl({title:'',address:'서울',lat:37.55,lng:126.92}),'');
 });
 
 test('clicking a map badge opens the place popup', () => {
