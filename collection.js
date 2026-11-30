@@ -237,17 +237,8 @@ const accountResultCards = function(){
 };
 resultCards = function(){
   const loading = PM_ENV.requiresAuth && !items.length && !window.PinmapAccountLoaded && !window.PinmapAccountLoadError;
-  if (window.PinmapAccountLoadError) pendingSkeletonSlots.delete('collection-results');
-  // Mirror the folder toolbar, the add tile, and the folder/photo silhouettes.
-  const skeletonFolder = (add = false) => `<div class="cf-folder${add ? ' cf-add' : ''} pm-skel-folder">
-    <span class="cf-shell"><span class="cf-back"><span class="cf-backshape"></span></span>
-      ${add ? '' : '<span class="cf-photo cf-slot1"></span><span class="cf-photo cf-slot0"></span>'}
-      <span class="cf-front"></span>
-      ${add ? '<span class="cf-addplus"></span>' : ''}
-    </span></div>`;
-  const skeleton = `<div class="cf-folder-toolbar"></div>
-    <div class="cf-grid">${skeletonFolder(true)}${Array.from({length:7}, () => skeletonFolder()).join('')}</div>`;
-  return accountSkeletonSlot('collection-results', skeleton, loading ? '' : accountResultCards(), loading, 'pm-skel-collection pm-skel-auto-height');
+  if (loading) return '<div class="pm-loading pm-account-loading" role="status" aria-label="컬렉션 불러오는 중"><span class="pm-spinner" aria-hidden="true"></span></div>';
+  return accountResultCards();
 };
 
 let cfSearchOpen = false;
