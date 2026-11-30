@@ -31,7 +31,7 @@ function dtEventInfo(events){
 
 function dtGallery(x){
   const images = [...new Set((Array.isArray(x.photos) ? x.photos : []).filter(image => typeof image === 'string' && image.length <= 125000 && /^data:image\/(?:jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/.test(image)))].slice(0,20);
-  if (images.length < 2 || pinmapAnalysisFailure(x)) return libThumb(x);
+  if (images.length < 2 || pinmapAnalysisFailure(x)) return libThumb(x)+(x.galleryLoading?'<span class="dt-gallery-loading" role="status">사진을 불러오는 중…</span>':'');
   return `<div class="dt-gallery" role="region" aria-label="게시물 사진" aria-roledescription="캐러셀">
     <div class="dt-gallery-track" tabindex="0" aria-label="게시물 사진, 좌우 방향키로 넘기기">${images.map((image,index)=>`<div class="dt-gallery-slide" role="group" aria-label="${index+1} / ${images.length}"><img src="${esc(image)}" alt="게시물 사진 ${index+1}" loading="${index?'lazy':'eager'}" draggable="false"></div>`).join('')}</div>
     <div class="dt-gallery-controls"><button type="button" class="dtbtn" data-dt-gallery="-1" aria-label="이전 사진" disabled>${icon('chevleft')}</button><span class="dt-gallery-count" role="status" aria-live="polite">1 / ${images.length}</span><button type="button" class="dtbtn" data-dt-gallery="1" aria-label="다음 사진">${icon('chevleft')}</button></div>
@@ -55,6 +55,7 @@ detail = function(){
   requestAnimationFrame(dtSheetLayout);
   const x = items.find(i => i.id === detailId);
   if (!x) { detailId = null; return pages[page](); }
+  if(!pinmapAnalysisFailure(x))requestAnimationFrame(()=>window.PinmapEnsurePostGallery?.(x));
   const failure=pinmapAnalysisFailure(x);
   const restricted=!!failure;
   const t = typeOf(x.type);

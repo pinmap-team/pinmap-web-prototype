@@ -3659,3 +3659,5 @@ html body .mypage.accountpage .account-info dd{font:var(--type-body-md)!importan
 .dt-photo .dt-gallery-track:focus-visible{outline:2px solid var(--color-accent);outline-offset:-4px}
 
 .dt-photo .dt-gallery-controls [data-dt-gallery="1"] .icon{transform:rotate(180deg)}
+
+.dt-photo .dt-gallery-loading{position:absolute;bottom:var(--space-2xl);left:50%;transform:translateX(-50%);z-index:2;padding:var(--space-xs) var(--space-md);border-radius:var(--rounded-lg);background:rgba(17,17,17,.55);color:#fff;font:var(--type-body-sm);white-space:nowrap;pointer-events:none}
