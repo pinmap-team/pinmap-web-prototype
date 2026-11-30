@@ -61,12 +61,14 @@ test('external map shortcut follows the currently visible map provider', () => {
   const naver=new URL(context.externalPlaceMapUrl(place,'naver'));
   const google=new URL(context.externalPlaceMapUrl(place,'google'));
   assert.equal(naver.origin,'https://map.naver.com');
-  assert.equal(decodeURIComponent(naver.pathname),'/p/search/우사나 사우나 하우스 서울특별시 마포구 동교로12안길');
+  assert.equal(decodeURIComponent(naver.pathname),'/p/search/우사나 사우나 하우스');
   assert.equal(google.origin,'https://www.google.com');
   assert.equal(google.pathname,'/maps/search/');
   assert.equal(google.searchParams.get('api'),'1');
-  assert.equal(google.searchParams.get('query'),'37.550566,126.923418');
-  assert.equal(new URL(context.externalPlaceMapUrl({title:'좌표 없는 장소',address:'서울'},'google')).searchParams.get('query'),'좌표 없는 장소, 서울');
+  assert.equal(google.searchParams.get('query'),'우사나 사우나 하우스');
+  assert.equal(new URL(context.externalPlaceMapUrl({title:'좌표 없는 장소',address:'서울'},'google')).searchParams.get('query'),'좌표 없는 장소');
+  assert.equal(context.externalPlaceMapUrl({title:'',address:'서울',lat:37.55,lng:126.92},'naver'),'');
+  assert.equal(context.externalPlaceMapUrl({title:'',address:'서울',lat:37.55,lng:126.92},'google'),'');
   assert.equal(context.externalPlaceMapUrl(place,'loading'),'');
 });
 
