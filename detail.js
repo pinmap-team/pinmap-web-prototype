@@ -34,13 +34,14 @@ function dtGallery(x){
   if (images.length < 2 || pinmapAnalysisFailure(x)) return libThumb(x)+(x.galleryLoading?'<span class="dt-gallery-loading" role="status">사진을 불러오는 중…</span>':'');
   return `<div class="dt-gallery" role="region" aria-label="게시물 사진" aria-roledescription="캐러셀">
     <div class="dt-gallery-track" tabindex="0" aria-label="게시물 사진, 좌우 방향키로 넘기기">${images.map((image,index)=>`<div class="dt-gallery-slide" role="group" aria-label="${index+1} / ${images.length}"><img src="${esc(image)}" alt="게시물 사진 ${index+1}" loading="${index?'lazy':'eager'}" draggable="false"></div>`).join('')}</div>
-    <div class="dt-gallery-controls"><button type="button" class="dtbtn" data-dt-gallery="-1" aria-label="이전 사진" disabled>${icon('chevleft')}</button><span class="dt-gallery-count" role="status" aria-live="polite">1 / ${images.length}</span><button type="button" class="dtbtn" data-dt-gallery="1" aria-label="다음 사진">${icon('chevleft')}</button></div>
+    <div class="dt-gallery-controls"><button type="button" class="dtbtn" data-dt-gallery="-1" aria-label="이전 사진" disabled>${icon('chevleft')}</button><span class="pickdots dt-gallery-dots${images.length>14?' is-long':''}" aria-hidden="true">${images.map((_,i)=>`<i class="${i===0?'on':''}"></i>`).join('')}</span><span class="sr dt-gallery-status" role="status" aria-live="polite">1 / ${images.length}</span><button type="button" class="dtbtn" data-dt-gallery="1" aria-label="다음 사진">${icon('chevleft')}</button></div>
   </div>`;
 }
 function dtGallerySync(track){
   const gallery=track.closest('.dt-gallery');if(!gallery||!track.clientWidth)return;
   const index=Math.max(0,Math.min(track.children.length-1,Math.round(track.scrollLeft/track.clientWidth)));
-  gallery.querySelector('.dt-gallery-count').textContent=`${index+1} / ${track.children.length}`;
+  gallery.querySelector('.dt-gallery-status').textContent=`${index+1} / ${track.children.length}`;
+  gallery.querySelectorAll('.dt-gallery-dots i').forEach((dot,i)=>dot.classList.toggle('on',i===index));
   gallery.querySelector('[data-dt-gallery="-1"]').disabled=index===0;
   gallery.querySelector('[data-dt-gallery="1"]').disabled=index===track.children.length-1;
 }
