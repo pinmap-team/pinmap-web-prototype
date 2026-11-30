@@ -2901,3 +2901,9 @@ Figma의 colors/accent 변수(VariableID:1393:207), 선택 카드·관심 키워
 - After: account content restores the bounded gallery_images array; detail renders its photos with object-fit contain so slides are not cropped. Existing spacing, type, radius and floating-button styles are reused.
 - Verification: 203 frontend tests passed, including account restoration, legacy records, sanitization, navigation bounds and counter state. Browser component preview verified previous/next at wide and 402px widths, keyboard navigation and horizontal scroll counter updates. Live extraction and account-page checks are recorded separately after deployment.
 - Changed: account-content.js, detail.js and final design-alignment.css rules; no account metadata or existing saved content is replaced by fixtures.
+
+### 2026-11-30 Gallery production verification
+
+- Production extraction of an existing post saved eight ordered photos (443,488 encoded characters). The account API returned the same eight photos on a separate read.
+- A fresh login to the deployed account app restored all eight images; opening detail and pressing next changed 1 / 8 to 2 / 8 with the correct photo. Existing records without gallery images retained their detail view.
+- The actual screen exposed a downward next icon; next now uses the same left-chevron asset rotated 180 degrees. Current-main regression suite: 204 tests passed.
