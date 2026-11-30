@@ -140,7 +140,7 @@
       const marker=L.marker(point,{title:`저장한 장소 ${group.length}곳, 지도 확대`,icon:clusterIcon(group),bubblingMouseEvents:false});
       marker.on('click',()=>{
         if(liveMap.getZoom()<18)liveMap.flyTo(point,Math.min(liveMap.getZoom()+2,18),{duration:.45});
-        else expandPlace(group[0].place,true,false);
+        else expandPlace(group[0].place,true,false,true);
       });
       marker.addTo(pinLayer);
       clusterMarkers.push(marker);
@@ -468,8 +468,14 @@
   window.addEventListener('pinmap:account-loaded', () => {
     if (page !== 'map' || detailId || !liveMap) return;
     const selected = markerEntries.get(expandedKey)?.place;
+    const popup=$('#lm-place-popup');
+    const restorePopup=Boolean(selected?.saved && popup && !popup.hidden);
     if (selected?.saved) window.pmMapFocus = selected.placeId;
     render();
+    if(restorePopup){
+      const refreshed=markerEntries.get(placeKey(selected))?.place;
+      if(refreshed)openPlacePopup(refreshed);
+    }
   });
   pages.map=content; // Register the active map renderer with the shared route policy.
   render = function() {
@@ -606,9 +612,9 @@
   }
   document.addEventListener('click',event => {
     const card=event.target.closest('.lm-carousel-card');
-    if(card&&!event.target.closest('button')){if(card.closest('.just-dragged'))return;const place=markerEntries.get(card.dataset.placeKey)?.place;if(place)expandPlace(place);return;}
+    if(card&&!event.target.closest('button')){if(card.closest('.just-dragged'))return;const place=markerEntries.get(card.dataset.placeKey)?.place;if(place)expandPlace(place,true,true,true);return;}
     const result=event.target.closest('[data-result]');
-    if(result){const found=visiblePlaces()[Number(result.dataset.result)];if(found) expandPlace(found);return;}
+    if(result){const found=visiblePlaces()[Number(result.dataset.result)];if(found) expandPlace(found,true,true,true);return;}
     const cat=event.target.closest('[data-lm-cat]');
     if(cat){selectCategory(cat.dataset.lmCat);markers();showResults();return;}
     const button=event.target.closest('[data-lm]'); if(!button)return;
@@ -664,7 +670,7 @@
         break;
       }
       case 'select-place':{const place=markerEntries.get(button.dataset.placeKey)?.place;if(place)expandPlace(place,true,true,true);break;}
-      case 'focus-address':{if(button.closest('.just-dragged'))break;const place=markerEntries.get(button.dataset.placeKey)?.place;if(place)expandPlace(place,true,false);break;}
+      case 'focus-address':{if(button.closest('.just-dragged'))break;const place=markerEntries.get(button.dataset.placeKey)?.place;if(place)expandPlace(place,true,false,true);break;}
       case 'close-place':clearSelection();syncMarkerVisibility();renderSheet();break;
       case 'open-place':{if(button.closest('.just-dragged'))break;const place=markerEntries.get(button.dataset.placeKey)?.place;if(!place)break;window.pmDetailPlace={id:place.id,index:place.locationIndex};openDetail(place.id,button);break;}
       case 'external-map':{
