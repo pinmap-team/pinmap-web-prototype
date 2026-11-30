@@ -313,8 +313,7 @@
       if(Math.abs(delta)>6)sheetDrag.moved=true;
       if(!sheetDrag.moved)return;
       event.preventDefault();sheet.classList.add('is-dragging');
-      const min=expandedKey?sheet.parentElement.clientHeight*.5:162;
-      const height=Math.max(min,Math.min(sheet.parentElement.clientHeight,sheetDrag.height+delta));
+      const height=Math.max(162,Math.min(sheet.parentElement.clientHeight,sheetDrag.height+delta));
       sheet.style.setProperty('--lm-sheet-height',height+'px');
       sheet.closest('.live-map')?.style.setProperty('--lm-drawn-sheet-height',height+'px');
     });
@@ -324,19 +323,19 @@
       if(!drag.moved)return;
       suppressSheetClickUntil=Date.now()+350;
       const delta=drag.y-event.clientY;
-      const stages=expandedKey?['half','full']:['peek','half','full'];
+      const stages=['peek','half','full'];
       const index=stages.indexOf(sheetStage);
       setSheetStage(stages[Math.max(0,Math.min(stages.length-1,index+(delta>35?1:delta< -35?-1:0)))]);
     };
     handle.addEventListener('pointerup',finish);handle.addEventListener('pointercancel',finish);
     handle.addEventListener('click',()=>{
       if(Date.now()<suppressSheetClickUntil)return;
-      const stages=expandedKey?['half','full']:['peek','half','full'];
+      const stages=['peek','half','full'];
       setSheetStage(stages[(stages.indexOf(sheetStage)+1)%stages.length]);
     });
     handle.addEventListener('keydown',event=>{
       if(!['ArrowUp','ArrowDown'].includes(event.key))return;
-      event.preventDefault();const stages=expandedKey?['half','full']:['peek','half','full'];
+      event.preventDefault();const stages=['peek','half','full'];
       setSheetStage(stages[Math.max(0,Math.min(stages.length-1,stages.indexOf(sheetStage)+(event.key==='ArrowUp'?1:-1)))]);
     });
   }

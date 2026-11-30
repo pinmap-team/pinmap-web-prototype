@@ -53,6 +53,29 @@ test('a place badge opens the same centered card without changing the bottom she
   assert.match(css,/\.lm-place-popup-card\{[^}]*background:transparent;box-shadow:none/);
 });
 
+test('an open place popup lets the bottom sheet lower to peek', () => {
+  const bindCode=source.match(/  function bindSheetHandle\(sheet\) \{[\s\S]*?\n  \}\n  const favoriteButton/)?.[0].replace(/\n  const favoriteButton$/, '');
+  assert(bindCode, 'sheet handle binding exists');
+  const handlers={};
+  const handle={addEventListener(name,callback){handlers[name]=callback;},setPointerCapture(){}};
+  const sheet={querySelector:()=>handle,getBoundingClientRect:()=>({height:383}),parentElement:{clientHeight:874},style:{setProperty(name,value){this[name]=value;}},classList:{add(){}},closest:()=>({style:{setProperty(){}}})};
+  const stages=[];
+  const context=vm.createContext({sheetDrag:null,suppressSheetClickUntil:0,expandedKey:'place-1',sheetStage:'half',setSheetStage(stage){stages.push(stage);context.sheetStage=stage;}});
+  vm.runInContext(`${bindCode}\nthis.bindSheetHandle=bindSheetHandle`,context);
+  context.bindSheetHandle(sheet);
+  handlers.pointerdown({pointerId:1,pointerType:'touch',clientY:400});
+  handlers.pointermove({pointerId:1,clientY:650,preventDefault(){}});
+  assert.equal(sheet.style['--lm-sheet-height'],'162px','drag may reach the collapsed height while a popup is open');
+  handlers.pointerup({pointerId:1,clientY:650});
+  assert.equal(stages.at(-1),'peek');
+  assert.equal(context.expandedKey,'place-1','lowering the sheet preserves the selected popup');
+  context.suppressSheetClickUntil=0;
+  handlers.click();
+  assert.equal(stages.at(-1),'half','the handle can raise the sheet again');
+  handlers.keydown({key:'ArrowDown',preventDefault(){}});
+  assert.equal(stages.at(-1),'peek','keyboard users can also lower the sheet');
+});
+
 test('the glass card and tail share one rounded silhouette', () => {
   const context=vm.createContext({Math});
   vm.runInContext(`${popupCode}\nthis.placePopupGlassPath=placePopupGlassPath`,context);
