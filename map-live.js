@@ -186,14 +186,9 @@
   const externalMapLabel=provider=>provider==='naver'?'네이버지도 바로가기':provider==='google'?'구글지도 바로가기':'지도 바로가기';
   function externalPlaceMapUrl(place,provider) {
     const name=String(place?.title||'').trim();
-    const address=String(place?.address||'').trim();
-    const location=[name,address==='주소 확인 필요'?'':address].filter(Boolean).join(' ');
-    if(!['naver','google'].includes(provider))return '';
-    if(provider==='naver')return location?`https://map.naver.com/p/search/${encodeURIComponent(location)}`:'';
-    const lat=Number(place?.lat),lng=Number(place?.lng);
-    const hasCoordinates=Number.isFinite(lat)&&Number.isFinite(lng)&&Math.abs(lat)<=90&&Math.abs(lng)<=180&&(lat!==0||lng!==0);
-    const query=hasCoordinates?`${lat},${lng}`:[name,address==='주소 확인 필요'?'':address].filter(Boolean).join(', ');
-    return query?`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(query)}`:'';
+    if(!name||!['naver','google'].includes(provider))return '';
+    if(provider==='naver')return `https://map.naver.com/p/search/${encodeURIComponent(name)}`;
+    return `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(name)}`;
   }
   const placePopupContent=place=>`<div class="lm-place-popup-card" role="dialog" aria-label="${safe(place.title)} 장소 정보">
     <button type="button" class="lm-place-popup-close" data-lm="close-place" aria-label="장소 창 닫기">${icon('close')}</button>
