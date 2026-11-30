@@ -264,6 +264,11 @@ if (PM_ENV.requiresAuth) (() => {
   let pendingView = false;
   function refreshVisibleContent() {
     if (typeof page === 'undefined') { render(); return; }
+    if(page==='map'&&!detailId){
+      if(!window.PinmapAccountLoaded&&typeof window.dispatchEvent==='function'&&typeof Event==='function')
+        window.dispatchEvent(new Event('pinmap:account-content-partial'));
+      return;
+    }
     if (detailId || !['home','library','favorites'].includes(page) || document.querySelector?.('dialog[open]')) {
       pendingView = true; return;
     }

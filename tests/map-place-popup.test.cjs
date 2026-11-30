@@ -205,9 +205,10 @@ test('clicking a map badge opens the place popup', () => {
     syncMarkerVisibility() {}, renderSheet() {}, status() {}, searchResults: null,
     expandPlace(...args) { selected = args; }
   });
-  const markerCode = source.match(/  function markers\(\) \{[\s\S]*?\n  \}/)?.[0];
-  assert(markerCode);
-  vm.runInContext(`${markerCode}\nmarkers()`, context);
+  const markerCode = source.match(/  function addLoadedMarker\(place\)\{[\s\S]*?\n  function syncPartialPlaces\(\)/)?.[0].replace(/\n  function syncPartialPlaces\(\)$/,'');
+  const markersCode = source.match(/  function markers\(\) \{[\s\S]*?\n  \}/)?.[0];
+  assert(markerCode&&markersCode);
+  vm.runInContext(`${markerCode}\n${markersCode}\nmarkers()`, context);
   assert.equal(typeof click, 'function');
   click();
   assert.equal(selected[0], place);
@@ -223,12 +224,50 @@ test('clicking a nearby place row opens the same badge popup', () => {
   const context = vm.createContext({
     document: { addEventListener(type, callback) { if (type === 'click') click = callback; } },
     markerEntries: new Map([['place-1', { place }]]),
+    visiblePlaces:()=>[place],placeKey:item=>item.placeId,
+    addLoadedMarker(){},syncMarkerVisibility(){},
     expandPlace(...args) { selected = args; }
   });
   vm.runInContext(clickCode, context);
   click({ target: { closest(selector) { return selector === '[data-lm]' ? { dataset: { lm: 'select-place', placeKey: 'place-1' } } : null; } } });
   assert.equal(selected[0], place);
   assert.deepEqual(selected.slice(1), [true, true, true]);
+  context.markerEntries.clear();
+  selected=null;
+  click({ target: { closest(selector) { return selector === '[data-lm]' ? { dataset: { lm: 'select-place', placeKey: 'place-1' } } : null; } } });
+  assert.equal(selected[0],place,'a visible row still opens while its marker is being loaded');
+});
+
+test('partial account places become selectable without replacing an open popup',()=>{
+  const first={placeId:'place-1',title:'첫 장소',lat:37.54,lng:127.04};
+  const second={placeId:'place-2',title:'새 장소',lat:37.55,lng:127.05};
+  const loaded=[first];
+  const entries=new Map();
+  let sheetRenders=0,visibilitySyncs=0,providerSyncs=0;
+  const scroll={scrollTop:42};
+  const context=vm.createContext({
+    page:'map',detailId:null,liveMap:{},pinLayer:{},markerEntries:entries,
+    visiblePlaces:()=>loaded,placeKey:place=>place.placeId,
+    L:{marker(){return {on(){return this;}}}},markerIcon:()=>({}),
+    $:selector=>selector==='#lm-selected-place .lm-sheet-scroll'?scroll:null,
+    syncProviderPlaces(){providerSyncs++;},syncMarkerVisibility(){visibilitySyncs++;},
+    renderSheet(){sheetRenders++;scroll.scrollTop=0;},status(){},
+    expandPlace(){}
+  });
+  const markerCode=source.match(/  function addLoadedMarker\(place\)\{[\s\S]*?\n  function markers\(\)/)?.[0].replace(/\n  function markers\(\)$/,'');
+  assert(markerCode);
+  assert.match(source,/window\.addEventListener\('pinmap:account-content-partial',syncPartialPlaces\)/);
+  vm.runInContext(`${markerCode}\nsyncPartialPlaces()`,context);
+  assert.equal(entries.size,1);
+  loaded.push(second);
+  vm.runInContext('syncPartialPlaces()',context);
+  assert.equal(entries.size,2,'the newly loaded place gets a marker before the full list finishes');
+  assert.equal(sheetRenders,2);
+  assert.equal(scroll.scrollTop,42,'the place list keeps its scroll position');
+  assert.equal(visibilitySyncs,2);
+  assert.equal(providerSyncs,2);
+  vm.runInContext('syncPartialPlaces()',context);
+  assert.equal(sheetRenders,2,'unchanged partial content does not replace the list');
 });
 
 test('clicking a map search result also opens the badge popup', () => {

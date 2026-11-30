@@ -509,16 +509,33 @@
       liveMap.setView(liveMap.unproject(centerPoint,zoom),zoom,{animate:true});
     }
   }
+  function addLoadedMarker(place){
+    const key=placeKey(place),existing=markerEntries.get(key);
+    if(existing){existing.place=place;return false;}
+    const marker=L.marker([place.lat,place.lng],{title:place.title,icon:markerIcon(place),bubblingMouseEvents:false});
+    const entry={place,marker};markerEntries.set(key,entry);
+    marker.on('click',()=>expandPlace(entry.place,true,true,true));
+    return true;
+  }
+  function syncPartialPlaces(){
+    if(page!=='map'||detailId||!liveMap||!pinLayer)return;
+    const list=visiblePlaces();
+    let added=false;
+    for(const place of list)if(addLoadedMarker(place))added=true;
+    if(!added)return;
+    syncProviderPlaces();
+    syncMarkerVisibility();
+    const previousScroll=$('#lm-selected-place .lm-sheet-scroll')?.scrollTop||0;
+    renderSheet();
+    const nextScroll=$('#lm-selected-place .lm-sheet-scroll');if(nextScroll)nextScroll.scrollTop=previousScroll;
+    status(`${list.length}개 저장 장소`);
+  }
   function markers() {
     if (!liveMap) return;
     clearSelection();markerEntries.clear();pinLayer.clearLayers();clusterMarkers=[];
     const list = visiblePlaces();
     syncProviderPlaces();
-    list.forEach(place => {
-      const marker=L.marker([place.lat,place.lng],{title:place.title,icon:markerIcon(place),bubblingMouseEvents:false});
-      const entry={place,marker};markerEntries.set(placeKey(place),entry);
-      marker.on('click',()=>expandPlace(place,true,true,true));
-    });
+    list.forEach(addLoadedMarker);
     syncMarkerVisibility();
     renderSheet();
     status(searchResults ? `${list.length}개 저장 장소 검색 결과` : `${list.length}개 저장 장소`);
@@ -547,6 +564,7 @@
   }
   // Account pages can finish loading after the map opens. Rebuild its pins and
   // categories once the final set of saved places is available.
+  window.addEventListener('pinmap:account-content-partial',syncPartialPlaces);
   window.addEventListener('pinmap:account-loaded', () => {
     if (page !== 'map' || detailId || !liveMap) return;
     const selected = markerEntries.get(expandedKey)?.place;
@@ -770,8 +788,8 @@
         toast(favorite?'장소를 즐겨찾기에 추가했어요.':'장소 즐겨찾기를 취소했어요.');
         break;
       }
-      case 'select-place':{const place=markerEntries.get(button.dataset.placeKey)?.place;if(place)expandPlace(place,true,true,true);break;}
-      case 'focus-address':{if(button.closest('.just-dragged'))break;const place=markerEntries.get(button.dataset.placeKey)?.place;if(place)expandPlace(place,true,false,true);break;}
+      case 'select-place':{const place=markerEntries.get(button.dataset.placeKey)?.place||visiblePlaces().find(item=>placeKey(item)===button.dataset.placeKey);if(place){addLoadedMarker(place);syncMarkerVisibility();expandPlace(place,true,true,true);}break;}
+      case 'focus-address':{if(button.closest('.just-dragged'))break;const place=markerEntries.get(button.dataset.placeKey)?.place||visiblePlaces().find(item=>placeKey(item)===button.dataset.placeKey);if(place){addLoadedMarker(place);syncMarkerVisibility();expandPlace(place,true,false,true);}break;}
       case 'close-place':clearSelection();syncMarkerVisibility();renderSheet();break;
       case 'open-place':{if(button.closest('.just-dragged'))break;const place=markerEntries.get(button.dataset.placeKey)?.place;if(!place)break;window.pmDetailPlace={id:place.id,index:place.locationIndex};openDetail(place.id,button);break;}
       case 'external-map':{

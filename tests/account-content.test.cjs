@@ -234,6 +234,20 @@ test('account post likes and each place like use separate metadata keys', async 
   assert.deepEqual(Array.from(metadata.pinmap_favorites),['place:10:0']);
 });
 
+test('partially loaded map content notifies the live map before the account finishes',()=>{
+  const code=accountSource.match(/  function refreshVisibleContent\(\) \{[\s\S]*?\n  \}/)?.[0];
+  assert(code);
+  const events=[];
+  const context=vm.createContext({page:'map',detailId:null,Event:class{constructor(type){this.type=type;}},
+    window:{PinmapAccountLoaded:false,dispatchEvent:event=>events.push(event.type)},
+    render(){throw Error('a partial map load must not replace the whole map');}});
+  vm.runInContext(`${code}\nrefreshVisibleContent()`,context);
+  assert.deepEqual(events,['pinmap:account-content-partial']);
+  context.window.PinmapAccountLoaded=true;
+  vm.runInContext('refreshVisibleContent()',context);
+  assert.deepEqual(events,['pinmap:account-content-partial'],'the completed load uses its existing full-refresh event');
+});
+
 test('account history loads all pages using the backend page-size contract', async () => {
   const requests = [];
   let sessionReads = 0;
