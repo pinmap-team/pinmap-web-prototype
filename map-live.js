@@ -4,7 +4,7 @@
   let categoryObserver;
   let liveMap, pinLayer, locationMarker, locationHeadingMarker, placeController, mapProviderController, courseRouteLayer;
   let clusterMarkers=[];
-  let expandedKey=null, sheetStage='half', sheetDrag=null, suppressSheetClickUntil=0, selectionZoomPending=false;
+  let expandedKey=null, sheetStage='half', sheetHeight=null, sheetDrag=null, suppressSheetClickUntil=0, selectionZoomPending=false;
   let mapLocationName=null, searchOpen=false, panelTab='places', favoritesOnly=false, selectedCourseId=null, preferredMapProvider='';
   // 2026-11-24: 목록 아이콘 왼쪽 점은 선이 아니라 칠한 원(Figma Icon / list).
   const listIcon=()=>`<svg class="icon pm-list-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6h11 M9 12h11 M9 18h11"/><circle class="pm-list-dot" cx="4.5" cy="6" r="1.3"/><circle class="pm-list-dot" cx="4.5" cy="12" r="1.3"/><circle class="pm-list-dot" cx="4.5" cy="18" r="1.3"/></svg>`;
@@ -306,12 +306,26 @@
     return savedPlaces().filter(place=>(category==='all'||(place.categoryId || PinmapCategories.get(place.kind)?.id)===category)&&(!bounds||bounds.contains([place.lat,place.lng])));
   }
   function setSheetStage(stage) {
-    sheetStage=stage;
+    sheetStage=stage;sheetHeight=null;
     const sheet=$('#lm-selected-place .lm-sheet');if(!sheet)return;
     sheet.style.removeProperty('--lm-sheet-height');sheet.classList.remove('is-dragging','is-peek','is-half','is-full');sheet.classList.add('is-'+stage);
     sheet.closest('.live-map')?.style.setProperty('--lm-drawn-sheet-height',stage==='peek'?'162px':stage==='full'?'100%':'383px');
     const handle=sheet.querySelector('.lm-sheet-handle');
     handle?.setAttribute('aria-expanded',String(stage!=='peek'));
+  }
+  function setSheetHeight(height) {
+    const sheet=$('#lm-selected-place .lm-sheet');if(!sheet)return;
+    sheetHeight=Math.max(162,Math.min(sheet.parentElement.clientHeight,height));
+    sheetStage=sheetHeight<=230?'peek':sheetHeight>=sheet.parentElement.clientHeight-1?'full':'half';
+    sheet.classList.remove('is-peek','is-half','is-full');sheet.classList.add('is-'+sheetStage);
+    sheet.style.setProperty('--lm-sheet-height',sheetHeight+'px');
+    sheet.closest('.live-map')?.style.setProperty('--lm-drawn-sheet-height',sheetHeight+'px');
+    sheet.querySelector('.lm-sheet-handle')?.setAttribute('aria-expanded',String(sheetHeight>162));
+  }
+  function raiseSheetForPlacePopup() {
+    const sheet=$('#lm-selected-place .lm-sheet');if(!sheet)return;
+    const halfHeight=Math.min(383,Math.max(162,sheet.parentElement.clientHeight-144));
+    if(sheet.getBoundingClientRect().height<halfHeight-1)setSheetStage('half');
   }
   function bindSheetHandle(sheet) {
     const handle=sheet.querySelector('.lm-sheet-handle');
@@ -326,19 +340,15 @@
       if(Math.abs(delta)>6)sheetDrag.moved=true;
       if(!sheetDrag.moved)return;
       event.preventDefault();sheet.classList.add('is-dragging');
-      const height=Math.max(162,Math.min(sheet.parentElement.clientHeight,sheetDrag.height+delta));
-      sheet.style.setProperty('--lm-sheet-height',height+'px');
-      sheet.closest('.live-map')?.style.setProperty('--lm-drawn-sheet-height',height+'px');
+      setSheetHeight(sheetDrag.height+delta);
     });
     const finish=event=>{
       if(!sheetDrag||event.pointerId!==sheetDrag.id)return;
       const drag=sheetDrag;sheetDrag=null;
       if(!drag.moved)return;
       suppressSheetClickUntil=Date.now()+350;
-      const delta=drag.y-event.clientY;
-      const stages=['peek','half','full'];
-      const index=stages.indexOf(sheetStage);
-      setSheetStage(stages[Math.max(0,Math.min(stages.length-1,index+(delta>35?1:delta< -35?-1:0)))]);
+      sheet.classList.remove('is-dragging');
+      setSheetHeight(drag.height+drag.y-event.clientY);
     };
     handle.addEventListener('pointerup',finish);handle.addEventListener('pointercancel',finish);
     handle.addEventListener('click',()=>{
@@ -400,7 +410,7 @@
       <div class="lm-sheet-scroll t-page-slide" data-map-panel="${panelTab}"><section id="lm-panel-places" class="t-page" data-page-id="1" role="tabpanel" aria-labelledby="lm-tab-places" aria-hidden="${panelTab!=='places'}" ${panelTab==='places'?'':'inert'}><div class="lm-drawn-place-list">${list.length?list.map(place=>`<article class="lm-drawn-place-row${placeKey(place)===expandedKey?' is-selected':''}" data-lm="select-place" data-place-key="${safe(placeKey(place))}">${PinmapPlacePhotos.markup(place.backendId,place.locationIndex,place.image||localPhoto(place.kind),'lm-drawn-place-photo')}<div class="lm-drawn-place-copy"><button type="button" class="lm-drawn-place-main" aria-label="${safe(place.title)} 지도에서 보기"><span class="lm-drawn-place-heading"><strong>${safe(place.title)}</strong><small>${safe(place.category||'장소')}</small></span></button><button type="button" class="lm-drawn-place-address" data-lm="open-place" data-place-key="${safe(placeKey(place))}" aria-label="${safe(place.title)} 상세 보기, ${safe(place.address||'주소 정보 없음')}">${safe(place.address||'주소 정보 없음')}</button><span class="lm-drawn-place-description">${safe(place.description||place.searchSummary||'')}</span></div>${favoriteButton(place)}</article>`).join(''):'<p class="lm-drawn-empty">이 근처에 저장한 장소가 없어요.</p>'}</div></section>
       <section id="lm-panel-courses" class="t-page" data-page-id="2" role="tabpanel" aria-labelledby="lm-tab-courses" aria-hidden="${panelTab!=='courses'}" ${panelTab==='courses'?'':'inert'}><div class="lm-drawn-course-list">${courses.length?courseGroup('앞으로 갈 코스',courseGroups.upcoming,'예정된 코스가 없어요.')+courseGroup('지난 코스',courseGroups.past,'지난 코스가 없어요.'):'<div class="lm-drawn-empty"><p>아직 저장한 코스가 없어요.</p><button type="button" data-course-new>새 코스 만들기</button></div>'}</div></section></div>
     </section>`;
-    setSheetStage(sheetStage);
+    if(sheetHeight===null)setSheetStage(sheetStage);else setSheetHeight(sheetHeight);
     bindSheetHandle(host.querySelector('.lm-sheet'));
     syncTabPill(false);
     if(panelTab==='courses')requestAnimationFrame(()=>window.mountCourseThumbnails?.());
@@ -501,7 +511,7 @@
       row?.scrollIntoView({behavior:'smooth',block:'nearest'});
     }
     const resultsPanel=$('#lm-search-results');if(resultsPanel)resultsPanel.hidden=true;
-    if(showPopup)openPlacePopup(place);
+    if(showPopup){raiseSheetForPlacePopup();openPlacePopup(place);}
     if(moveMap){
       const previousZoom=liveMap.getZoom(),zoom=Math.max(previousZoom,15),size=liveMap.getSize();
       const visibleTop=$('#app .lm-header')?.offsetHeight||132;
@@ -750,7 +760,7 @@
           showResults();refreshRecentSearches();
         }
         markers();
-        setSheetStage(sheetStage);
+        if(sheetHeight===null)setSheetStage(sheetStage);else setSheetHeight(sheetHeight);
         if(favoritesOnly)requestAnimationFrame(fitFavoritePlaces);
         break;
       }

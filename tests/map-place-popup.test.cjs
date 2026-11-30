@@ -7,7 +7,7 @@ const source = fs.readFileSync('map-live.js', 'utf8');
 const popupCode = source.match(/  const externalMapLabel=provider=>[\s\S]*?\n  function markerIcon\(/)?.[0].replace(/\n  function markerIcon\($/, '');
 assert(popupCode, 'place popup functions exist');
 
-test('a place badge opens the same centered card without changing the bottom sheet height', () => {
+test('opening a place card leaves the bottom sheet height alone', () => {
   const popup = { hidden: true, style: {} };
   let sheetStage='half';
   let stageChanges=0;
@@ -78,27 +78,54 @@ test('the popup follows the selected map badge without moving or duplicating it'
   assert.doesNotMatch(css,/\.lm-drawn-map:has\(\.lm-place-popup:not\(\[hidden\]\)\) \.leaflet-marker-icon\.lm-drawn-marker\.is-selected\{visibility:hidden/);
 });
 
-test('an open place popup lets the bottom sheet lower to peek', () => {
+test('an open place popup lets the sheet keep any dragged height', () => {
   const bindCode=source.match(/  function bindSheetHandle\(sheet\) \{[\s\S]*?\n  \}\n  const favoriteButton/)?.[0].replace(/\n  const favoriteButton$/, '');
-  assert(bindCode, 'sheet handle binding exists');
+  const stageCode=source.match(/  function setSheetStage\(stage\) \{[\s\S]*?\n  \}\n  function setSheetHeight\(height\) \{[\s\S]*?\n  \}/)?.[0];
+  assert(bindCode&&stageCode, 'sheet drag and height controls exist');
   const handlers={};
-  const handle={addEventListener(name,callback){handlers[name]=callback;},setPointerCapture(){}};
-  const sheet={querySelector:()=>handle,getBoundingClientRect:()=>({height:383}),parentElement:{clientHeight:874},style:{setProperty(name,value){this[name]=value;}},classList:{add(){}},closest:()=>({style:{setProperty(){}}})};
-  const stages=[];
-  const context=vm.createContext({sheetDrag:null,suppressSheetClickUntil:0,expandedKey:'place-1',sheetStage:'half',setSheetStage(stage){stages.push(stage);context.sheetStage=stage;}});
-  vm.runInContext(`${bindCode}\nthis.bindSheetHandle=bindSheetHandle`,context);
+  const handle={addEventListener(name,callback){handlers[name]=callback;},setPointerCapture(){},setAttribute(name,value){this[name]=value;}};
+  const mapStyle={setProperty(name,value){this[name]=value;}};
+  const classes=new Set(['is-half']);
+  const sheet={querySelector:()=>handle,getBoundingClientRect:()=>({height:383}),parentElement:{clientHeight:874},style:{setProperty(name,value){this[name]=value;},removeProperty(name){delete this[name];}},classList:{add:name=>classes.add(name),remove:(...names)=>names.forEach(name=>classes.delete(name))},closest:()=>({style:mapStyle})};
+  const context=vm.createContext({$:()=>sheet,sheetDrag:null,suppressSheetClickUntil:0,expandedKey:'place-1',sheetStage:'half',sheetHeight:null,Date});
+  vm.runInContext(`${stageCode}\n${bindCode}\nthis.bindSheetHandle=bindSheetHandle;this.setSheetHeight=setSheetHeight`,context);
   context.bindSheetHandle(sheet);
   handlers.pointerdown({pointerId:1,pointerType:'touch',clientY:400});
-  handlers.pointermove({pointerId:1,clientY:650,preventDefault(){}});
-  assert.equal(sheet.style['--lm-sheet-height'],'162px','drag may reach the collapsed height while a popup is open');
-  handlers.pointerup({pointerId:1,clientY:650});
-  assert.equal(stages.at(-1),'peek');
-  assert.equal(context.expandedKey,'place-1','lowering the sheet preserves the selected popup');
+  handlers.pointermove({pointerId:1,clientY:500,preventDefault(){}});
+  assert.equal(sheet.style['--lm-sheet-height'],'283px');
+  handlers.pointerup({pointerId:1,clientY:550});
+  assert.equal(sheet.style['--lm-sheet-height'],'233px','releasing the drag retains its exact height');
+  assert.equal(context.sheetHeight,233);
+  assert.equal(context.expandedKey,'place-1','dragging the sheet preserves the selected popup');
+  context.setSheetHeight(context.sheetHeight);
+  assert.equal(sheet.style['--lm-sheet-height'],'233px','a sheet redraw restores the chosen height');
   context.suppressSheetClickUntil=0;
   handlers.click();
-  assert.equal(stages.at(-1),'half','the handle can raise the sheet again');
+  assert.equal(context.sheetStage,'full','the handle can still jump to the next stage');
   handlers.keydown({key:'ArrowDown',preventDefault(){}});
-  assert.equal(stages.at(-1),'peek','keyboard users can also lower the sheet');
+  assert.equal(context.sheetStage,'half','keyboard users can still lower the sheet');
+  const css=fs.readFileSync('design-alignment.css','utf8');
+  assert.match(css,/\.lm-selected-host\{[^}]*z-index:680/);
+  assert.match(css,/\.lm-place-popup\{[^}]*z-index:690/,'the popup layers above the sheet and round map buttons');
+});
+
+test('opening a place raises a low sheet once and never locks it', () => {
+  const code=source.match(/  function raiseSheetForPlacePopup\(\) \{[\s\S]*?\n  \}/)?.[0];
+  assert(code);
+  let height=162;
+  const stages=[];
+  const sheet={parentElement:{clientHeight:874},getBoundingClientRect:()=>({height})};
+  const context=vm.createContext({$:()=>sheet,setSheetStage(stage){stages.push(stage);height=383;}});
+  vm.runInContext(`${code}\nthis.raiseSheetForPlacePopup=raiseSheetForPlacePopup`,context);
+  context.raiseSheetForPlacePopup();
+  assert.deepEqual(stages,['half']);
+  height=260;
+  context.raiseSheetForPlacePopup();
+  assert.deepEqual(stages,['half','half'],'a new activation raises a previously lowered sheet');
+  height=500;
+  context.raiseSheetForPlacePopup();
+  assert.equal(stages.length,2,'an already raised sheet keeps its height');
+  assert.match(source,/if\(showPopup\)\{raiseSheetForPlacePopup\(\);openPlacePopup\(place\);\}/);
 });
 
 test('the glass card and tail share one rounded silhouette', () => {
@@ -189,7 +216,7 @@ test('selecting a place marks only its automatic zoom for popup preservation',()
       selector==='#app .lm-header'?{offsetHeight:132}:
       selector==='#lm-selected-place .lm-sheet'?{offsetHeight:383}:
       selector==='#app .lm-drawn-actions'?{getBoundingClientRect:()=>({top:490})}:null,
-    openPlacePopup(){popup.hidden=false;},
+    raiseSheetForPlacePopup(){},openPlacePopup(){popup.hidden=false;},
     liveMap:{getZoom:()=>mapZoom,getSize:()=>({x:402,y:874}),
       getContainer:()=>({getBoundingClientRect:()=>({top:0})}),
       project:()=>({add:()=>({})}),unproject:()=>[0,0],

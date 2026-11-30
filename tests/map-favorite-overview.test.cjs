@@ -12,7 +12,7 @@ test('favorite filter keeps the current sheet height and selected tab',()=>{
   const input={value:'',blur(){}};
   const context=vm.createContext({
     document:{addEventListener(type,handler){if(type==='click')click=handler}},
-    favoritesOnly:false,sheetStage:'half',panelTab:'courses',
+    favoritesOnly:false,sheetStage:'half',sheetHeight:null,panelTab:'courses',
     playHeartMotion(){},selectCategory(){},showResults(){},refreshRecentSearches(){},markers(){},
     setSheetStage(stage){stages.push(stage)},requestAnimationFrame(){},fitFavoritePlaces(){},
     $:selector=>selector==='#lm-search input'?input:selector==='#app .live-map'?{classList:{remove(){}}}:{setAttribute(){}},
@@ -102,7 +102,7 @@ test('selected geographic badge aligns between the detail card and controls',()=
       selector==='#app .lm-drawn-actions'?{getBoundingClientRect:()=>({top:579})}:
       selector==='#app .lm-header'?{offsetHeight:132}:
       selector==='#lm-selected-place .lm-sheet'?{offsetHeight:162}:{hidden:false},
-    openPlacePopup(){calls.push('popup')},
+    raiseSheetForPlacePopup(){},openPlacePopup(){calls.push('popup')},
     liveMap:{getZoom:()=>15,getSize:()=>({x:402,y:874}),getContainer:()=>({getBoundingClientRect:()=>({top:0})}),
       project:()=>({add:([,dy])=>({dy})}),unproject:point=>point,setView:point=>calls.push(point)}
   });
@@ -115,5 +115,5 @@ test('selected geographic badge aligns between the detail card and controls',()=
 test('rebuilding the nearby sheet resynchronizes the floating button offset',()=>{
   const code=source.match(/  function renderSheet\(\) \{[\s\S]*?\n  \}/)?.[0];
   assert.ok(code);
-  assert.match(code,/host\.innerHTML=[\s\S]*?setSheetStage\(sheetStage\);[\s\S]*?bindSheetHandle/);
+  assert.match(code,/host\.innerHTML=[\s\S]*?if\(sheetHeight===null\)setSheetStage\(sheetStage\);else setSheetHeight\(sheetHeight\);[\s\S]*?bindSheetHandle/);
 });
