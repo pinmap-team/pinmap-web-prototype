@@ -1153,6 +1153,9 @@ html.auth-pending #app{visibility:hidden;pointer-events:none}
 .dt-extraction-place .dt-extraction-address>span{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden}
 .dt-extraction-photo-only{cursor:default}
 .dt-extraction-map-button:focus-visible{outline:2px solid var(--color-primary);outline-offset:2px}
+.dt-extraction-naver-search{display:inline-flex;align-items:center;gap:var(--space-xs);min-height:32px;margin-top:var(--space-xs);padding:0 var(--space-sm);border-radius:var(--rounded-md);background:var(--color-surface);color:var(--color-on-surface);font:var(--type-label-md);text-decoration:none;white-space:nowrap}
+.dt-extraction-naver-search .icon{flex:none;width:15px;height:15px;stroke-width:1.5}
+.dt-extraction-naver-search:focus-visible{outline:2px solid var(--color-primary);outline-offset:2px}
 .dt-extraction-place .dt-extraction-heart,.dtlocation .dt-extraction-heart{position:relative;flex:0 0 44px;width:44px;height:44px;display:grid;place-items:center;border:0;background:transparent;color:var(--color-on-surface);cursor:pointer}
 .dt-extraction-place .dt-extraction-heart.is-active,.dtlocation .dt-extraction-heart.is-active{color:var(--color-primary)}
 .dt-extraction-place .dt-extraction-heart .lm-heart-glyph{color:inherit}
