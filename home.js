@@ -175,7 +175,11 @@ pages.home = function(){
   const accountError = PM_ENV.requiresAuth && !items.length && window.PinmapAccountLoadError;
   const accountLoading = PM_ENV.requiresAuth && !items.length && !window.PinmapAccountLoaded && !accountError;
   const emptyHome = PM_ENV.development && !items.length && !accountError && !accountLoading;
-  const heroSkeleton = '<span class="pm-skel-hero"></span><span class="pm-skel-hero-line"></span><span class="pm-skel-hero-line short"></span>';
+  // Keep the real carousel/card geometry while account content is arriving.
+  const heroSkeleton = `<div class="mainpick" aria-hidden="true"><div class="pick pm-skel-pick">
+    <span class="pickimg pm-skel-hero"></span><span class="pickword"><i class="pm-skel-line"></i></span>
+    <span class="picktext"><b><i class="pm-skel-line"></i></b><small><i class="pm-skel-line"></i></small></span>
+  </div></div>`;
   const pickMarkup = `<div class="mainpick" role="group" aria-label="최근 저장한 콘텐츠">${picks.map((p, i) => pickCard(p, i, picks.length)).join('')}</div>`;
   const main = accountError
     ? '<div class="empty small" role="status"><p class="muted">저장한 콘텐츠를 불러오지 못했어요.</p><button class="tonal" data-action="accountretry">다시 불러오기</button></div>'
