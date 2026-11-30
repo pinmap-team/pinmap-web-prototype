@@ -37,7 +37,7 @@ test('a place badge opens the same centered card without changing the bottom she
   assert.match(popup.innerHTML, /data-lm="open-place" data-place-key="place-1"/);
   assert.match(popup.innerHTML, /data-lm="external-map" data-place-key="place-1">네이버지도 바로가기/);
   assert.doesNotMatch(popup.innerHTML, /lm-place-popup-tail/);
-  assert.match(popup.innerHTML, /lm-popup-fixed-marker/);
+  assert.doesNotMatch(popup.innerHTML, /lm-popup-fixed-marker/,'the map marker remains the only badge');
   context.openPlacePopup({ placeId: 'place-2', title: '다른 장소', lat: 36, lng: 128 });
   assert.equal(popup.style.top, undefined, 'switching places never changes the position');
   assert.equal(sheetStage,'half','switching places keeps the sheet height');
@@ -51,6 +51,31 @@ test('a place badge opens the same centered card without changing the bottom she
   assert.match(css,/\.lm-place-popup\{[^}]*left:50%;top:168px!important/);
   assert.match(css,/\.lm-place-popup::before\{[^}]*background:color-mix\([^}]*clip-path:var\(--lm-popup-glass-path/);
   assert.match(css,/\.lm-place-popup-card\{[^}]*background:transparent;box-shadow:none/);
+});
+
+test('the popup follows the selected map badge without moving or duplicating it', () => {
+  const code=source.match(/  function positionPlacePopup\(\) \{[\s\S]*?\n  \}/)?.[0];
+  assert(code,'popup position follows the marker');
+  let top=420;
+  const disc={getBoundingClientRect:()=>({left:29,width:34,top,bottom:top+34})};
+  const marker={querySelector:()=>disc};
+  const card={offsetWidth:350,offsetHeight:178};
+  const styles={setProperty(name,value){this[name]=value;}};
+  const popup={hidden:false,querySelector:()=>card,style:styles,dataset:{}};
+  const context=vm.createContext({liveMap:{getContainer:()=>({getBoundingClientRect:()=>({left:0,top:0,width:402})})},expandedKey:'place-1',markerEntries:new Map([['place-1',{marker:{getElement:()=>marker}}]]),$:()=>popup,placePopupGlassPath:(width,height,x,side)=>`${side}:${x}`});
+  vm.runInContext(`${code}\nthis.positionPlacePopup=positionPlacePopup`,context);
+  context.positionPlacePopup();
+  assert.equal(styles.left,'183px');
+  assert.equal(styles.top,'218px');
+  assert.equal(popup.dataset.tailSide,'bottom');
+  assert.equal(styles['--lm-popup-glass-path'],'bottom:38');
+  top=200;context.positionPlacePopup();
+  assert.equal(styles.top,'258px');
+  assert.equal(popup.dataset.tailSide,'top','a high badge gets a card below it');
+  assert.match(source,/marker\.on\('click',\(\)=>expandPlace\(entry\.place,false,true,true\)\)/);
+  const css=fs.readFileSync('design-alignment.css','utf8');
+  assert.doesNotMatch(css,/\.lm-drawn-marker\.is-selected \.lm-drawn-marker-disc\{transform:/);
+  assert.doesNotMatch(css,/\.lm-drawn-map:has\(\.lm-place-popup:not\(\[hidden\]\)\) \.leaflet-marker-icon\.lm-drawn-marker\.is-selected\{visibility:hidden/);
 });
 
 test('an open place popup lets the bottom sheet lower to peek', () => {
@@ -111,7 +136,7 @@ function gestureHarness(){
   return {context,handlers,popup,classes,anchorClasses,get finish(){return finish;},get delay(){return delay;},get selected(){return selected;},get syncs(){return syncs;}};
 }
 
-test('dragging the map fades the popup and fixed badge, then restores the map badge', () => {
+test('dragging the map fades the popup while the geographic badge stays put', () => {
   const state=gestureHarness();
   state.handlers.dragstart();
   const {popup,classes,anchorClasses}=state;
@@ -119,7 +144,7 @@ test('dragging the map fades the popup and fixed badge, then restores the map ba
   assert.equal(popup.hidden,false,'the popup stays mounted during its exit motion');
   assert.equal(popup.inert,true);
   assert.equal(classes.has('is-closing'),true);
-  assert.equal(anchorClasses.has('is-dismissing-anchor'),true);
+  assert.equal(anchorClasses.has('is-dismissing-anchor'),false);
   assert.equal(state.delay,150);
   assert.equal(state.syncs,2);
   state.finish();
@@ -143,7 +168,7 @@ test('user zoom closes the popup while an automatic place-selection zoom leaves 
   assert.equal(popup.hidden,false,'zoom uses the existing exit motion');
   assert.equal(popup.inert,true);
   assert.equal(classes.has('is-closing'),true);
-  assert.equal(anchorClasses.has('is-dismissing-anchor'),true);
+  assert.equal(anchorClasses.has('is-dismissing-anchor'),false);
   assert.equal(state.delay,150);
   assert.equal(state.syncs,2);
   state.finish();
@@ -235,7 +260,7 @@ test('clicking a map badge opens the place popup', () => {
   assert.equal(typeof click, 'function');
   click();
   assert.equal(selected[0], place);
-  assert.deepEqual(selected.slice(1), [true, true, true]);
+  assert.deepEqual(selected.slice(1), [false, true, true]);
 });
 
 test('clicking a nearby place row opens the same badge popup', () => {

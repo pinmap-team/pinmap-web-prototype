@@ -89,7 +89,7 @@ test('favorite filter uses mint star markers and grouped badges',()=>{
   assert.match(css,/\.lm-drawn-marker\.is-favorite \.lm-favorite-marker-glyph[^\n]*color:#fff/);
 });
 
-test('selected badge moves between the fixed detail card and the controls',()=>{
+test('selected geographic badge aligns between the detail card and controls',()=>{
   const code=source.match(/  function expandPlace\(place,moveMap=true,scrollCard=true,showPopup=false\) \{[\s\S]*?\n  \}/)?.[0];
   assert.ok(code);
   const calls=[];
