@@ -34,7 +34,7 @@ test('older extracted places still connect to their located map entries',()=>{
 test('post detail renders each extracted place scene instead of repeating the post cover',()=>{
   const cover='data:image/jpeg;base64,Q09WRVI=',first='data:image/jpeg;base64,QUFB',second='data:image/jpeg;base64,QkJC';
   const item={id:1,title:'게시물',type:'맛집/카페',source:'Instagram',photo:cover,
-    extractionPlaces:[{name:'첫 카페',hasCoordinates:true},{name:'둘째 카페',image_data_url:second}],
+    extractionPlaces:[{name:'첫 카페',hasCoordinates:true},{name:'둘째 카페',address:'인천공항 제2여객터미널 지하 1층 서편',reason:'지도에 표시할 정확한 위치 정보가 없어요.',image_data_url:second}],
     mapLocations:[{name:'첫 카페',coordinates:{lat:37.5,lng:127},image_data_url:first}],events:[],desc:'',favorite:false};
   const context={items:[item],detailId:1,page:'detail',pages:{},actions:{},paths:{},window:{},
     document:{addEventListener(){}},addEventListener(){},$:()=>({addEventListener(){}}),
@@ -47,6 +47,8 @@ test('post detail renders each extracted place scene instead of repeating the po
   assert.deepEqual([...html.matchAll(/<img class="dt-extraction-cover" src="([^"]+)"/g)].map(match=>match[1]),[first,second]);
   assert.equal((html.match(/data-dt-map-place=/g)||[]).length,1);
   assert.doesNotMatch(html,/dt-extraction-map-preview/);
+  assert.match(html,/인천공항 제2여객터미널 지하 1층 서편/);
+  assert.doesNotMatch(html,/지도에 표시할 정확한 위치 정보가 없어요/);
 });
 
 test('saved Instagram detail omits the manual cover refresh button',()=>{
