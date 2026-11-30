@@ -136,12 +136,19 @@ test('account loading home shows skeleton instead of an empty account and keeps 
   const app=read('app.js'),slotStart=app.indexOf('const pendingSkeletonSlots = '),slotEnd=app.indexOf('\nconst readyPlaces',slotStart);
   const html=vm.runInNewContext(app.slice(slotStart,slotEnd)+source.slice(start,end)+';pages.home()+homeAddMarkup();',{
     PM_ENV:{development:true,requiresAuth:true},window:{PinmapAccountLoaded:false,PinmapAccountLoadError:false},items:[],pages:{},preferences:[],interestOptions:[],homePicks:()=>[],icon:()=>'<svg></svg>',
-    homeCategoryChips:()=>'',stripBar:()=>'',calWidget:()=>'<section id="calendar"></section>',subWidgets:()=>'<section>최근 저장한 목록</section>',PM_IMG:{logo:'logo.png'}
+    homeCategoryChips:()=>'',stripBar:()=>'',calWidget:()=>'<section id="calendar"></section>',subWidgets:()=>'<section>최근 저장한 목록</section>',
+    homeWidgetLayout:sections=>sections.map(([,content])=>content).join(''),PM_IMG:{logo:'logo.png'}
   });
   assert(html.includes('data-state="loading" aria-busy="true"'));
   assert(html.includes('class="pick pm-skel-pick"'));
+  assert.equal((html.match(/class="pick pm-skel-pick"/g)||[]).length,3);
+  assert(html.includes('class="mainpick" data-placeholder="true" aria-hidden="true"'));
   assert(html.includes('class="pickimg pm-skel-hero"'));
   assert(html.includes('class="picktext"'));
+  assert(html.includes('class="hwidget calw pm-skel-calendar"'));
+  assert(html.includes('class="strip pm-skel-strip"'));
+  assert(html.includes('class="chiprows homecategories pm-skel-categories"'));
+  assert(html.includes('class="recentw pm-skel-recent"'));
   assert(!html.includes('첫 콘텐츠를 저장해 볼까요?'));
   assert(!html.includes('이 날짜에 등록된 일정이 없어요.'));
   assert(!html.includes('data-detail='));
