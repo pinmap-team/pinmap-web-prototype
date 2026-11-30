@@ -3032,3 +3032,10 @@ Figma의 colors/accent 변수(VariableID:1393:207), 선택 카드·관심 키워
 - Fixed JPEG-only gallery enumeration to include PNG/WebP and added photo-only mixed-carousel collection. Live writes recovered eight original photos for 묘적사 and 19 for the cocktail-bar roundup, matching public source metadata. Existing saved dates, summaries and user metadata were preserved.
 - Detail photo progress uses home-style dots; browser checks verified eight-dot active state synchronization and edge-to-edge photo fill without gray bands.
 - A transient list-loading 503 was observed during final verification. Subsequent page checks returned 200. GET reads now retry once for network errors or 502/503/504 while rechecking account identity and cancellation; mutations are never automatically retried.
+
+### 2026-11-30 Detail gallery indicator without arrow buttons
+
+- Rule: remove both visible previous/next photo buttons. Center the photo indicators and stretch only the active dot horizontally using existing space-lg (16px), keeping inactive dots 6px. Native swipe and keyboard navigation remain available.
+- Before: circular arrow buttons flanked equal-size dots.
+- After: only centered dots remain, with one active pill. Removed unused arrow markup, click handling and styles.
+- Validation: updated existing gallery navigation tests for active-dot synchronization and bounds; full suite and production visual checks follow.
