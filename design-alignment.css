@@ -2151,12 +2151,12 @@ html body .dtsum:has(>h2.dtai),html body .dt.dt-photo .dtsheet>.dtsum:has(>h2.dt
 html[data-theme="dark"] body .dtsum:has(>h2.dtai),html[data-theme="dark"] body .dt.dt-photo .dtsheet>.dtsum:has(>h2.dtai){background:var(--color-surface)!important}
 html body .dtsum.dtai-review h2.dtai{display:flex;align-items:center;gap:var(--space-sm);width:100%;margin:0 0 var(--space-lg);padding:0;font:var(--type-headline-md);color:#333!important}
 html[data-theme="dark"] body .dtsum.dtai-review h2.dtai{color:var(--color-on-surface)!important}
-html body .dtsum.dtai-review h2.dtai>.icon{width:24px!important;height:24px!important;color:#9256E8!important;filter:drop-shadow(0 1px 2px rgba(130,75,220,.2))}
+html body .dtsum.dtai-review h2.dtai>.icon{width:24px!important;height:24px!important;filter:none!important}
 html body .dtsum.dtai-review .dtai-keyline{display:block;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;font:var(--type-body-md);font-weight:var(--weight-bold);color:#333}
 html body .dtsum.dtai-review .dtai-body{margin:var(--space-md) 0 0;font:var(--type-body-md);color:#555!important;word-break:keep-all}
 html body .dtsum.dtai-review .dtai-body{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:3;overflow:hidden}
 html body .dtsum.dtai-review.is-summary-open .dtai-body{display:block;-webkit-line-clamp:unset;overflow:visible}
-html body .dtsum.dtai-review .dtai-summary-toggle{display:inline-flex;align-items:center;min-height:44px;padding:0 var(--space-sm);margin:var(--space-xs) 0 0;border:0;background:transparent;color:var(--color-on-surface);font:var(--type-label-md);cursor:pointer}
+html body .dtsum.dtai-review .dtai-summary-toggle{display:flex;align-items:center;justify-content:flex-start;width:100%;min-height:44px;padding:0;margin:var(--space-xs) 0 0;border:0;background:transparent;color:var(--color-icon-muted);font:var(--type-body-sm);text-align:left;cursor:pointer}
 html body .dtsum.dtai-review .dtai-summary-toggle[hidden]{display:none!important}
 html body .dtsum.dtai-review .dtai-tags{display:flex;flex-wrap:wrap;gap:var(--space-xs);margin-top:var(--space-lg)}
 html body .dtsum.dtai-review .dtai-tag{display:inline-flex;align-items:center;min-height:26px;padding:var(--space-xs) var(--space-sm);border-radius:var(--rounded-sm);background:#E8E8EC;font:var(--type-body-sm);color:#555}
