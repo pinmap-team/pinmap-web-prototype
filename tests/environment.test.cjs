@@ -151,6 +151,12 @@ test('account loading home shows the shared spinner and keeps the add menu',()=>
   assert(html.includes('class="home-add-menu t-goo-anchor"'));
   assert.equal((html.match(/class="t-goo-blob"/g)||[]).length,3);
   assert.equal((html.match(/class="t-goo-item"/g)||[]).length,3);
+  const blobOffsets=[...html.matchAll(/<circle class="t-goo-blob"[^>]*style="([^"]+)"/g)].map(match=>match[1]);
+  const buttonOffsets=[...html.matchAll(/<button[^>]*class="t-goo-item" style="([^"]+)"/g)].map(match=>match[1]);
+  const originalFan=['--fx:-54px;--fy:-34px;--i:0','--fx:0px;--fy:-64px;--i:1','--fx:54px;--fy:-34px;--i:2'];
+  assert.deepEqual(blobOffsets,originalFan,'liquid blobs use the original fan height');
+  assert.deepEqual(buttonOffsets,originalFan,'buttons remain aligned with their liquid blobs');
+  assert.match(read('design-alignment.css'),/\.bottomnav \.home-add-menu\.t-goo-anchor\{[^}]*top:-76px/,'the main plus button keeps its raised position');
   assert(html.includes('aria-expanded="false" aria-controls="home-add-options"'));
   assert(html.includes('data-action="zipimport"'));
   assert(html.includes('data-action="linkimport"'));

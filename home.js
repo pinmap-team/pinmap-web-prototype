@@ -157,15 +157,15 @@ const homeAddMarkup = () => `<div class="home-add-menu t-goo-anchor" id="home-ad
       <feComposite in="s3-c" in2="s3-o" operator="in" result="s3"/>
       <feMerge><feMergeNode in="s3"/><feMergeNode in="s2"/><feMergeNode in="ring"/><feMergeNode in="shape"/></feMerge>
     </filter></defs><g filter="url(#pinmap-goo-filter)">
-      <circle class="t-goo-blob" cx="100" cy="100" r="20" style="--fx:-54px;--fy:-64px;--i:0"/>
-      <circle class="t-goo-blob" cx="100" cy="100" r="20" style="--fx:0px;--fy:-94px;--i:1"/>
-      <circle class="t-goo-blob" cx="100" cy="100" r="20" style="--fx:54px;--fy:-64px;--i:2"/>
+      <circle class="t-goo-blob" cx="100" cy="100" r="20" style="--fx:-54px;--fy:-34px;--i:0"/>
+      <circle class="t-goo-blob" cx="100" cy="100" r="20" style="--fx:0px;--fy:-64px;--i:1"/>
+      <circle class="t-goo-blob" cx="100" cy="100" r="20" style="--fx:54px;--fy:-34px;--i:2"/>
       <circle class="t-goo-blob t-goo-blob-main" cx="100" cy="100" r="20"/>
     </g></svg>
   <div class="home-add-options" id="home-add-options" role="group" aria-label="콘텐츠 추가 방법" aria-hidden="true" inert>
-    <button type="button" class="t-goo-item" style="--fx:-54px;--fy:-64px;--i:0" data-action="zipimport" aria-label="Instagram ZIP 가져오기" tabindex="-1">${icon('folder')}</button>
-    <button type="button" class="t-goo-item" style="--fx:0px;--fy:-94px;--i:1" data-action="linkimport" aria-label="Instagram 링크로 저장" tabindex="-1">${icon('link')}</button>
-    <button type="button" class="t-goo-item" style="--fx:54px;--fy:-64px;--i:2" data-action="screenshotimport" aria-label="캡처 화면으로 추가" tabindex="-1">${icon('galleryAdd')}</button>
+    <button type="button" class="t-goo-item" style="--fx:-54px;--fy:-34px;--i:0" data-action="zipimport" aria-label="Instagram ZIP 가져오기" tabindex="-1">${icon('folder')}</button>
+    <button type="button" class="t-goo-item" style="--fx:0px;--fy:-64px;--i:1" data-action="linkimport" aria-label="Instagram 링크로 저장" tabindex="-1">${icon('link')}</button>
+    <button type="button" class="t-goo-item" style="--fx:54px;--fy:-34px;--i:2" data-action="screenshotimport" aria-label="캡처 화면으로 추가" tabindex="-1">${icon('galleryAdd')}</button>
   </div>
   <button type="button" class="home-add-fab t-goo-main" data-action="addoptions" aria-label="콘텐츠 추가하기" aria-expanded="false" aria-controls="home-add-options"><span class="t-goo-swap"><span class="t-goo-icon">${icon('plus')}</span></span></button>
 </div>`;
