@@ -8,19 +8,9 @@ const popupCode = source.match(/  const externalMapLabel=provider=>[\s\S]*?\n  f
 assert(popupCode, 'place popup functions exist');
 
 test('a place badge opens the same centered card clear of the top chips and bottom controls', () => {
-  const popup = { hidden: true, style: {}, getBoundingClientRect: () => ({ height: 180 }) };
-  const chips = { getBoundingClientRect: () => ({ bottom: 156 }) };
-  const sheet = { getBoundingClientRect: () => ({ top: 491 }) };
-  const favorite = { getBoundingClientRect: () => ({ top: 358 }) };
-  const map = {
-    getBoundingClientRect: () => ({ top: 0, bottom: 874 }),
-    querySelector: selector => selector === '.lm-categories' ? chips : selector === '.lm-sheet' ? sheet : null,
-    querySelectorAll: () => [favorite]
-  };
+  const popup = { hidden: true, style: {} };
   const context = vm.createContext({
-    $: selector => selector === '#lm-place-popup' ? popup : map,
-    getComputedStyle: () => ({ display: 'block' }),
-    searchOpen: false,
+    $: () => popup,
     icon: name => `<svg data-icon="${name}"></svg>`,
     safe: value => String(value || '').replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('"', '&quot;'),
     localPhoto: () => 'img/fallback.jpg',
@@ -31,14 +21,16 @@ test('a place badge opens the same centered card clear of the top chips and bott
   context.openPlacePopup({ placeId: 'place-1', title: '신성다방', category: '카페', savedLabel: '저장한 장소', address: '서울 성동구', image: 'img/cafe.jpg', lat: 37.54, lng: 127.04 });
 
   assert.equal(popup.hidden, false);
-  assert.equal(popup.style.top, '168px');
+  assert.equal(popup.style.top, undefined, 'opening a place never writes a marker-dependent position');
   assert.match(popup.innerHTML, /img\/cafe\.jpg/);
   assert.match(popup.innerHTML, /신성다방/);
   assert.match(popup.innerHTML, /서울 성동구/);
   assert.match(popup.innerHTML, /data-lm="open-place" data-place-key="place-1"/);
   assert.match(popup.innerHTML, /data-lm="external-map" data-place-key="place-1">네이버지도 바로가기/);
   context.openPlacePopup({ placeId: 'place-2', title: '다른 장소', lat: 36, lng: 128 });
-  assert.equal(popup.style.top, '168px', 'the card position does not follow the marker');
+  assert.equal(popup.style.top, undefined, 'switching places never changes the position');
+  const css=fs.readFileSync('design-alignment.css','utf8');
+  assert.match(css,/\.lm-place-popup\{[^}]*left:50%;top:168px!important/);
 });
 
 test('place information and action attributes are escaped before entering the card', () => {
