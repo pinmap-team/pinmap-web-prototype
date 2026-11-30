@@ -243,9 +243,9 @@ resultCards = function(){
     <span class="cf-shell"><span class="cf-back"><span class="cf-backshape"></span></span>
       ${add ? '' : '<span class="cf-photo cf-slot1"></span><span class="cf-photo cf-slot0"></span>'}
       <span class="cf-front"></span>
-      ${add ? '<span class="cf-addplus"></span>' : '<span class="cf-meta"><span class="cf-title pm-skel-line"></span><span class="cf-count pm-skel-line"></span></span>'}
+      ${add ? '<span class="cf-addplus"></span>' : ''}
     </span></div>`;
-  const skeleton = `<div class="cf-folder-toolbar"><span class="pm-skel-sort pm-skel-line"></span></div>
+  const skeleton = `<div class="cf-folder-toolbar"></div>
     <div class="cf-grid">${skeletonFolder(true)}${Array.from({length:7}, () => skeletonFolder()).join('')}</div>`;
   return accountSkeletonSlot('collection-results', skeleton, loading ? '' : accountResultCards(), loading, 'pm-skel-collection pm-skel-auto-height');
 };

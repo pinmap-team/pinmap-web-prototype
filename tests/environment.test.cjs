@@ -144,7 +144,8 @@ test('account loading home shows skeleton instead of an empty account and keeps 
   assert.equal((html.match(/class="pick pm-skel-pick"/g)||[]).length,3);
   assert(html.includes('class="mainpick" data-placeholder="true" aria-hidden="true"'));
   assert(html.includes('class="pickimg pm-skel-hero"'));
-  assert(html.includes('class="picktext"'));
+  assert(!html.includes('pm-skel-line'));
+  assert(!html.includes('class="picktext"'));
   assert(html.includes('class="hwidget calw pm-skel-calendar"'));
   assert(html.includes('class="strip pm-skel-strip"'));
   assert(html.includes('class="chiprows homecategories pm-skel-categories"'));
