@@ -65,8 +65,7 @@ detail = function(){
   const locations=Array.isArray(x.mapLocations)?x.mapLocations:[];
   const locationIndexes=PinmapPlaces.matchExtracted(extracted,locations);
   const extractedPlaces=PinmapPlaces.forExtracted(x);
-  const mappedCount=extractedPlaces.filter(place=>!place.unlocated).length;
-  const extractionInfo = extracted.length ? `<section class="dtsec dt-extraction"><h2>게시물에서 찾은 장소</h2><p class="dt-extraction-count">${extracted.length}곳 찾음, 지도 표시 ${mappedCount}곳</p><ul>${extracted.map((place,i) => {
+  const extractionInfo = extracted.length ? `<section class="dtsec dt-extraction"><h2>게시물에서 찾은 장소</h2><ul>${extracted.map((place,i) => {
     const index=locationIndexes[i],favorite=extractedPlaces[i],located=!favorite.unlocated;
     const address=String((index>=0?locations[index]?.address:'')||place.address||'').trim();
     const addressInfo=address ? `<div class="dt-extraction-address"><span>${esc(address)}</span><button type="button" class="dt-extraction-copy-button" data-dt-copy-place="${i}" aria-label="${esc(place.name || '장소')} 주소 복사" title="주소 복사">${icon('copy')}</button></div>${!located&&place.reason?`<p>${esc(place.reason)}</p>`:''}` : `<p>${esc(located?'지도 위치 확인됨':place.reason||'주소를 확인하지 못했어요.')}</p>`;
@@ -448,9 +447,9 @@ document.addEventListener('click', async event => {
 /* 직접 추가한 장소 설명은 첫 문장을 접힌 상태로 보여 줍니다. */
 // AI 요약에는 사용자가 지정한 세 개의 선형 별을 사용해요.
 // 2026-11-27: AI 컨텐츠 요약 아이콘은 Figma 'Icon / spark / accent' Color=Gradient(Pinmap/gradients/accent)
-// 2026-11-27 Figma 'Icon / spark / accent' · Color=Gradient strong (#83EDC0→#5BE7D9, gradient-accent-strong)
+// 2026-11-30: 민트가 더 오래 유지되도록 별 아이콘만 그라데이션 중간 정지점을 둔다.
 function dtAiSparkIcon(){
-  return `<svg class="icon dtai-spark" viewBox="0 0 24 24" aria-hidden="true"><defs><linearGradient id="dtai-spark-gradient" x1="2.8501" y1="12" x2="21.1499" y2="12" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#83EDC0"/><stop offset="1" stop-color="#5BE7D9"/></linearGradient></defs><path d="M 11.081,4.9948 C 11.427,4.1867 12.573,4.1867 12.919,4.9948 L 14.587,8.8874 C 14.689,9.1234 14.877,9.3114 15.113,9.4126 L 19.005,11.0809 C 19.813,11.4272 19.813,12.5728 19.005,12.9191 L 15.113,14.5874 C 14.877,14.6886 14.689,14.8766 14.587,15.1126 L 12.919,19.0052 C 12.573,19.8133 11.427,19.8133 11.081,19.0052 L 9.413,15.1126 C 9.311,14.8766 9.123,14.6886 8.887,14.5874 L 4.995,12.9191 C 4.187,12.5728 4.187,11.4272 4.995,11.0809 L 8.887,9.4126 C 9.123,9.3114 9.311,9.1234 9.413,8.8874 L 11.081,4.9948"/></svg>`;
+  return `<svg class="icon dtai-spark" viewBox="0 0 24 24" aria-hidden="true"><defs><linearGradient id="dtai-spark-gradient" x1="2.8501" y1="12" x2="21.1499" y2="12" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#5EE5C4"/><stop offset="0.55" stop-color="#5EE5C4"/><stop offset="1" stop-color="#5AB5F5"/></linearGradient></defs><path d="M 11.081,4.9948 C 11.427,4.1867 12.573,4.1867 12.919,4.9948 L 14.587,8.8874 C 14.689,9.1234 14.877,9.3114 15.113,9.4126 L 19.005,11.0809 C 19.813,11.4272 19.813,12.5728 19.005,12.9191 L 15.113,14.5874 C 14.877,14.6886 14.689,14.8766 14.587,15.1126 L 12.919,19.0052 C 12.573,19.8133 11.427,19.8133 11.081,19.0052 L 9.413,15.1126 C 9.311,14.8766 9.123,14.6886 8.887,14.5874 L 4.995,12.9191 C 4.187,12.5728 4.187,11.4272 4.995,11.0809 L 8.887,9.4126 C 9.123,9.3114 9.311,9.1234 9.413,8.8874 L 11.081,4.9948"/></svg>`;
 }
 function dtSummaryBody(text){
   const all = String(text || '').trim();
