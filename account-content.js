@@ -50,6 +50,7 @@ function pinmapAccountItem(record, id) {
   const title = text(record.ai_title, 120) || eventName || text(places[0]?.name, 120) || (capture ? '저장한 캡처' : 'Instagram 게시물');
   const rawCover = text(record.cover_data_url, 700000);
   const cover = /^data:image\/(?:jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/.test(rawCover) ? rawCover : '';
+  const photos = [...new Set((Array.isArray(record.gallery_images) ? record.gallery_images : []).slice(0,20).filter(image => typeof image === 'string' && image.length <= 125000 && /^data:image\/(?:jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/.test(image)))];
   const savedAt = typeof record.created_at === 'string' && Number.isFinite(Date.parse(record.created_at))
     ? record.created_at : null;
   const notes = [...(Array.isArray(record.extraction_notes) ? record.extraction_notes : []),
@@ -64,7 +65,7 @@ function pinmapAccountItem(record, id) {
     analysisFailureCode:text(record.failure_code || record.error_code,80),
     source:capture ? '캡처' : 'Instagram', savedAt, desc:text(record.ai_summary, 500),
     searchSummary:text(record.ai_summary, 800), aiSummary:!!text(record.ai_summary),
-    art:hasEvents ? 'exhibit' : places.length ? 'cafe' : ({travel:'sea',shopping:'bag',recipe:'food'}[aiCategory] || 'missing'), photo:cover,
+    art:hasEvents ? 'exhibit' : places.length ? 'cafe' : ({travel:'sea',shopping:'bag',recipe:'food'}[aiCategory] || 'missing'), photo:cover || photos[0] || '', photos,
     url, memo:'', collection:'', aiClassified:classified,
     authorUsername:text(record.author_username, 80), authorProfilePhoto:text(record.author_profile_data_url, 700000),
     extractionPlaces, extractedPlaceCount:extractionPlaces.length, events, extractionNotes:notes,

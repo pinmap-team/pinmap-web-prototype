@@ -2869,3 +2869,11 @@ Figma의 colors/accent 변수(VariableID:1393:207), 선택 카드·관심 키워
 
 - 상세페이지의 `장소 표지 다시 찾기` 버튼과 클릭 동작을 제거한다. 저장된 장소별 사진은 계속 표시하고, 사진이 없는 장소는 게시물 표지를 사용한다.
 - 기존 게시물의 장소 목록에서 버튼이 보이지 않으며 사진 유무에 따른 표지가 유지되는지 자동 검사한다.
+
+### 2026-11-30 Saved post photo gallery
+
+- Rule: detail photos preserve collected post order and use native horizontal snap scrolling. Multiple photos expose previous/next buttons, a current/total counter and left/right keyboard navigation. Single-photo and existing records retain the cover fallback.
+- Before: only one cover survived account storage.
+- After: account content restores the bounded gallery_images array; detail renders its photos with object-fit contain so slides are not cropped. Existing spacing, type, radius and floating-button styles are reused.
+- Verification: 203 frontend tests passed, including account restoration, legacy records, sanitization, navigation bounds and counter state. Browser component preview verified previous/next at wide and 402px widths, keyboard navigation and horizontal scroll counter updates. Live extraction and account-page checks are recorded separately after deployment.
+- Changed: account-content.js, detail.js and final design-alignment.css rules; no account metadata or existing saved content is replaced by fixtures.
