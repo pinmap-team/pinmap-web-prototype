@@ -102,3 +102,64 @@ test('clicking a nearby place row opens the same badge popup', () => {
   assert.equal(selected[0], place);
   assert.deepEqual(selected.slice(1), [true, true, true]);
 });
+
+test('clicking a map search result also opens the badge popup', () => {
+  const place = { placeId: 'place-2', title: '카페모호' };
+  let click;
+  let selected;
+  const clickCode = source.match(/  document\.addEventListener\('click',event => \{[\s\S]*?\n  \}\);/)?.[0];
+  const context = vm.createContext({
+    document: { addEventListener(type, callback) { if (type === 'click') click = callback; } },
+    visiblePlaces: () => [place],
+    expandPlace(...args) { selected = args; }
+  });
+  vm.runInContext(clickCode, context);
+  click({ target: { closest(selector) { return selector === '[data-result]' ? { dataset: { result: '0' } } : null; } } });
+  assert.equal(selected[0], place);
+  assert.deepEqual(selected.slice(1), [true, true, true]);
+});
+
+test('clicking a grouped badge at maximum zoom opens its selected place popup', () => {
+  const first = { id: 'first', lat: 37.54, lng: 127.04 };
+  const second = { id: 'second', lat: 37.54, lng: 127.04 };
+  let click;
+  let selected;
+  const markerEntries = new Map([[first.id, { place: first, marker: {} }], [second.id, { place: second, marker: {} }]]);
+  const visibilityCode = source.match(/  function syncMarkerVisibility\([\s\S]*?\n  function alignCategoryIndicator\(/)?.[0].replace(/\n  function alignCategoryIndicator\($/, '');
+  assert(visibilityCode);
+  const context = vm.createContext({
+    clusterMarkers: [], markerEntries, expandedKey: null,
+    mapProviderController: { current: 'google' },
+    pinLayer: { removeLayer() {}, hasLayer() { return false; } },
+    liveMap: { latLngToLayerPoint() { return { x: 0, y: 0 }; }, getZoom() { return 18; } },
+    PinmapMapClusters: { group(entries) { return [entries]; } },
+    L: { marker() { return { on(type, callback) { if(type === 'click')click=callback; return this; }, addTo() { return this; } }; } },
+    placeKey: place => place.id, clusterIcon() { return {}; }, updateMarker() {},
+    expandPlace(...args) { selected=args; }
+  });
+  vm.runInContext(`${visibilityCode}\nsyncMarkerVisibility()`, context);
+  assert.equal(typeof click, 'function');
+  click();
+  assert.equal(selected[0], first);
+  assert.deepEqual(selected.slice(1), [true, false, true]);
+});
+
+test('account data refresh keeps an already open place popup visible', () => {
+  const oldPlace={placeId:'place-1',saved:true};
+  const refreshedPlace={placeId:'place-1',saved:true,title:'카페모호'};
+  let onLoaded;
+  let reopened;
+  const markerEntries=new Map([['place-1',{place:oldPlace}]]);
+  const reloadCode=source.match(/  window\.addEventListener\('pinmap:account-loaded', \(\) => \{[\s\S]*?\n  \}\);/)?.[0];
+  assert(reloadCode);
+  const context=vm.createContext({
+    window:{addEventListener(type,callback){if(type==='pinmap:account-loaded')onLoaded=callback;}},
+    page:'map',detailId:null,liveMap:{},expandedKey:'place-1',markerEntries,
+    $:()=>({hidden:false}),placeKey:place=>place.placeId,
+    render(){markerEntries.set('place-1',{place:refreshedPlace});},
+    openPlacePopup(place){reopened=place;}
+  });
+  vm.runInContext(reloadCode,context);
+  onLoaded();
+  assert.equal(reopened,refreshedPlace);
+});
