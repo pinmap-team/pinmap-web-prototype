@@ -2969,3 +2969,11 @@ Figma의 colors/accent 변수(VariableID:1393:207), 선택 카드·관심 키워
 - After: request only an owned saved content ID; a media-only worker fills the missing photo array. Completed galleries are cached; concurrent requests in one app session are deduplicated and stale responses cannot mutate another account. A private server maintenance route also fills existing records in batches.
 - Verification: 206 frontend tests passed, including repeated opening, preserved user data and a late response after an account change. Backend tests verify owned-record access, cached galleries, optimistic writes and no billing calls. Production verification: all 93 saved records were checked, 43 missing galleries were filled, and two originals could not be collected on the first pass. An existing cafe post restored ten photos in the deployed detail and advanced from 1 / 10 to 2 / 10 without re-saving; its summary and four-day-old saved date remained intact. Current-main frontend suite: 209 tests passed; backend: 76 Node and 147 Python tests passed.
 - Changed: account-content.js automatic completion, detail.js loading label, design-alignment.css, proxy route and regression tests.
+
+### 2026-11-30 Detail photo dots and full-width images
+
+- Rule: replace the visible photo fraction with the home carousel's 6px dots, active opacity 1 and inactive opacity .35. Keep accessible position announcements and previous/next controls. For more than 14 photos use existing space-xs dot gaps so 20 dots fit mobile widths.
+- Before: detail showed a numeric fraction and contain sizing left gray edge bands on some photos.
+- After: reuse pickdots for progress and cover sizing for edge-to-edge photo fill, as requested. A small crop may occur to fill the hero; original extracted image data is preserved.
+- Verification: frontend suite passed 213 tests, including ordered image restoration and navigation bounds. Browser verification follows the production rollout.
+- Changed: detail.js indicator markup/synchronization, design-alignment.css and asset versions.
