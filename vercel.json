@@ -44,6 +44,10 @@
     {
       "source": "/api/billing/config",
       "destination": "https://pinmap-backend.vercel.app/api/billing/config"
+    },
+    {
+      "source": "/api/content-gallery",
+      "destination": "https://pinmap-backend.vercel.app/api/content-gallery"
     }
   ]
 }
