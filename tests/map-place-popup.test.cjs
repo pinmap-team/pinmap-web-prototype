@@ -419,13 +419,13 @@ test('map movement refreshes places without remounting or resizing the sheet',()
   assert.match(source,/liveMap\.on\('moveend',[^\n]*else refreshSheetPlaces\(\)/);
 });
 
-test('the active nearby place sorts first while other places stay ordered by distance',()=>{
+test('nearby places sort by distance from the focused place and restore map-center order when it closes',()=>{
   const code=source.match(/  function sortedSheetPlaces\(\) \{[\s\S]*?\n  \}/)?.[0];
   assert(code);
   const places=[{placeId:'near',lat:0,lng:1},{placeId:'selected',lat:0,lng:9},{placeId:'middle',lat:0,lng:3}];
-  const context=vm.createContext({favoritesOnly:false,searchResults:null,expandedKey:'selected',nearbyPlaces:()=>places,placeKey:place=>place.placeId,liveMap:{getCenter:()=>({lat:0,lng:0})}});
+  const context=vm.createContext({favoritesOnly:false,searchResults:null,expandedKey:'selected',markerEntries:new Map([['selected',{place:places[1]}]]),nearbyPlaces:()=>places,liveMap:{getCenter:()=>({lat:0,lng:0})}});
   vm.runInContext(`${code}\nthis.sortedSheetPlaces=sortedSheetPlaces`,context);
-  assert.deepEqual(Array.from(context.sortedSheetPlaces(),place=>place.placeId),['selected','near','middle']);
+  assert.deepEqual(Array.from(context.sortedSheetPlaces(),place=>place.placeId),['selected','middle','near']);
   context.expandedKey=null;
   assert.deepEqual(Array.from(context.sortedSheetPlaces(),place=>place.placeId),['near','middle','selected']);
   assert.match(source,/mapProviderController\?\.selectPlace\(place\);\s*refreshSheetPlaces\(true\)/);

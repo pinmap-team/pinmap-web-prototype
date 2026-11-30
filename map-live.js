@@ -413,12 +413,10 @@
     return PinmapMapCourseList.section(title,courses,emptyText,safe,{selectedId:selectedCourseId});
   }
   function sortedSheetPlaces() {
+    const active=markerEntries.get(expandedKey)?.place;
+    const point=active&&Number.isFinite(active.lat)&&Number.isFinite(active.lng)?active:liveMap?.getCenter();
     return (favoritesOnly ? visiblePlaces() : searchResults ? visiblePlaces() : nearbyPlaces())
-      .sort((a,b)=>{
-        if(expandedKey){const selected=Number(placeKey(b)===expandedKey)-Number(placeKey(a)===expandedKey);if(selected)return selected;}
-        const point=liveMap?.getCenter();
-        return point ? (a.lat-point.lat)**2+(a.lng-point.lng)**2-(b.lat-point.lat)**2-(b.lng-point.lng)**2 : 0;
-      });
+      .sort((a,b)=>point ? (a.lat-point.lat)**2+(a.lng-point.lng)**2-(b.lat-point.lat)**2-(b.lng-point.lng)**2 : 0);
   }
   const placeListMarkup=list=>list.length?list.map(place=>`<article class="lm-drawn-place-row${placeKey(place)===expandedKey?' is-selected':''}" data-lm="select-place" data-place-key="${safe(placeKey(place))}">${PinmapPlacePhotos.markup(place.backendId,place.locationIndex,place.image||localPhoto(place.kind),'lm-drawn-place-photo')}<div class="lm-drawn-place-copy"><button type="button" class="lm-drawn-place-main" aria-label="${safe(place.title)} 지도에서 보기"><span class="lm-drawn-place-heading"><strong>${safe(place.title)}</strong><small>${safe(place.category||'장소')}</small></span></button><button type="button" class="lm-drawn-place-address" data-lm="open-place" data-place-key="${safe(placeKey(place))}" aria-label="${safe(place.title)} 상세 보기, ${safe(place.address||'주소 정보 없음')}">${safe(place.address||'주소 정보 없음')}</button><span class="lm-drawn-place-description">${safe(place.description||place.searchSummary||'')}</span></div>${favoriteButton(place)}</article>`).join(''):'<p class="lm-drawn-empty">이 근처에 저장한 장소가 없어요.</p>';
   function refreshSheetPlaces(scrollToTop=false) {
