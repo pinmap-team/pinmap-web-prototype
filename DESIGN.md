@@ -2993,3 +2993,11 @@ Figma의 colors/accent 변수(VariableID:1393:207), 선택 카드·관심 키워
 - After: reuse pickdots for progress and cover sizing for edge-to-edge photo fill, as requested. A small crop may occur to fill the hero; original extracted image data is preserved.
 - Verification: frontend suite passed 213 tests, including ordered image restoration and navigation bounds. Browser verification follows the production rollout.
 - Changed: detail.js indicator markup/synchronization, design-alignment.css and asset versions.
+
+### 2026-11-30 로딩 스켈레톤 그림자 제거
+
+- 규칙 — 계정 콘텐츠가 로딩 중일 때 홈 카드·위젯·컬렉션 폴더 등 스켈레톤 요소에는 그림자와 텍스트 그림자를 표시하지 않는다. 콘텐츠가 나타난 뒤의 카드 그림자는 유지한다.
+- 적용 전 — 홈 캐러셀 활성 카드의 그림자 규칙이 스켈레톤 설정을 덮어썼고 컬렉션 폴더의 뒤판에는 드롭 섀도가 남았다.
+- 적용 후 — 로딩 상태 스켈레톤 하위 요소의 그림자를 없애고 폴더 뒤판의 드롭 섀도만 추가로 해제한다.
+- 판정·근거 — 실제 로딩 상태와 콘텐츠 표시 상태의 계산된 스타일을 모바일·넓은 화면에서 비교한다.
+- 수정내용 — 로딩 상태 한정 스켈레톤 스타일 및 정적 자산 버전.

@@ -1481,6 +1481,17 @@ button[aria-busy="true"]::after{content:"";position:absolute;inset:0;margin:auto
 .pm-skel-collection .pm-skel-folder .cf-photo{background:color-mix(in srgb,var(--color-disabled) 80%,var(--color-secondary));border:0;box-shadow:none}
 .pm-skel-collection .pm-skel-folder .cf-front{background:var(--color-disabled)!important;opacity:.88}
 .pm-skel-collection .pm-skel-folder .cf-addplus{background:var(--color-neutral);opacity:.9}
+/* Loading placeholders keep their shape, but never inherit real-card elevation. */
+.pm-account-skeleton[data-state="loading"] .t-skel-skeleton,
+.pm-account-skeleton[data-state="loading"] .t-skel-skeleton *,
+.pm-account-skeleton[data-state="loading"] .t-skel-skeleton *::before,
+.pm-account-skeleton[data-state="loading"] .t-skel-skeleton *::after,
+:is(.pm-skel-calendar,.pm-skel-strip,.pm-skel-categories,.pm-skel-recent,.pm-skel-widget),
+:is(.pm-skel-calendar,.pm-skel-strip,.pm-skel-categories,.pm-skel-recent,.pm-skel-widget) *,
+:is(.pm-skel-calendar,.pm-skel-strip,.pm-skel-categories,.pm-skel-recent,.pm-skel-widget) *::before,
+:is(.pm-skel-calendar,.pm-skel-strip,.pm-skel-categories,.pm-skel-recent,.pm-skel-widget) *::after{box-shadow:none!important;text-shadow:none!important}
+.pm-account-skeleton[data-state="loading"] .t-skel-skeleton .mainpick .pick.pm-skel-pick{box-shadow:none!important}
+.pm-skel-collection[data-state="loading"] .pm-skel-folder .cf-back{filter:none!important}
 .pm-account-skeleton[data-state="loading"] .t-skel-content{pointer-events:none}
 .pm-account-skeleton[data-state="ready"] .t-skel-skeleton{pointer-events:none}
 /* Disable browser pull-to-refresh while keeping normal vertical scrolling. */
