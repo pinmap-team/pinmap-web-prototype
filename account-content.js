@@ -105,6 +105,21 @@ async function pinmapReadAccountPages(requestPage, onItem = () => {}) {
   throw Error('저장 목록이 너무 많아 모두 불러오지 못했어요.');
 }
 
+async function pinmapAccountFetch(url, options, isCurrent, fetcher=fetch){
+  const attempts=options.method==='GET'?2:1;
+  for(let attempt=0;attempt<attempts;attempt++){
+    options.signal?.throwIfAborted();
+    if(!isCurrent())throw Error('계정이 변경됐어요. 다시 로그인한 뒤 시도해 주세요.');
+    let response;
+    try{response=await fetcher(url,options);}
+    catch(error){if(attempt+1===attempts||options.signal?.aborted)throw error;continue;}
+    if(attempt+1<attempts&&[502,503,504].includes(response.status)){
+      await response.body?.cancel?.();continue;
+    }
+    return response;
+  }
+}
+
 if (PM_ENV.requiresAuth) (() => {
   let client, currentUserId = null, loadVersion = 0, nextLocalId = 9000000000000;
   window.PinmapAccountLoaded = false;
@@ -299,12 +314,12 @@ if (PM_ENV.requiresAuth) (() => {
     signal?.throwIfAborted();
     if (!expectedUserId || currentUserId !== expectedUserId)
       throw Error('계정이 변경됐어요. 다시 로그인한 뒤 시도해 주세요.');
-    const response = await fetch(endpoint + query, {
+    const response = await pinmapAccountFetch(endpoint + query, {
       method, headers:{'Authorization':'Bearer ' + accessToken,
         ...(body ? {'Content-Type':'application/json'} : {}),
         ...(onProgress ? {'Accept':'application/x-ndjson'} : {})},
       ...(body ? {body:JSON.stringify(body)} : {}), cache:'no-store', ...(signal ? {signal} : {})
-    });
+    },()=>currentUserId===expectedUserId);
     let result;
     if (response.ok && onProgress && response.headers?.get?.('Content-Type')?.includes('application/x-ndjson')) {
       try { result = await window.PinmapContentProgress.read(response,onProgress,signal); }

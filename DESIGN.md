@@ -3017,3 +3017,10 @@ Figma의 colors/accent 변수(VariableID:1393:207), 선택 카드·관심 키워
 - 적용 후 — 로딩 상태 스켈레톤 하위 요소의 그림자를 없애고 폴더 뒤판의 드롭 섀도만 추가로 해제한다.
 - 판정·근거 — 실제 로딩 상태와 콘텐츠 표시 상태의 계산된 스타일을 모바일·넓은 화면에서 비교한다.
 - 수정내용 — 로딩 상태 한정 스켈레톤 스타일 및 정적 자산 버전.
+
+### 2026-11-30 Final gallery source audit and read recovery
+
+- A source recheck of 16 one-image posts recovered multiple images in nine posts. The remaining seven were verified as four single-photo originals, two videos with covers, and one mixed post containing one photo and 19 videos. Two failed originals reproducibly returned age_restricted; missing-gallery error handling now preserves that reason.
+- Fixed JPEG-only gallery enumeration to include PNG/WebP and added photo-only mixed-carousel collection. Live writes recovered eight original photos for 묘적사 and 19 for the cocktail-bar roundup, matching public source metadata. Existing saved dates, summaries and user metadata were preserved.
+- Detail photo progress uses home-style dots; browser checks verified eight-dot active state synchronization and edge-to-edge photo fill without gray bands.
+- A transient list-loading 503 was observed during final verification. Subsequent page checks returned 200. GET reads now retry once for network errors or 502/503/504 while rechecking account identity and cancellation; mutations are never automatically retried.
