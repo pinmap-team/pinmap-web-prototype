@@ -462,8 +462,8 @@
         const popupBottom=$('#lm-place-popup')?.getBoundingClientRect().bottom-mapTop;
         const controlsTop=$('#app .lm-drawn-actions')?.getBoundingClientRect().top-mapTop;
         if(Number.isFinite(popupBottom)&&Number.isFinite(controlsTop)){
-          const lower=popupBottom+30,upper=controlsTop-46;
-          badgeY=upper>lower?(lower+upper)/2:Math.max(popupBottom+18,Math.min(upper,visibleBottom-48));
+          const target=popupBottom+41,upper=controlsTop-46;
+          badgeY=upper>=target?target:Math.max(popupBottom+24,Math.min(upper,visibleBottom-48));
         }
       }
       const centerPoint=liveMap.project([place.lat,place.lng],zoom).add([0,size.y/2-badgeY]);
