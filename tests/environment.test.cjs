@@ -139,7 +139,9 @@ test('account loading home shows skeleton instead of an empty account and keeps 
     homeCategoryChips:()=>'',stripBar:()=>'',calWidget:()=>'<section id="calendar"></section>',subWidgets:()=>'<section>최근 저장한 목록</section>',PM_IMG:{logo:'logo.png'}
   });
   assert(html.includes('data-state="loading" aria-busy="true"'));
-  assert(html.includes('class="pm-skel-hero"'));
+  assert(html.includes('class="pick pm-skel-pick"'));
+  assert(html.includes('class="pickimg pm-skel-hero"'));
+  assert(html.includes('class="picktext"'));
   assert(!html.includes('첫 콘텐츠를 저장해 볼까요?'));
   assert(!html.includes('이 날짜에 등록된 일정이 없어요.'));
   assert(!html.includes('data-detail='));
