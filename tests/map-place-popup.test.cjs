@@ -34,12 +34,23 @@ test('a place badge opens the same centered card clear of the top chips and bott
   assert.match(popup.innerHTML, /서울 성동구/);
   assert.match(popup.innerHTML, /data-lm="open-place" data-place-key="place-1"/);
   assert.match(popup.innerHTML, /data-lm="external-map" data-place-key="place-1">네이버지도 바로가기/);
-  assert.match(popup.innerHTML, /lm-place-popup-tail/);
+  assert.doesNotMatch(popup.innerHTML, /lm-place-popup-tail/);
   assert.match(popup.innerHTML, /lm-popup-fixed-marker/);
   context.openPlacePopup({ placeId: 'place-2', title: '다른 장소', lat: 36, lng: 128 });
   assert.equal(popup.style.top, undefined, 'switching places never changes the position');
   const css=fs.readFileSync('design-alignment.css','utf8');
   assert.match(css,/\.lm-place-popup\{[^}]*left:50%;top:168px!important/);
+  assert.match(css,/\.lm-place-popup::before\{[^}]*background:color-mix\([^}]*clip-path:var\(--lm-popup-glass-path/);
+  assert.match(css,/\.lm-place-popup-card\{[^}]*background:transparent;box-shadow:none/);
+});
+
+test('the glass card and tail share one rounded silhouette', () => {
+  const context=vm.createContext({Math});
+  vm.runInContext(`${popupCode}\nthis.placePopupGlassPath=placePopupGlassPath`,context);
+  const shape=context.placePopupGlassPath(350,180);
+  assert.match(shape,/M 22 0 H 328 Q 350 0 350 22/);
+  assert.match(shape,/H 191 C 183 180 181 198 175 198 C 169 198 167 180 159 180/);
+  assert.match(shape,/H 22 Q 0 180 0 158 V 22 Q 0 0 22 0 Z/);
 });
 
 test('dragging the map fades the popup and fixed badge, then restores the map badge', () => {
@@ -54,7 +65,7 @@ test('dragging the map fades the popup and fixed badge, then restores the map ba
     $:selector=>selector==='#lm-place-popup'?popup:{classList:classList(new Set())},
     markerEntries:new Map([['place-1',{marker:{getElement:()=>anchor}}]]),
     get expandedKey(){return selected;},set expandedKey(value){selected=value;},
-    popupDismissTimer:null,dismissingAnchor:null,sheetStageBeforePopup:null,
+    popupDismissTimer:null,dismissingAnchor:null,popupGlassObserver:null,sheetStageBeforePopup:null,
     window:{matchMedia:()=>({matches:false})},document:{querySelectorAll:()=>[]},
     updateMarker(){},syncMarkerVisibility(){syncs++;},renderSheet(){syncs++;},
     mapProviderController:{selectPlace(){}},

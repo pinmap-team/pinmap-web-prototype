@@ -184,18 +184,22 @@
   }
   const placeKey=place=>place.saved&&place.placeId?place.placeId:`search:${place.id}${place.locationIndex==null?'':':'+place.locationIndex}`;
   const externalMapLabel=provider=>provider==='naver'?'네이버지도 바로가기':provider==='google'?'구글지도 바로가기':'지도 바로가기';
-  let popupDismissTimer=null, dismissingAnchor=null;
+  let popupDismissTimer=null, dismissingAnchor=null, popupGlassObserver=null;
   function externalPlaceMapUrl(place,provider) {
     const name=String(place?.title||'').trim();
     if(!name||!['naver','google'].includes(provider))return '';
     if(provider==='naver')return `https://map.naver.com/p/search/${encodeURIComponent(name)}`;
     return `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(name)}`;
   }
+  const placePopupGlassPath=(width,height)=>{
+    const w=Math.round(width),h=Math.round(height),r=Math.min(22,w/4,h/4),x=w/2,y=h+18;
+    return `path("M ${r} 0 H ${w-r} Q ${w} 0 ${w} ${r} V ${h-r} Q ${w} ${h} ${w-r} ${h} H ${x+16} C ${x+8} ${h} ${x+6} ${y} ${x} ${y} C ${x-6} ${y} ${x-8} ${h} ${x-16} ${h} H ${r} Q 0 ${h} 0 ${h-r} V ${r} Q 0 0 ${r} 0 Z")`;
+  };
   const placePopupContent=place=>`<div class="lm-place-popup-card" role="dialog" aria-label="${safe(place.title)} 장소 정보">
     <button type="button" class="lm-place-popup-close" data-lm="close-place" aria-label="장소 창 닫기">${icon('close')}</button>
     <div class="lm-place-popup-main"><img src="${safe(place.image||localPhoto(place.kind))}" alt=""><div class="lm-place-popup-copy"><strong>${safe(place.title)}</strong><span>${icon('bookmark')}${safe(place.category||'장소')} · ${safe(place.savedLabel||'저장한 장소')}</span><span>${icon('pin')}${safe(place.address||'주소 정보 없음')}</span></div></div>
     <div class="lm-place-popup-actions"><button type="button" data-lm="open-place" data-place-key="${safe(placeKey(place))}">상세 보기</button><button type="button" data-lm="external-map" data-place-key="${safe(placeKey(place))}">${externalMapLabel(mapProviderController?.current)}</button></div>
-  </div><svg class="lm-place-popup-tail" viewBox="0 0 32 18" aria-hidden="true"><path d="M0 0 C8 0 10 16 16 18 C22 16 24 0 32 0 Z"/></svg><span class="lm-popup-fixed-marker lm-drawn-marker is-selected${favoritesOnly&&place.favorite?' is-favorite':''}" aria-hidden="true"><span class="lm-drawn-marker-body">${favoritesOnly&&place.favorite?markerDisc(favoriteMarkerGlyph()):categoryMarkerDisc(place.categoryId||place.kind)}<span class="lm-drawn-marker-label">${safe(place.title)}</span></span></span>`;
+  </div><span class="lm-popup-fixed-marker lm-drawn-marker is-selected${favoritesOnly&&place.favorite?' is-favorite':''}" aria-hidden="true"><span class="lm-drawn-marker-body">${favoritesOnly&&place.favorite?markerDisc(favoriteMarkerGlyph()):categoryMarkerDisc(place.categoryId||place.kind)}<span class="lm-drawn-marker-label">${safe(place.title)}</span></span></span>`;
   function openPlacePopup(place) {
     const popup=$('#lm-place-popup');if(!popup)return;
     if(popupDismissTimer)clearTimeout(popupDismissTimer);
@@ -211,6 +215,18 @@
     }
     popup.innerHTML=placePopupContent(place);
     popup.hidden=false;
+    popupGlassObserver?.disconnect();
+    const card=popup.querySelector?.('.lm-place-popup-card');
+    if(card){
+      const syncGlass=()=>{
+        if(card.offsetWidth&&card.offsetHeight)popup.style.setProperty('--lm-popup-glass-path',placePopupGlassPath(card.offsetWidth,card.offsetHeight));
+      };
+      syncGlass();
+      if(typeof ResizeObserver==='function'){
+        popupGlassObserver=new ResizeObserver(syncGlass);
+        popupGlassObserver.observe(card);
+      }
+    }
   }
   function markerIcon(place,expanded=false) {
     const favorite=favoritesOnly&&place.favorite;
@@ -248,6 +264,7 @@
   }
   function clearSelection(resetProvider=true,animatePopup=false) {
     const popup=$('#lm-place-popup');
+    popupGlassObserver?.disconnect();popupGlassObserver=null;
     if(popupDismissTimer)clearTimeout(popupDismissTimer);
     popupDismissTimer=null;
     dismissingAnchor?.classList.remove('is-dismissing-anchor');
@@ -541,6 +558,7 @@
   pages.map=content; // Register the active map renderer with the shared route policy.
   render = function() {
     categoryObserver?.disconnect();
+    popupGlassObserver?.disconnect();popupGlassObserver=null;
     sheetDrag=null;expandedKey=null;markerEntries.clear();
     if(sheetStageBeforePopup){sheetStage=sheetStageBeforePopup;sheetStageBeforePopup=null;}
     window.unmountCourseMap?.();
