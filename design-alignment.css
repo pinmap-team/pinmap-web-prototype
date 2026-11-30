@@ -2166,7 +2166,7 @@ html body .dtsum.dtai-review h2.dtai{display:flex;align-items:center;gap:var(--s
 html[data-theme="dark"] body .dtsum.dtai-review h2.dtai{color:var(--color-on-surface)!important}
 html body .dtsum.dtai-review h2.dtai>.icon{width:24px!important;height:24px!important;filter:none!important}
 html body .dtsum.dtai-review .dtai-keyline{display:block;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;font:var(--type-body-md);font-weight:var(--weight-bold);color:#333}
-html body .dtsum.dtai-review .dtai-body{margin:var(--space-md) 0 0;font:var(--type-body-md);color:#555!important;word-break:keep-all}
+html body .dtsum.dtai-review .dtai-body{margin:var(--space-md) 0 0;font:var(--type-body-sm);color:#555!important;word-break:keep-all}
 html body .dtsum.dtai-review .dtai-body{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:3;overflow:hidden}
 html body .dtsum.dtai-review.is-summary-open .dtai-body{display:block;-webkit-line-clamp:unset;overflow:visible}
 html body .dtsum.dtai-review .dtai-summary-toggle{display:flex;align-items:center;justify-content:flex-start;width:100%;min-height:44px;padding:0;margin:var(--space-xs) 0 0;border:0;background:transparent;color:var(--color-icon-muted);font:var(--type-body-sm);text-align:left;cursor:pointer}
