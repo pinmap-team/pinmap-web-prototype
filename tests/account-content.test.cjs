@@ -393,3 +393,12 @@ test('account category uses trusted Decisions result and keeps old records compa
   item=vm.runInNewContext(`${source}\npinmapAccountItem(record, 7)`,{record});
   assert.equal(item.aiClassified,false);
 });
+
+test('account records restore ordered gallery images and keep legacy covers',()=>{
+ const source=accountSource.split('\nif (PM_ENV.requiresAuth)')[0];
+ const a='data:image/jpeg;base64,QUFB',b='data:image/jpeg;base64,QkJC';
+ const item=vm.runInNewContext(`${source}\npinmapAccountItem(record,7)`,{record:{...eventRecord,gallery_images:[a,b,a,'javascript:bad']}});
+ assert.deepEqual(Array.from(item.photos),[a,b]);assert.equal(item.photo,a);
+ const old=vm.runInNewContext(`${source}\npinmapAccountItem(record,7)`,{record:{...eventRecord,cover_data_url:b}});
+ assert.equal(old.photo,b);assert.equal(old.photos.length,0);
+});

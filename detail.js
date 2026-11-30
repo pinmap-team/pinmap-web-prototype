@@ -29,6 +29,28 @@ function dtEventInfo(events){
   }).join('')}</ul></section>`;
 }
 
+function dtGallery(x){
+  const images = [...new Set((Array.isArray(x.photos) ? x.photos : []).filter(image => typeof image === 'string' && image.length <= 125000 && /^data:image\/(?:jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/.test(image)))].slice(0,20);
+  if (images.length < 2 || pinmapAnalysisFailure(x)) return libThumb(x);
+  return `<div class="dt-gallery" role="region" aria-label="게시물 사진" aria-roledescription="캐러셀">
+    <div class="dt-gallery-track" tabindex="0" aria-label="게시물 사진, 좌우 방향키로 넘기기">${images.map((image,index)=>`<div class="dt-gallery-slide" role="group" aria-label="${index+1} / ${images.length}"><img src="${esc(image)}" alt="게시물 사진 ${index+1}" loading="${index?'lazy':'eager'}" draggable="false"></div>`).join('')}</div>
+    <div class="dt-gallery-controls"><button type="button" class="dtbtn" data-dt-gallery="-1" aria-label="이전 사진" disabled>${icon('chevleft')}</button><span class="dt-gallery-count" role="status" aria-live="polite">1 / ${images.length}</span><button type="button" class="dtbtn" data-dt-gallery="1" aria-label="다음 사진">${icon('chevron')}</button></div>
+  </div>`;
+}
+function dtGallerySync(track){
+  const gallery=track.closest('.dt-gallery');if(!gallery||!track.clientWidth)return;
+  const index=Math.max(0,Math.min(track.children.length-1,Math.round(track.scrollLeft/track.clientWidth)));
+  gallery.querySelector('.dt-gallery-count').textContent=`${index+1} / ${track.children.length}`;
+  gallery.querySelector('[data-dt-gallery="-1"]').disabled=index===0;
+  gallery.querySelector('[data-dt-gallery="1"]').disabled=index===track.children.length-1;
+}
+function dtGalleryMove(track,step){
+  if(!track||!track.clientWidth)return;
+  const index=Math.max(0,Math.min(track.children.length-1,Math.round(track.scrollLeft/track.clientWidth)+step));
+  track.scrollTo({left:index*track.clientWidth,behavior:'instant'});
+  dtGallerySync(track);
+}
+
 detail = function(){
   requestAnimationFrame(dtSheetLayout);
   const x = items.find(i => i.id === detailId);
@@ -77,7 +99,7 @@ detail = function(){
 
   return `<article class="dt dt-photo${restricted?' dt-restricted':''}${bottom.length?'':' dt-no-actions'}">
     <div class="dtambient" aria-hidden="true">${libThumb(x)}</div>
-    <div class="dthero">${libThumb(x)}<div class="dtshade" aria-hidden="true"></div>
+    <div class="dthero">${dtGallery(x)}<div class="dtshade" aria-hidden="true"></div>
       <div class="dttop"><button class="dtbtn" data-action="back" aria-label="돌아가기">${icon('chevleft')}</button>
         <div class="dttopr">
           <button type="button" class="dtbtn dtfavorite lm-heart-motion t-like${x.favorite?' is-active':''}" data-action="fav" aria-label="${esc(x.title)} 게시물 즐겨찾기" title="즐겨찾기" data-liked="${!!x.favorite}" aria-pressed="${!!x.favorite}"><span class="lm-heart-glyph t-like-icon">${likeHeartIcon()}</span></button>
@@ -108,6 +130,16 @@ detail = function(){
     ${bottom.length ? `<div class="dtbar ${bottom.length === 1 ? 'one' : ''}">${bottom.join('')}</div>` : ''}
   </article>`;
 };
+
+document.addEventListener('scroll',event=>{if(event.target?.classList?.contains('dt-gallery-track'))dtGallerySync(event.target);},true);
+document.addEventListener('click',event=>{
+  const button=event.target.closest?.('[data-dt-gallery]');if(!button)return;
+  dtGalleryMove(button.closest('.dt-gallery').querySelector('.dt-gallery-track'),Number(button.dataset.dtGallery));
+});
+document.addEventListener('keydown',event=>{
+  const track=event.target.closest?.('.dt-gallery-track');if(!track||!['ArrowLeft','ArrowRight'].includes(event.key))return;
+  event.preventDefault();dtGalleryMove(track,event.key==='ArrowRight'?1:-1);
+});
 
 // The information sheet rides over the sticky photo using native page scrolling.
 let dtSheetDrag=null,dtSheetIgnoreClickUntil=0;
