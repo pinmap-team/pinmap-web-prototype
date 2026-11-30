@@ -4,7 +4,7 @@
   let categoryObserver;
   let liveMap, pinLayer, locationMarker, locationHeadingMarker, placeController, mapProviderController, courseRouteLayer;
   let clusterMarkers=[];
-  let expandedKey=null, sheetStage='half', sheetStageBeforePopup=null, sheetDrag=null, suppressSheetClickUntil=0;
+  let expandedKey=null, sheetStage='half', sheetDrag=null, suppressSheetClickUntil=0;
   let mapLocationName=null, searchOpen=false, panelTab='places', favoritesOnly=false, selectedCourseId=null, preferredMapProvider='';
   // 2026-11-24: 목록 아이콘 왼쪽 점은 선이 아니라 칠한 원(Figma Icon / list).
   const listIcon=()=>`<svg class="icon pm-list-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6h11 M9 12h11 M9 18h11"/><circle class="pm-list-dot" cx="4.5" cy="6" r="1.3"/><circle class="pm-list-dot" cx="4.5" cy="12" r="1.3"/><circle class="pm-list-dot" cx="4.5" cy="18" r="1.3"/></svg>`;
@@ -209,10 +209,6 @@
     popup.classList?.remove('is-closing');
     popup.classList?.add('is-open');
     popup.inert=false;
-    if(sheetStage!=='peek'){
-      sheetStageBeforePopup=sheetStage;
-      setSheetStage('peek');
-    }
     popup.innerHTML=placePopupContent(place);
     popup.hidden=false;
     popupGlassObserver?.disconnect();
@@ -286,7 +282,6 @@
         popup.hidden=true;popup.replaceChildren();popup.classList?.remove('is-open','is-closing');popup.inert=false;
       }
     }
-    if(sheetStageBeforePopup){const previous=sheetStageBeforePopup;sheetStageBeforePopup=null;setSheetStage(previous);}
     if(expandedKey&&markerEntries.has(expandedKey))updateMarker(markerEntries.get(expandedKey),false);
     expandedKey=null;
     document.querySelectorAll('.lm-drawn-place-row.is-selected').forEach(row=>row.classList.remove('is-selected'));
@@ -560,7 +555,6 @@
     categoryObserver?.disconnect();
     popupGlassObserver?.disconnect();popupGlassObserver=null;
     sheetDrag=null;expandedKey=null;markerEntries.clear();
-    if(sheetStageBeforePopup){sheetStage=sheetStageBeforePopup;sheetStageBeforePopup=null;}
     window.unmountCourseMap?.();
     window.unmountCourseThumbnails?.();
     stopLocation();

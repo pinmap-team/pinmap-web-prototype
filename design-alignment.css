@@ -3184,7 +3184,6 @@ html body .lm-drawn-map .lm-place-popup.is-closing{opacity:0;transform:translate
 html body .lm-drawn-map .leaflet-marker-icon.is-dismissing-anchor{visibility:hidden!important}
 @media(prefers-reduced-motion:reduce){html body .lm-drawn-map .lm-place-popup.is-closing{transition:none}}
 html body .lm-drawn-map .lm-place-popup[hidden]{display:none}
-@media(max-height:862px){html body .lm-drawn-map:has(.lm-place-popup:not([hidden])){--lm-drawn-sheet-height:162px!important}html body .lm-drawn-map:has(.lm-place-popup:not([hidden])) .lm-sheet.is-half{--lm-sheet-height:162px!important}}
 @media(max-height:640px){html body .lm-drawn-map:has(.lm-place-popup:not([hidden])) :is(.lm-drawn-actions,.lm-drawn-provider){visibility:hidden}}
 html body .lm-drawn-map:has(.lm-place-popup:not([hidden])) .leaflet-marker-icon.lm-drawn-marker.is-selected{visibility:hidden}
 html body .lm-drawn-map .lm-popup-fixed-marker{position:absolute;z-index:1;top:calc(100% + 30px);left:50%;width:86px;height:64px;transform:translateX(-50%);pointer-events:none}

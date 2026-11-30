@@ -7,9 +7,10 @@ const source = fs.readFileSync('map-live.js', 'utf8');
 const popupCode = source.match(/  const externalMapLabel=provider=>[\s\S]*?\n  function markerIcon\(/)?.[0].replace(/\n  function markerIcon\($/, '');
 assert(popupCode, 'place popup functions exist');
 
-test('a place badge opens the same centered card clear of the top chips and bottom controls', () => {
+test('a place badge opens the same centered card without changing the bottom sheet height', () => {
   const popup = { hidden: true, style: {} };
   let sheetStage='half';
+  let stageChanges=0;
   const context = vm.createContext({
     $: () => popup,
     icon: name => `<svg data-icon="${name}"></svg>`,
@@ -21,13 +22,14 @@ test('a place badge opens the same centered card clear of the top chips and bott
     mapProviderController: {current:'naver'},
     get sheetStage(){return sheetStage;},
     set sheetStage(value){sheetStage=value;},
-    setSheetStage(value){sheetStage=value;}
+    setSheetStage(value){stageChanges++;sheetStage=value;}
   });
   vm.runInContext(`${popupCode}\nthis.openPlacePopup=openPlacePopup`, context);
   context.openPlacePopup({ placeId: 'place-1', title: '신성다방', category: '카페', savedLabel: '저장한 장소', address: '서울 성동구', image: 'img/cafe.jpg', lat: 37.54, lng: 127.04 });
 
   assert.equal(popup.hidden, false);
-  assert.equal(sheetStage,'peek','the sheet leaves room for the selected badge below the popup');
+  assert.equal(sheetStage,'half','the current sheet height stays unchanged');
+  assert.equal(stageChanges,0,'opening the popup does not resize the sheet');
   assert.equal(popup.style.top, undefined, 'opening a place never writes a marker-dependent position');
   assert.match(popup.innerHTML, /img\/cafe\.jpg/);
   assert.match(popup.innerHTML, /신성다방/);
@@ -38,7 +40,14 @@ test('a place badge opens the same centered card clear of the top chips and bott
   assert.match(popup.innerHTML, /lm-popup-fixed-marker/);
   context.openPlacePopup({ placeId: 'place-2', title: '다른 장소', lat: 36, lng: 128 });
   assert.equal(popup.style.top, undefined, 'switching places never changes the position');
+  assert.equal(sheetStage,'half','switching places keeps the sheet height');
+  sheetStage='full';
+  context.openPlacePopup({ placeId: 'place-3', title: '세 번째 장소', lat: 35, lng: 129 });
+  assert.equal(sheetStage,'full','an expanded sheet also keeps its height');
+  assert.equal(stageChanges,0);
   const css=fs.readFileSync('design-alignment.css','utf8');
+  assert.doesNotMatch(css,/\.lm-drawn-map:has\(\.lm-place-popup:not\(\[hidden\]\)\)[^{]*\{[^}]*--lm-drawn-sheet-height/);
+  assert.doesNotMatch(css,/\.lm-drawn-map:has\(\.lm-place-popup:not\(\[hidden\]\)\)[^{]*\.lm-sheet[^{}]*\{[^}]*--lm-sheet-height/);
   assert.match(css,/\.lm-place-popup\{[^}]*left:50%;top:168px!important/);
   assert.match(css,/\.lm-place-popup::before\{[^}]*background:color-mix\([^}]*clip-path:var\(--lm-popup-glass-path/);
   assert.match(css,/\.lm-place-popup-card\{[^}]*background:transparent;box-shadow:none/);
@@ -65,7 +74,7 @@ test('dragging the map fades the popup and fixed badge, then restores the map ba
     $:selector=>selector==='#lm-place-popup'?popup:{classList:classList(new Set())},
     markerEntries:new Map([['place-1',{marker:{getElement:()=>anchor}}]]),
     get expandedKey(){return selected;},set expandedKey(value){selected=value;},
-    popupDismissTimer:null,dismissingAnchor:null,popupGlassObserver:null,sheetStageBeforePopup:null,
+    popupDismissTimer:null,dismissingAnchor:null,popupGlassObserver:null,
     window:{matchMedia:()=>({matches:false})},document:{querySelectorAll:()=>[]},
     updateMarker(){},syncMarkerVisibility(){syncs++;},renderSheet(){syncs++;},
     mapProviderController:{selectPlace(){}},
