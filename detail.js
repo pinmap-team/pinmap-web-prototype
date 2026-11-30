@@ -69,7 +69,7 @@ detail = function(){
   const extractionInfo = extracted.length ? `<section class="dtsec dt-extraction"><h2>게시물에서 찾은 장소</h2><ul>${extracted.map((place,i) => {
     const index=locationIndexes[i],favorite=extractedPlaces[i],located=!favorite.unlocated;
     const address=String((index>=0?locations[index]?.address:'')||place.address||'').trim();
-    const addressInfo=address ? `<div class="dt-extraction-address"><span>${esc(address)}</span><button type="button" class="dt-extraction-copy-button" data-dt-copy-place="${i}" aria-label="${esc(place.name || '장소')} 주소 복사" title="주소 복사">${icon('copy')}</button></div>${!located&&place.reason?`<p>${esc(place.reason)}</p>`:''}` : `<p>${esc(located?'지도 위치 확인됨':place.reason||'주소를 확인하지 못했어요.')}</p>`;
+    const addressInfo=address ? `<div class="dt-extraction-address"><span>${esc(address)}</span></div>${!located&&place.reason?`<p>${esc(place.reason)}</p>`:''}` : `<p>${esc(located?'지도 위치 확인됨':place.reason||'주소를 확인하지 못했어요.')}</p>`;
     const cover=`<img class="dt-extraction-cover" src="${esc(favorite.photo||PM_ENV.placeholderImage)}" alt="">`;
     const placeCover=located ? `<button type="button" class="dt-extraction-map-button" data-dt-map-place="${esc(favorite.id)}" aria-label="${esc(favorite.title)} 지도에서 보기" title="지도에서 보기">${cover}<span class="dt-extraction-map-indicator" aria-hidden="true">${icon('pin')}</span></button>`
       : `<span class="dt-extraction-map-button dt-extraction-photo-only">${cover}</span>`;
@@ -420,29 +420,6 @@ document.addEventListener('click', event => {
   if(!button||detailId==null)return;
   window.pmMapFocus=button.dataset.dtMapPlace;
   go('map');
-});
-
-// 주소 복사 (클립보드 → 안 되면 선택 복사)
-async function dtCopy(text){
-  try { await navigator.clipboard.writeText(text); return true; } catch {}
-  try {
-    const ta = document.createElement('textarea'); ta.value = text; ta.setAttribute('readonly', '');
-    ta.style.cssText = 'position:fixed;top:0;left:0;opacity:0'; document.body.append(ta); ta.select();
-    const ok = document.execCommand('copy'); ta.remove(); return ok;
-  } catch { return false; }
-}
-document.addEventListener('click', async event => {
-  const button=event.target.closest('[data-dt-copy-place]');
-  if(!button||detailId==null)return;
-  const x=items.find(item=>item.id===detailId);
-  const extracted=Array.isArray(x?.extractionPlaces)?x.extractionPlaces:[];
-  const index=Number(button.dataset.dtCopyPlace);
-  if(!Number.isInteger(index)||index<0||index>=extracted.length)return;
-  const locations=Array.isArray(x.mapLocations)?x.mapLocations:[];
-  const locationIndex=PinmapPlaces.matchExtracted(extracted,locations)[index];
-  const address=String((locationIndex>=0?locations[locationIndex]?.address:'')||extracted[index].address||'').trim();
-  if(!address)return;
-  toast(await dtCopy(address)?'주소를 복사했어요.':`주소: ${address}`);
 });
 
 /* 직접 추가한 장소 설명은 첫 문장을 접힌 상태로 보여 줍니다. */
