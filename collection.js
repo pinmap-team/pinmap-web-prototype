@@ -238,7 +238,15 @@ const accountResultCards = function(){
 resultCards = function(){
   const loading = PM_ENV.requiresAuth && !items.length && !window.PinmapAccountLoaded && !window.PinmapAccountLoadError;
   if (window.PinmapAccountLoadError) pendingSkeletonSlots.delete('collection-results');
-  const skeleton = '<span class="pm-skel-card"></span><span class="pm-skel-card"></span>';
+  // Mirror the folder toolbar, the add tile, and the folder/photo silhouettes.
+  const skeletonFolder = (add = false) => `<div class="cf-folder${add ? ' cf-add' : ''} pm-skel-folder">
+    <span class="cf-shell"><span class="cf-back"><span class="cf-backshape"></span></span>
+      ${add ? '' : '<span class="cf-photo cf-slot1"></span><span class="cf-photo cf-slot0"></span>'}
+      <span class="cf-front"></span>
+      ${add ? '<span class="cf-addplus"></span>' : '<span class="cf-meta"><span class="cf-title pm-skel-line"></span><span class="cf-count pm-skel-line"></span></span>'}
+    </span></div>`;
+  const skeleton = `<div class="cf-folder-toolbar"><span class="pm-skel-sort pm-skel-line"></span></div>
+    <div class="cf-grid">${skeletonFolder(true)}${skeletonFolder()}${skeletonFolder()}${skeletonFolder()}</div>`;
   return accountSkeletonSlot('collection-results', skeleton, loading ? '' : accountResultCards(), loading, 'pm-skel-collection pm-skel-auto-height');
 };
 
