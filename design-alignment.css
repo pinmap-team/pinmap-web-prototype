@@ -3101,6 +3101,8 @@ html body .lm-drawn-map .lm-sheet-handle span{width:57px;height:5px;min-width:57
 html body .lm-drawn-map .lm-drawn-tabs{--tabs-dur:250ms;--tabs-ease:cubic-bezier(.22,1,.36,1);position:relative;flex:none;display:flex;gap:0;width:calc(100% - 32px);height:58px;margin:0 16px;padding:7px;border-radius:10px;background:#f0f2f4}
 html body .lm-drawn-map .t-tabs-pill.lm-drawn-tab-pill{position:absolute;z-index:0;left:0;top:7px;height:44px;border-radius:8px;background:#fff;transition:transform var(--tabs-dur) var(--tabs-ease),width var(--tabs-dur) var(--tabs-ease);pointer-events:none}
 html body .lm-drawn-map .lm-drawn-tabs button{position:relative;z-index:1;flex:1;display:flex;align-items:center;justify-content:center;gap:9px;min-width:0;height:44px;padding:0!important;border:0!important;border-radius:8px;background:transparent!important;color:#2e2e2e;font:600 19px/24px var(--font-family);white-space:nowrap}
+html body .lm-drawn-map .lm-drawn-tabs button#lm-tab-places>:is(svg,span){translate:-2px 0}
+html body .lm-drawn-map .lm-drawn-tabs button#lm-tab-courses>:is(svg,span){translate:-1px 0}
 html body .lm-drawn-map .lm-drawn-tabs button svg{width:18px;height:18px;color:#282828;stroke-width:2}
 html body .lm-drawn-map .lm-drawn-tabs button[aria-selected="true"] svg{color:#282828;fill:#282828}
 html body .lm-drawn-map .lm-drawn-tabs button svg.lm-place-tab-icon{width:18px;height:18px}
