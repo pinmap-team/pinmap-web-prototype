@@ -3944,15 +3944,6 @@ html body .lm-drawn-map .lm-drawn-tabs button svg.lm-tab-icon.lm-place-tab-icon,
 html body .lm-drawn-map .lm-drawn-tabs button svg.lm-tab-icon.lm-course-tab-icon,html body .lm-drawn-map .lm-drawn-tabs button[aria-selected] svg.lm-tab-icon.lm-course-tab-icon{margin:0 4.2px 0 -1.8px!important}
 /* 2026-12-01 사용자 요청: 홈 카테고리 칩 '공연' 아이콘 조금 위로(0.8px). 지도 칩은 그대로. */
 html body .homecategories .pm-chip-fill[style*="/festival-chip-fill"]{translate:0 -0.8px}
-/* 2026-12-01 사용자 요청: + 메뉴(ZIP·링크·캡처) 원 안 아이콘 정리.
-   세 아이콘 모두 원 가운데(오차 0)지만 실제 그려진 크기가 폴더 18.3×16.8 / 링크 17×17.3 / 이미지 16.8×14.8로 달라 들쭉날쭉해 보였어요.
-   눈에 보이는 크기를 비슷하게(폴더 0.96배 · 링크 1.05배 · 이미지 1.1배) 맞추고, 선은 화면에서 같은 굵기로 유지. */
-html body #home-add-menu .t-goo-item[data-action="zipimport"] svg.icon{scale:.96}
-html body #home-add-menu .t-goo-item[data-action="zipimport"] svg.icon :is(path,circle,rect,line){stroke-width:1.77px}
-html body #home-add-menu .t-goo-item[data-action="linkimport"] svg.icon{scale:1.05}
-html body #home-add-menu .t-goo-item[data-action="linkimport"] svg.icon :is(path,circle,rect,line){stroke-width:1.62px}
-html body #home-add-menu .t-goo-item[data-action="screenshotimport"] svg.icon{scale:1.1}
-html body #home-add-menu .t-goo-item[data-action="screenshotimport"] svg.icon :is(path,circle,rect,line){stroke-width:1.55px}
 /* 2026-12-01 사용자 요청: 지도 시트 탭 아이콘↔글자 간격 6 → 12px(잉크 기준). 묶음은 탭 가로·세로 가운데. */
 html body .lm-drawn-map .lm-drawn-tabs button svg.lm-tab-icon.lm-place-tab-icon,html body .lm-drawn-map .lm-drawn-tabs button[aria-selected] svg.lm-tab-icon.lm-place-tab-icon{margin:-1px 7.7px -1px 1.2px!important}
 html body .lm-drawn-map .lm-drawn-tabs button svg.lm-tab-icon.lm-course-tab-icon,html body .lm-drawn-map .lm-drawn-tabs button[aria-selected] svg.lm-tab-icon.lm-course-tab-icon{margin:0 9.7px 0 1.2px!important}
@@ -3962,3 +3953,14 @@ html body .lm-categories img[src*="category/all-"]{scale:.92}
 html body .homecategories .pm-chip-fill[style*="/learning-chip-fill"]{scale:.942;translate:0 -0.17px}
 /* 2026-12-01 사용자 요청: 마이 '프로필 편집' 글자를 아주 조금(1px) 아래로. 버튼 크기는 그대로. */
 html body .myv2-profile .myv2-pill{padding-top:2px;box-sizing:border-box}
+/* 2026-12-01 사용자 요청: + 메뉴 원 안 아이콘을 각 원의 가운데로. 칸·잉크 범위는 이미 원 가운데(오차 0.15px 이하)라,
+   눈으로 보는 중심(잉크 무게중심)이 원 가운데에 오도록 아이콘별로 옮김. 폴더는 왼쪽 위 탭 때문에 무게가 왼쪽 아래로 쏠려 오른쪽 위로 약 0.3px. */
+html body #home-add-menu .t-goo-item[data-action="zipimport"] svg.icon{translate:.35px -.3px}
+html body #home-add-menu .t-goo-item[data-action="linkimport"] svg.icon{translate:.1px .05px}
+html body #home-add-menu .t-goo-item[data-action="screenshotimport"] svg.icon{translate:0 0}
+/* 2026-12-01 사용자 요청: 지도 카테고리 칩 '분류 보류' 아이콘 작게(키우던 1.143배 → 원래 크기, 높이 15.7 → 13.7px). 홈은 그대로. */
+html body .lm-categories img[src*="category/other-"]{scale:1}
+/* 2026-12-01 사용자 요청: 홈 카테고리 칩 '콘텐츠'·'분류 보류'·'여행' 아이콘 조금 작게. 지도는 그대로. */
+html body .homecategories .pm-chip-fill[style*="/media-chip-fill"]{scale:.89}
+html body .homecategories .pm-chip-fill[style*="/other-chip-fill"]{scale:1}
+html body .homecategories .pm-chip-fill[style*="/travel-chip-fill"]{scale:.905}
