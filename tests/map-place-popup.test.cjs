@@ -161,6 +161,7 @@ test('every selected map badge reaches one focus point before its card opens', (
   const popup={hidden:false,classList:{remove(){}}};
   const context=vm.createContext({
     expandedKey:null,pendingDomesticFocus:null,placeKey:place=>place.placeId,markerEntries:new Map(places.map(place=>[place.placeId,{place,marker:{}}])),
+    placeOnRegion:()=>true,
     mapProviderController:{current:'google',selectPlace(){}},document:{querySelectorAll:()=>[]},window:{PinmapFx:{landCard(){}}},
     $:()=>popup,clearSelection(){},syncMarkerVisibility(){},updateMarker(){},refreshSheetPlaces(){},raiseSheetForPlacePopup(){},
     openPlacePopup(place){opened.push(place.placeId);popup.hidden=false;},
@@ -262,6 +263,7 @@ test('selecting a place marks only its automatic zoom for popup preservation',()
   const popup={hidden:true,getBoundingClientRect:()=>({bottom:320})};
   const context=vm.createContext({
     expandedKey:'place-1',pendingDomesticFocus:null,selectionZoomPending:false,placeKey:item=>item.placeId,
+    placeOnRegion:()=>true,
     markerEntries:new Map([['place-1',{place,marker:{}}]]),
     mapProviderController:{current:'google',selectPlace(){}},
     document:{querySelectorAll:()=>[]},window:{},
@@ -444,7 +446,7 @@ test('clicking a map search result also opens the badge popup', () => {
   const clickCode = source.match(/  document\.addEventListener\('click',event => \{[\s\S]*?\n  \}\);/)?.[0];
   const context = vm.createContext({
     document: { addEventListener(type, callback) { if (type === 'click') click = callback; } },
-    visiblePlaces: () => [place],
+    searchResultPlaces: () => [place],placeOnRegion:()=>true,
     expandPlace(...args) { selected = args; }
   });
   vm.runInContext(clickCode, context);
@@ -463,7 +465,7 @@ test('clicking a grouped badge at maximum zoom opens its selected place popup', 
   assert(visibilityCode);
   const context = vm.createContext({
     clusterMarkers: [], markerEntries, expandedKey: null,
-    mapProviderController: { current: 'google' },
+    mapProviderController: { current: 'naver' },window:{PinmapMapProviders:{placeProvider:()=> 'naver'}},
     pinLayer: { removeLayer() {}, hasLayer() { return false; } },
     liveMap: { latLngToLayerPoint() { return { x: 0, y: 0 }; }, getZoom() { return 18; } },
     PinmapMapClusters: { group(entries) { return [entries]; } },

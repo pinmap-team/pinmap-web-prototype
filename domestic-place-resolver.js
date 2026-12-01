@@ -14,7 +14,7 @@
       if(error||!data?.session?.access_token)throw Error('signed_out');
       const response=await fetch('/api/naver-place',{
         method:'POST',cache:'no-store',headers:{Authorization:`Bearer ${data.session.access_token}`,'Content-Type':'application/json'},
-        body:JSON.stringify({name,area_hint:location.area_hint||''}),signal:AbortSignal.timeout(12000)
+        body:JSON.stringify({action:'replace_saved_google_location',content_id:item.backendId,location_index:index}),signal:AbortSignal.timeout(45000)
       });
       if(!response.ok)throw Error('lookup_unavailable');
       const result=await response.json();
