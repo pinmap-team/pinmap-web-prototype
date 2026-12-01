@@ -40,3 +40,19 @@ test('unmatched and foreign records keep their original coordinates',async()=>{
   assert.equal(window.PinmapDomesticPlaces.status(domestic),'ambiguous');
   assert.equal(foreign.coordinate_source,'google_places');
 });
+
+test('two places in one saved post are replaced in sequence so neither update overwrites the other',async()=>{
+  let active=0,maxActive=0;
+  const {window}=setup(async(url,options)=>{
+    active++;maxActive=Math.max(maxActive,active);
+    await new Promise(resolve=>setTimeout(resolve,5));
+    active--;
+    const index=JSON.parse(options.body).location_index;
+    return {ok:true,json:async()=>({status:'matched',lat:37.5+index/100,lng:127,address:'서울',source:'naver_local_search'})};
+  });
+  const rows=[0,1].map(index=>({name:`장소 ${index}`,coordinates:{lat:37.5,lng:127},coordinate_source:'google_places'}));
+  window.PinmapDomesticPlaces.resolve([{id:1,backendId:'00000000-0000-4000-8000-000000000001',mapLocations:rows}]);
+  await new Promise(resolve=>setTimeout(resolve,25));
+  assert.equal(maxActive,1);
+  assert.deepEqual(rows.map(row=>row.coordinate_source),['naver_local_search','naver_local_search']);
+});
