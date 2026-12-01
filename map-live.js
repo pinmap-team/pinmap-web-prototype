@@ -581,6 +581,8 @@
   }
   function syncPartialPlaces(){
     if(page!=='map'||detailId||!liveMap||!pinLayer)return;
+    const pendingFocus=window.pmMapFocus;
+    if(typeof pendingFocus==='string'&&savedPlaces().some(place=>place.placeId===pendingFocus)){render();return;}
     const list=visiblePlaces();
     let added=false;
     for(const place of list)if(addLoadedMarker(place))added=true;
@@ -657,7 +659,7 @@
     stopLocation();
     if (liveMap) { liveMap.remove(); liveMap=null; mapProviderController=null; courseRouteLayer=null; locationMarker=null; locationHeadingMarker=null; }
     const isMap = page === 'map' && !detailId;
-    if(!isMap)pendingDomesticFocus=null;
+    if(!isMap){pendingDomesticFocus=null;window.pmMapFocus=null;window.pmMapOpenFocusedPlace=false;}
     document.body.classList.toggle('live-map-page',isMap);
     // A post focus fits all its places. A detail link selects one saved marker.
     const focusId = isMap ? window.pmMapFocus : null;
@@ -665,10 +667,11 @@
     const focused = focusId == null ? [] : savedPlaces().filter(place=>exactPlace ? place.placeId===focusId : place.id===focusId);
     const target = focused[0];
     const awaitingDomestic=Boolean(exactPlace&&target&&!failedDomesticFocus.has(target.placeId)&&(!target.resolutionStatus||target.resolutionStatus==='pending')&&/^google_places$/i.test(target.coordinateSource||'')&&window.PinmapMapProviders.isKoreanCoordinate(target));
-    const reopenPopup=Boolean(restorePopupAfterAccountLoad&&exactPlace&&target);
+    const reopenPopup=Boolean((restorePopupAfterAccountLoad||window.pmMapOpenFocusedPlace)&&exactPlace&&target);
     restorePopupAfterAccountLoad=false;
+    if(target&&!awaitingDomestic)window.pmMapOpenFocusedPlace=false;
     if (focusId != null) {
-      window.pmMapFocus = null;
+      window.pmMapFocus = exactPlace&&!target ? focusId : null;
       searchResults = null; searchQuery = ''; category = 'all';
       if (target&&!awaitingDomestic) { center = [target.lat,target.lng]; zoom = 15; }
       if (exactPlace && target) {
