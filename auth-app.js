@@ -45,7 +45,7 @@ if (PM_ENV.requiresAuth) (() => {
       } catch {
         if (isCurrent()) toast('온보딩을 저장하지 못했어요. 다시 눌러 주세요.');
       } finally { saving = false; }
-    });
+    }, replay ? () => { panel.remove(); app.inert = false; previousFocus?.focus(); } : null);
   }
   actions.intro = () => {
     if (!user?.id || window.PinmapAccountState?.userId !== user.id || app.inert) return;

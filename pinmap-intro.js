@@ -1,5 +1,5 @@
 // Shown after account sign-in and when replayed from the guide.
-function showPinmapIntro(main, enterApp) {
+function showPinmapIntro(main, enterApp, onExit) {
   const scenes = [
     {
       id:'search', name:'저장 검색', title:['그때 저장한 콘텐츠가 있나요?', '바로 찾아보세요.'],
@@ -26,7 +26,7 @@ function showPinmapIntro(main, enterApp) {
   const story = document.createElement('section');
   story.className = 'pm-story';
   story.setAttribute('aria-label','핀맵 소개');
-  story.innerHTML = `<nav aria-label="장면 선택">${scenes.map(({name}) => `<button type="button" aria-label="${name} 보기"><i aria-hidden="true"><b></b></i></button>`).join('')}</nav>
+  story.innerHTML = `${onExit ? '<div class="story-top"><button type="button" class="story-exit">종료하기</button></div>' : ''}<nav aria-label="장면 선택">${scenes.map(({name}) => `<button type="button" aria-label="${name} 보기"><i aria-hidden="true"><b></b></i></button>`).join('')}</nav>
     <div class="story-copy" aria-live="polite" aria-atomic="true">
       <h1 tabindex="-1"></h1><p></p>
     </div>
@@ -83,6 +83,8 @@ function showPinmapIntro(main, enterApp) {
   async function finish(button) {
     await PinmapButton.run(button, enterApp, '온보딩 저장 중');
   }
+  // 2026-12-01: 이용 가이드에서 다시 볼 때는 오른쪽 위 '종료하기'로 바로 닫아요.
+  if(onExit) select('.story-exit').onclick = () => { cancelAnimationFrame(frame); frame = 0; onExit(); };
   bars.forEach((bar,i) => bar.onclick = () => show(i));
   stage.addEventListener('click', () => { if(step < scenes.length - 1)show(step + 1); });
   start.onclick = () => step < scenes.length - 1 ? show(step + 1) : finish(start);

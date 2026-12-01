@@ -3974,7 +3974,7 @@ html body .lm-categories img[src*="category/travel-"],html body :is(.homecategor
 /* 2026-12-01 사용자 요청: 홈 마감 임박 D-day 칩 글자 가운데 정렬.
    실제 Pretendard로 재 보니 글자 잉크가 1px 아래(위 8 / 아래 5.9) → 위 패딩 2px 제거.
    'D'의 곧은 세로획 때문에 왼쪽이 좁아 보여 왼쪽 8.5 / 오른쪽 7.5px로 0.5px 오른쪽 보정(칩 너비는 그대로). */
-html body .strip-item b{padding:0 7.5px 0 8.5px!important}
+html body .strip-item b{padding:1px 7.5px 0 8.5px!important}/* 2026-12-01: 글자 0.5px 아래로 */
 
 /* 2026-12-01 약관·정책 팝업: 핸드폰 화면을 거의 채우는 카드(위 상태바 + 12px, 좌우·아래 12px). 머리(제목 + 닫기)는 고정, 본문만 스크롤. */
 html body #sheet.legalpop{position:fixed;inset:calc(var(--status,0px) + 12px) 12px 12px 12px;width:auto;max-width:456px;height:auto;max-height:none;margin:auto;padding:0;border-radius:var(--rounded-xl,24px);display:flex;flex-direction:column;overflow:hidden;background:var(--color-neutral)!important;-webkit-backdrop-filter:none;backdrop-filter:none;transform:none;animation:none}
@@ -4072,3 +4072,7 @@ html body .homecategories .pm-chip-fill[style*="/media-chip-fill"]{scale:.82}
 
 /* 2026-12-01: 칠 아이콘(Figma 'Icon / plane' 등)은 선 대신 currentColor로 채워요. */
 html body svg.icon.pm-fill-icon path.pm-fill-path{fill:currentColor!important;stroke:none!important;stroke-width:0!important}
+
+/* 2026-12-01: 이용 가이드 > 온보딩 다시 보기 — 오른쪽 위 종료하기(처음 온보딩의 '종료하기'와 같은 글자 버튼). */
+.pm-story .story-top{display:flex;justify-content:flex-end;margin:calc(-1 * var(--space-md)) calc(-1 * var(--space-xs)) var(--space-xs)}
+.pm-story .story-exit{min-width:44px;min-height:44px;padding:0 var(--space-xs);font:var(--type-label-md);color:var(--color-secondary)}
