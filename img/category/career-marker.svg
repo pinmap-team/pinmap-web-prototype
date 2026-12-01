@@ -1,5 +1,5 @@
 <svg overflow="visible" width="24" height="24" viewBox="0.00 0.00 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
-<path d="M 19,7 L 5,7 C 3.895,7 3,7.895 3,9 L 3,19 C 3,20.105 3.895,21 5,21 L 19,21 C 20.105,21 21,20.105 21,19 L 21,9 C 21,7.895 20.105,7 19,7" fill="#F4F4F4" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" stroke="#F4F4F4" vector-effect="non-scaling-stroke"/>
-<path d="M 8,7 L 8,4 C 8,3.448 8.448,3 9,3 L 15,3 C 15.552,3 16,3.448 16,4 L 16,7" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" stroke="#F4F4F4" vector-effect="non-scaling-stroke"/>
-<path d="M 3,12 C 9,15 15,15 21,12 M 11,16 L 13,16 C 13.552,16 14,15.552 14,15 L 14,14 C 14,13.448 13.552,13 13,13 L 11,13 C 10.448,13 10,13.448 10,14 L 10,15 C 10,15.552 10.448,16 11,16" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" stroke="#2A2A2A" vector-effect="non-scaling-stroke"/>
+<path d="M 5.700,7.500 L 18.300,7.500 C 19.294,7.500 20.100,8.306 20.100,9.300 L 20.100,18.300 C 20.100,19.294 19.294,20.100 18.300,20.100 L 5.700,20.100 C 4.706,20.100 3.900,19.294 3.900,18.300 L 3.900,9.300 C 3.900,8.306 4.706,7.500 5.700,7.500 Z" fill="#F4F4F4" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" stroke="#F4F4F4" vector-effect="non-scaling-stroke"/>
+<path d="M 8.400,7.500 L 8.400,3.900 L 15.600,3.900 L 15.600,7.500" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" stroke="#F4F4F4" vector-effect="non-scaling-stroke"/>
+<path d="M 3.900,12.000 C 9.300,14.700 14.700,14.700 20.100,12.000 M 10.200,12.900 L 13.800,12.900 L 13.800,15.600 L 10.200,15.600 L 10.200,12.900 Z" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" stroke="#2A2A2A" vector-effect="non-scaling-stroke"/>
 </svg>

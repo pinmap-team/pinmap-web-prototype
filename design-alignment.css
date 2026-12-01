@@ -3968,3 +3968,18 @@ html body .homecategories .pm-chip-fill[style*="/other-chip-fill"]{scale:1}
 html body .homecategories .pm-chip-fill[style*="/travel-chip-fill"]{scale:.905}
 /* 2026-12-01 + 메뉴 물방울 원: 위치는 add-choice.js가 SVG 좌표(cx·cy)로 움직여요. CSS transform 이동은 끔(Safari에서 버튼과 어긋남). */
 html body .t-goo-anchor .t-goo-blob,html body .t-goo-anchor[data-open="true"] .t-goo-blob{transform:none!important;transition:none!important}
+/* 2026-12-01 사용자 요청: 홈 카테고리 칩 아이콘·글자 색 더 진하게. 기본 라이트 #6C6C6C → #4D4D4D(다크 #B4B4B4 → #D4D4D4),
+   마우스 올림·누름(선택)은 민트 배경 위 #333333 → #111111. */
+html body .homecategories .prefchip:not(:hover):not(:active):not(:focus-visible){color:#4D4D4D!important}
+html[data-theme="dark"] body .homecategories .prefchip:not(:hover):not(:active):not(:focus-visible){color:#D4D4D4!important}
+html body .homecategories .prefchip:is(:active,:focus-visible,[aria-pressed="true"],.on),html[data-theme="dark"] body .homecategories .prefchip:is(:active,:focus-visible,[aria-pressed="true"],.on){color:#111111!important}
+@media(hover:hover){html body .homecategories .prefchip:hover,html[data-theme="dark"] body .homecategories .prefchip:hover{color:#111111!important}}
+/* 2026-12-01 Figma 카테고리 아이콘 반영(맛집 포크·유머 smile·육아 젖병·운동 수평 덤벨·분류보류/전체/커리어 0.9배·요리 막대 2.6).
+   모양이 바뀐 아이콘은 칩 안 크기를 Figma 칩 컴포넌트와 같게. */
+html body .lm-categories img[src*="category/food-"],html body :is(.homecategories,.fitsheet) .pm-chip-fill[style*="/food-chip-fill"]{scale:1;translate:0 0}
+html body .lm-categories img[src*="category/humor-"],html body :is(.homecategories,.fitsheet) .pm-chip-fill[style*="/humor-chip-fill"]{scale:.737;translate:0 0}
+html body .lm-categories img[src*="category/family-"],html body :is(.homecategories,.fitsheet) .pm-chip-fill[style*="/family-chip-fill"]{scale:.81;translate:0 0}
+html body .lm-categories img[src*="category/fitness-"],html body :is(.homecategories,.fitsheet) .pm-chip-fill[style*="/fitness-chip-fill"]{scale:.95;translate:0 0}
+/* 2026-12-01 사용자 요청: 홈·지도 카테고리 칩 '콘텐츠' 아이콘 조금 더 작게. */
+html body .lm-categories img[src*="category/media-"]{scale:.9}
+html body .homecategories .pm-chip-fill[style*="/media-chip-fill"]{scale:.82}
