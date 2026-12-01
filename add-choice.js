@@ -3,6 +3,37 @@
   let openTimer;
   // 2026-11-23: 추가 버튼이 하단 메뉴에 들어가면서 지도용 메뉴에도 같은 버튼이 있어요. 지금 보이는 것을 써요.
   const addStage = () => [...document.querySelectorAll('#home-add-menu')].find(node => node.getClientRects().length) || document.getElementById('home-add-menu');
+  // 2026-12-01: Safari는 SVG 원에 건 CSS transform(px)을 바깥 scale(1.35)과 다르게 계산해서, 물방울 원이 버튼보다 덜 퍼져
+  // 서로 붙어 보이고 아이콘이 원 가운데에서 벗어났어요. 원 위치를 CSS transform 대신 SVG 좌표(cx·cy)로 직접 움직여요.
+  const gooBezier = (x1, y1, x2, y2) => t => {
+    if (t <= 0 || t >= 1) return t <= 0 ? 0 : 1;
+    let lo = 0, hi = 1, u = t;
+    for (let i = 0; i < 24; i++) { u = (lo + hi) / 2; const x = 3*(1-u)*(1-u)*u*x1 + 3*(1-u)*u*u*x2 + u*u*u; if (x < t) lo = u; else hi = u; }
+    return 3*(1-u)*(1-u)*u*y1 + 3*(1-u)*u*u*y2 + u*u*u;
+  };
+  const gooOpenEase = gooBezier(0.34, 1.56, 0.64, 1), gooCloseEase = gooBezier(0.22, 1, 0.36, 1);
+  function moveGooBlobs(stage, open) {
+    const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+    stage.querySelectorAll('.t-goo-blob:not(.t-goo-blob-main)').forEach(blob => {
+      const style = blob.getAttribute('style') || '';
+      const fx = Number.parseFloat((style.match(/--fx:\s*(-?[\d.]+)/) || [])[1]) || 0;
+      const fy = Number.parseFloat((style.match(/--fy:\s*(-?[\d.]+)/) || [])[1]) || 0;
+      const index = Number.parseFloat((style.match(/--i:\s*(-?[\d.]+)/) || [])[1]) || 0;
+      const from = blob._gooPos || {x: 0, y: 0};
+      const to = open ? {x: fx, y: fy} : {x: 0, y: 0};
+      const set = p => { blob._gooPos = p; blob.setAttribute('cx', String(100 + p.x)); blob.setAttribute('cy', String(100 + p.y)); };
+      cancelAnimationFrame(blob._gooRaf);
+      if (reduce) { set(to); return; }
+      const duration = open ? 350 : 250, delay = open ? index * 40 : 0, ease = open ? gooOpenEase : gooCloseEase;
+      const start = performance.now() + delay;
+      const step = now => {
+        const t = Math.min(1, Math.max(0, (now - start) / duration)), k = ease(t);
+        set({x: from.x + (to.x - from.x) * k, y: from.y + (to.y - from.y) * k});
+        if (t < 1) blob._gooRaf = requestAnimationFrame(step);
+      };
+      blob._gooRaf = requestAnimationFrame(step);
+    });
+  }
   function setAddMenuOpen(open, restoreFocus = false) {
     const stage = addStage();
     if (!stage) return;
@@ -22,6 +53,7 @@
     options.setAttribute('aria-hidden', String(!open));
     options.inert = !open;
     options.querySelectorAll('button').forEach(button => { button.tabIndex = open ? 0 : -1; });
+    moveGooBlobs(stage, open);
     stage.classList.remove('is-anticipating');
     if (wasOpen && !open && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
       stage.classList.add('is-anticipating');

@@ -3964,3 +3964,5 @@ html body .lm-categories img[src*="category/other-"]{scale:1}
 html body .homecategories .pm-chip-fill[style*="/media-chip-fill"]{scale:.89}
 html body .homecategories .pm-chip-fill[style*="/other-chip-fill"]{scale:1}
 html body .homecategories .pm-chip-fill[style*="/travel-chip-fill"]{scale:.905}
+/* 2026-12-01 + 메뉴 물방울 원: 위치는 add-choice.js가 SVG 좌표(cx·cy)로 움직여요. CSS transform 이동은 끔(Safari에서 버튼과 어긋남). */
+html body .t-goo-anchor .t-goo-blob,html body .t-goo-anchor[data-open="true"] .t-goo-blob{transform:none!important;transition:none!important}
