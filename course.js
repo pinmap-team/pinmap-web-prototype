@@ -70,8 +70,14 @@
   const stopTime=()=>{const last=dayStops().at(-1)?.time||'08:30';const [h,m]=last.split(':').map(Number);const total=Math.min(h*60+m+90,23*60+45);return `${String(Math.floor(total/60)).padStart(2,'0')}:${String(total%60).padStart(2,'0')}`};
   const coordinates=item=>item.lat!=null&&item.lng!=null?[item.lat,item.lng]:undefined;
   const mapPlace=place=>({lat:place.lat,lng:place.lng,
+    countryCode:place.sourceItem?.mapLocations?.[place.locationIndex]?.country_code
+      ||place.sourceItem?.mapLocations?.[place.locationIndex]?.countryCode||'',
     coordinateSource:place.sourceItem?.mapLocations?.[place.locationIndex]?.coordinate_source
       ||place.sourceItem?.mapLocations?.[place.locationIndex]?.provider||''});
+  const sameMapRegion=entries=>{
+    const region=entries.map(({place})=>mapPlace(place)).map(window.PinmapMapProviders.placeProvider).find(Boolean);
+    return entries.filter(({place})=>region&&window.PinmapMapProviders.placeProvider(mapPlace(place))===region);
+  };
   /* 2026-11-24 코스 목록 카드 · 사진 경로 지도 · 순서 타임라인 */
   const cssVar=name=>(typeof getComputedStyle==='function'&&getComputedStyle(document.documentElement).getPropertyValue(name).trim())||'#333333';
   const categoryOf=place=>{const label=place.category||'';const c=typeof PinmapCategories!=='undefined'&&PinmapCategories.all.find(x=>x.label===label||(x.aliases||[]).includes(label));return {id:c?.id||'other',label:c?.label||label||'장소'};};
@@ -224,8 +230,8 @@
     document.querySelectorAll('[data-course-map]').forEach(element=>{
       const drawn=element.classList.contains('lm-drawn-course-map');
       const saved=courses.find(value=>value.id===element.dataset.courseMap);if(!saved)return;
-      const stops=saved.days.flat().map(stop=>findPlace(stop.id)).filter(Boolean);
-      const points=stops.map((place,index)=>({point:coordinates(place),index})).filter(stop=>stop.point);
+      const stops=sameMapRegion(saved.days.flat().map((stop,index)=>({place:findPlace(stop.id),index})).filter(({place})=>place));
+      const points=stops.map(({place,index})=>({point:coordinates(place),place,index})).filter(stop=>stop.point);
       if(!points.length)return;
       const map=L.map(element,{zoomControl:false,scrollWheelZoom:false,doubleClickZoom:false,touchZoom:false,boxZoom:false,dragging:false,keyboard:false,zoomAnimation:false,fadeAnimation:false}).setView(points[0].point,15);
       thumbnailMaps.push(map);
@@ -234,10 +240,10 @@
         drawWalkingRoute(map,points.map(stop=>stop.point),{color:drawn?'#282828':cssVar('--color-on-surface'),weight:drawn?2.5:2,opacity:drawn?1:.8,lineJoin:'round',padding:[26,26]},saved.id,()=>thumbnailMaps.includes(map));
       }
       points.forEach(({point})=>L.circleMarker(point,{radius:drawn?4:2.5,weight:0,fillColor:drawn?'#282828':cssVar('--color-on-surface'),fillOpacity:1,interactive:false}).addTo(map));
-      points.forEach(({point,index})=>L.marker(point,{interactive:false,keyboard:false,icon:L.divIcon(drawn?{
-        className:'course-preview-marker',html:previewPhoto(stops[index]),iconSize:[28,28],iconAnchor:previewPhotoAnchor(map,point,index)
-      }:{className:'course-photo-marker',html:photoPin(stops[index],index,'sm'),iconSize:[28,28],iconAnchor:[14,14]})}).addTo(map));
-      window.attachPinmapBasemap(map,undefined,{places:stops.map(mapPlace)});
+      points.forEach(({point,place,index})=>L.marker(point,{interactive:false,keyboard:false,icon:L.divIcon(drawn?{
+        className:'course-preview-marker',html:previewPhoto(place),iconSize:[28,28],iconAnchor:previewPhotoAnchor(map,point,index)
+      }:{className:'course-photo-marker',html:photoPin(place,index,'sm'),iconSize:[28,28],iconAnchor:[14,14]})}).addTo(map));
+      window.attachPinmapBasemap(map);
       map.attributionControl.remove();
     });
   };
@@ -249,14 +255,15 @@
     const map=courseMap;
     L.control.zoom({position:'bottomleft',zoomInTitle:'지도 확대',zoomOutTitle:'지도 축소'}).addTo(courseMap);
     const points=[],ink=cssVar('--color-on-surface');
-    dayStops().forEach((stop,index)=>{const place=findPlace(stop.id),point=place&&coordinates(place);if(!point)return;points.push({point,place,index})});
+    const stops=sameMapRegion(dayStops().map((stop,index)=>({place:findPlace(stop.id),index})).filter(({place})=>place));
+    stops.forEach(({place,index})=>{const point=coordinates(place);if(!point)return;points.push({point,place,index})});
     // 사진 핀 아래로 이동 경로(방문 순서대로 잇는 선)와 장소 점을 그려요
     if(points.length>1)drawWalkingRoute(courseMap,points.map(p=>p.point),{color:ink,weight:2.5,opacity:.85,lineJoin:'round',lineCap:'round'},course.id,()=>courseMap===map);
     points.forEach(({point})=>L.circleMarker(point,{radius:3.5,weight:0,fillColor:ink,fillOpacity:1,interactive:false}).addTo(courseMap));
     points.forEach(({point,place,index})=>L.marker(point,{keyboard:true,title:`${index+1}. ${place.title} 상세 보기`,alt:`${index+1}번째 ${place.title}`,riseOnHover:true,icon:L.divIcon({className:'course-photo-marker is-clickable',html:photoPin(place,index,'md'),iconSize:[48,48],iconAnchor:[24,24]})}).on('click',event=>openStopDetail(place,event.originalEvent?.target)).addTo(courseMap));
     if(points.length>1)courseMap.fitBounds(points.map(p=>p.point),{padding:[44,44],maxZoom:16});
     else if(points.length===1)courseMap.setView(points[0].point,15);
-    window.attachPinmapBasemap(courseMap,undefined,{places:points.map(({place})=>mapPlace(place))});
+    window.attachPinmapBasemap(courseMap);
     requestAnimationFrame(()=>courseMap?.invalidateSize());
   };
   const renderInPlace=()=>{const y=window.scrollY;render();window.scrollTo(0,y);requestAnimationFrame(()=>window.scrollTo(0,y))};

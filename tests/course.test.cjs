@@ -250,6 +250,7 @@ test('drawn map course preview shows each saved stop photo beside its route poin
     marker:(point,options)=>{icons.push(options.icon);return layer()}};
   a.context.L=L;a.context.window.L=L;
   a.context.window.attachPinmapBasemap=()=>{};
+  a.context.window.PinmapMapProviders={placeProvider:()=> 'naver'};
   a.context.document.querySelectorAll=selector=>selector==='[data-course-map]'?[{
     classList:{contains:className=>className==='lm-drawn-course-map'},dataset:{courseMap:'route-1'}
   }]:[];

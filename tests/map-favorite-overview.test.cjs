@@ -44,7 +44,7 @@ test('favorite overview fits all provider-visible places between header and shee
   ];
   const context=vm.createContext({
     liveMap:{getContainer:()=>({getBoundingClientRect:()=>({top:0,bottom:874})}),fitBounds:(points,options)=>calls.push({points,options})},
-    visiblePlaces:()=>places.filter(place=>place.favorite),savedPlaces:()=>places,
+    visiblePlaces:()=>places.filter(place=>place.favorite&&place.coordinateSource!=='google_places'),savedPlaces:()=>places,
     mapProviderController:{current:'naver'},
     $:selector=>selector.includes('lm-header')?{getBoundingClientRect:()=>({bottom:132})}:{getBoundingClientRect:()=>({top:712})},
     toast:message=>calls.push({message})
@@ -54,11 +54,10 @@ test('favorite overview fits all provider-visible places between header and shee
   assert.equal(calls[0].options.maxZoom,15);
   assert.ok(calls[0].options.paddingTopLeft[1]>=152);
   assert.ok(calls[0].options.paddingBottomRight[1]>=310);
-  assert.match(calls[1].message,/구글 지도/);
   calls.length=0;
   context.mapProviderController.current='google';
   vm.runInContext('fitFavoritePlaces()',context);
-  assert.equal(calls[0].points.length,3);
+  assert.equal(calls[0].points.length,2);
 });
 
 test('favorite filter uses mint star markers and grouped badges',()=>{
@@ -96,6 +95,7 @@ test('selected geographic badge aligns between the detail card and controls',()=
   const place={placeId:'saved:1',lat:37.55,lng:126.92,coordinateSource:'naver'};
   const context=vm.createContext({
     mapProviderController:{current:'naver',selectPlace(){}},markerEntries:new Map([[place.placeId,{place,marker:{}}]]),
+    placeOnRegion:()=>true,
     expandedKey:null,pendingDomesticFocus:null,placeKey:value=>value.placeId,clearSelection(){},syncMarkerVisibility(){},updateMarker(){},refreshSheetPlaces(){},
     window:{PinmapFx:{landCard(){}}},document:{querySelectorAll:()=>[]},
     $:selector=>selector==='#lm-place-popup'?{getBoundingClientRect:()=>({bottom:347})}:

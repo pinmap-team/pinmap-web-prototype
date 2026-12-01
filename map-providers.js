@@ -93,9 +93,19 @@
       || (lat>=37.3&&lat<=37.7&&lng>=130.7&&lng<=131.2) // Ulleungdo
       || (lat>=37.1&&lat<=37.4&&lng>=131.7&&lng<=132); // Dokdo
   };
-  const needsGoogle = place => Boolean(place && (!isKoreanCoordinate(place) || /^google_places$/i.test(place.coordinateSource || '')));
+  const needsGoogle = place => Boolean(place && !isKoreanCoordinate({lat:place.lat,lng:place.lng}));
+  // Google-only coordinates found inside Korea must be checked with Naver
+  // before a badge can be placed on either country's map.
+  const placeProvider = place => {
+    if(!place||!Number.isFinite(place.lat)||!Number.isFinite(place.lng))return null;
+    const domestic=isKoreanCoordinate({lat:place.lat,lng:place.lng});
+    const country=String(place.countryCode||place.country_code||'').toUpperCase();
+    if(country&&((country==='KR')!==domestic))return null;
+    if(domestic&&/^google_places$/i.test(place.coordinateSource||place.coordinate_source||place.provider||''))return null;
+    return domestic?'naver':'google';
+  };
 
-  function attach(map, onChange, {places = [], preferredProvider = ''} = {}) {
+  function attach(map, onChange) {
     const host = map.getContainer();
     const userControlled = Boolean(host.closest('.lm-drawn-map'));
     const header = host.closest('.live-map')?.querySelector('.lm-header');
@@ -106,8 +116,6 @@
     host.dataset.mapProvider = 'loading';
     let nativeMap = null, activeProvider = '', disposed = false, naverAuthObserver = null;
     let config = null, selectedPlace = null, requestId = 0, naverFailed = false;
-    let manualProvider = ['google', 'naver'].includes(preferredProvider) ? preferredProvider : '';
-    let renderedPlaces = places;
 
     function showError(message) {
       if (disposed) return;
@@ -146,7 +154,7 @@
     const onFailure = message => { if (activeProvider === 'google') showError(message); };
     failureListeners.add(onFailure);
     map.on('move zoom resize', sync);
-    map.on('moveend', userControlled ? sync : refreshProvider);
+    map.on('moveend', refreshProvider);
     // Search collapses the header without moving Leaflet. Keep Google's top edge aligned.
     const headerObserver = header && new ResizeObserver(sync);
     if (headerObserver) headerObserver.observe(header);
@@ -189,7 +197,7 @@
       delete host.dataset.mapError;
       host.querySelector('.pm-map-error')?.remove();
       sync();
-      onChange?.({current: provider, manual: manualProvider === provider});
+      onChange?.({current: provider});
       if (provider === 'naver' && typeof MutationObserver === 'function') {
         naverAuthObserver?.disconnect();
         naverAuthObserver = new MutationObserver(() => {
@@ -205,23 +213,26 @@
     async function refreshProvider() {
       if (!config || disposed) return;
       const id = ++requestId;
-      const forcedGoogle = needsGoogle(selectedPlace) || needsGoogle(map.getCenter());
-      const target = userControlled
-        ? manualProvider || activeProvider || (needsGoogle(map.getCenter()) ? 'google' : 'naver')
-        : (forcedGoogle || (!manualProvider && renderedPlaces.some(needsGoogle)) ? 'google' : manualProvider || 'naver');
+      const target = needsGoogle(userControlled ? map.getCenter() : selectedPlace || map.getCenter()) ? 'google' : 'naver';
       const hasNaver = config.available?.naver && config.naverClientId && !naverFailed;
       const hasGoogle = config.available?.google && config.googleBrowserKey;
-      const provider = target === 'google' ? 'google' : hasNaver ? 'naver' : 'google';
-      if (provider === activeProvider && nativeMap) { sync(); onChange?.({current: provider, manual: manualProvider === provider}); return; }
-      if ((provider === 'google' && !hasGoogle) || (provider === 'naver' && !hasNaver)) {
+      const clearWrongMap = () => {
+        naverAuthObserver?.disconnect();
+        if(activeProvider==='google'&&nativeMap)window.google?.maps?.event?.clearInstanceListeners?.(nativeMap);
+        nativeHost.replaceChildren();nativeMap=null;activeProvider='';host.dataset.mapProvider='loading';
+      };
+      if ((target === 'google' && !hasGoogle) || (target === 'naver' && !hasNaver)) {
+        clearWrongMap();
         showError(target === 'google' ? '해외 장소에 필요한 구글 지도 설정을 확인해 주세요.' : '지도 설정을 확인해 주세요.');
         return;
       }
-      try { await showProvider(provider, config, id); }
+      if (target === activeProvider && nativeMap) { sync(); onChange?.({current: target}); return; }
+      try { await showProvider(target, config, id); }
       catch (error) {
         if (id !== requestId || disposed) return;
-        if (provider === 'naver') { naverFailed = true; refreshProvider(); }
-        else showError(error.message || '지도 연결을 확인해 주세요.');
+        if (target === 'naver') naverFailed = true;
+        clearWrongMap();
+        showError(error.message || '지도 연결을 확인해 주세요.');
       }
     }
 
@@ -239,25 +250,12 @@
 
     return {
       get current() { return activeProvider || 'loading'; },
-      get manual() { return manualProvider === activeProvider; },
-      setPreferredProvider(provider) {
-        if (!['google', 'naver'].includes(provider)) return {error: '지도 종류를 확인해 주세요.'};
-        if (!config) return {error: '지도를 연결한 뒤 다시 눌러 주세요.'};
-        if (provider === 'naver' && (needsGoogle(map.getCenter()) || (!userControlled && needsGoogle(selectedPlace))))
-          return {error: '해외 위치와 구글 지도에서 확인한 장소는 구글 지도로 표시해요.'};
-        if (provider === 'naver' && (!config.available?.naver || !config.naverClientId || naverFailed))
-          return {error: '네이버 지도 연결을 확인해 주세요.'};
-        if (provider === 'google' && (!config.available?.google || !config.googleBrowserKey))
-          return {error: '구글 지도 연결을 확인해 주세요.'};
-        manualProvider = provider;
-        refreshProvider();
-        return {current: provider};
-      },
+      setPreferredProvider() { return {error:'지도 위치에 따라 국내는 네이버, 해외는 구글 지도로 표시해요.'}; },
       selectPlace(place) { selectedPlace = place || null; refreshProvider(); },
-      setPlaces(nextPlaces) { renderedPlaces = Array.isArray(nextPlaces) ? nextPlaces : []; refreshProvider(); },
+      setPlaces() {},
       setLocation() {}
     };
   }
 
-  window.PinmapMapProviders = {attach, isKoreanCoordinate, needsGoogle};
+  window.PinmapMapProviders = {attach, isKoreanCoordinate, needsGoogle, placeProvider};
 })();

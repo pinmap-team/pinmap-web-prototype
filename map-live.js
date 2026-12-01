@@ -7,7 +7,7 @@
   let expandedKey=null, pendingPopupKey=null, restorePopupAfterAccountLoad=false, sheetStage='half', sheetHeight=null, sheetDrag=null, suppressSheetClickUntil=0, selectionZoomPending=false;
   let pendingDomesticFocus=null;
   const failedDomesticFocus=new Set();
-  let mapLocationName=null, searchOpen=false, panelTab='places', favoritesOnly=false, selectedCourseId=null, preferredMapProvider='';
+  let mapLocationName=null, searchOpen=false, panelTab='places', favoritesOnly=false, selectedCourseId=null, activeRegion='';
   // 2026-11-24: 목록 아이콘 왼쪽 점은 선이 아니라 칠한 원(Figma Icon / list).
   const listIcon=()=>`<svg class="icon pm-list-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6h11 M9 12h11 M9 18h11"/><circle class="pm-list-dot" cx="4.5" cy="6" r="1.3"/><circle class="pm-list-dot" cx="4.5" cy="12" r="1.3"/><circle class="pm-list-dot" cx="4.5" cy="18" r="1.3"/></svg>`;
   let listOpen=false, listGesture=null; // 2026-11-10 목록 시트 · 직접 핀 찍기
@@ -90,7 +90,6 @@
       <details class="lm-map-credits"><summary aria-label="지도 출처 보기" title="지도 출처 보기">${icon('info')}</summary><div class="lm-map-credits-panel"><strong>지도 출처</strong><p data-map-credit>지도 연결 중</p></div></details>
       <div class="lm-status" role="status" hidden></div>
       <div class="lm-search-results" id="lm-search-results" role="status" aria-live="polite" hidden></div>
-      <button type="button" class="lm-drawn-provider" data-lm="map-provider" aria-label="지도 종류 전환" title="지도 종류 전환"><span class="lm-provider-mark" aria-hidden="true">${icon('map')}</span></button>
       <div class="lm-drawn-actions"><button type="button" class="lm-drawn-favorites lm-heart-motion t-like${favoritesOnly?' is-active':''}" data-lm="favorite-filter" data-liked="${favoritesOnly}" aria-label="즐겨찾기 장소만 보기" aria-pressed="${favoritesOnly}" ${panelTab==='courses'?'hidden':''}><span class="lm-heart-glyph t-like-icon">${likeHeartIcon()}</span></button>${round('현재 위치로 이동','target')}</div>
       <div class="lm-list-scrim" data-lm="close-list" hidden></div><section class="lm-list-sheet" id="lm-list-sheet" role="dialog" aria-label="저장한 장소 목록" hidden></section>
       <section class="lm-selected-host" id="lm-selected-place" aria-label="이 근방 저장된 장소"></section></section>`;
@@ -99,23 +98,6 @@
   function updateMapState(state) {
     const notice=$('#app .lm-status');
     const credit=$('#app [data-map-credit]');
-    const toggle=$('#app .lm-drawn-provider');
-    if(toggle && ['google','naver'].includes(state.current)){
-      const targetProvider=state.current==='naver'?'google':'naver';
-      const next=targetProvider==='google'?'구글':'네이버';
-      if(toggle.dataset.provider!==targetProvider){
-        const logo=document.createElement('img');
-        logo.className=`lm-provider-logo lm-provider-logo-${targetProvider}`;
-        logo.src=targetProvider==='naver'?'img/naver-n-logo.png':'img/google-g-logo.png';
-        logo.alt='';
-        logo.width=targetProvider==='naver'?28:20;
-        logo.height=targetProvider==='naver'?28:20;
-        toggle.querySelector('.lm-provider-mark').replaceChildren(logo);
-        toggle.dataset.provider=targetProvider;
-      }
-      toggle.setAttribute('aria-label',`${next} 지도로 전환`);
-      toggle.title=`현재 ${state.current==='naver'?'네이버':'구글'} 지도, ${next} 지도로 전환`;
-    }
     if(credit&&['google','naver'].includes(state.current))credit.textContent=`지도 © ${state.current==='naver'?'NAVER':'Google'}`;
     if(state.error&&notice){notice.textContent=state.error;notice.hidden=false;}
     else if(notice && /^(구글 지도|네이버 지도|지도 설정|지도 연결)/.test(notice.textContent)){
@@ -128,7 +110,7 @@
     if(!pinLayer||!liveMap)return;
     clusterMarkers.forEach(marker=>pinLayer.removeLayer(marker));
     clusterMarkers=[];
-    const eligible=[...markerEntries.values()].filter(entry=>provider==='google'||!/^google_places$/i.test(entry.place.coordinateSource||''));
+    const eligible=[...markerEntries.values()].filter(entry=>window.PinmapMapProviders.placeProvider(entry.place)===provider);
     const selected=eligible.filter(entry=>placeKey(entry.place)===expandedKey);
     const groups=PinmapMapClusters.group(eligible.filter(entry=>placeKey(entry.place)!==expandedKey),entry=>liveMap.latLngToLayerPoint([entry.place.lat,entry.place.lng]));
     const visible=new Set([...selected,...groups.filter(group=>group.length===1).flat()]);
@@ -177,12 +159,15 @@
     const list = searchResults || savedPlaces();
     return list.filter(x => category === 'all' || (x.categoryId || PinmapCategories.get(x.kind)?.id) === category);
   }
+  const mapRegion=()=>window.PinmapMapProviders.isKoreanCoordinate(liveMap?.getCenter()||{lat:center[0],lng:center[1]})?'naver':'google';
+  const placeOnRegion=place=>window.PinmapMapProviders.placeProvider(place)===mapRegion();
   function visiblePlaces() {
-    return providerPlaces().filter(x => !favoritesOnly || x.favorite);
+    return providerPlaces().filter(x => placeOnRegion(x)&&(!favoritesOnly || x.favorite));
   }
+  const searchResultPlaces=()=>searchResults?.filter(place=>window.PinmapMapProviders.placeProvider(place)&&(!favoritesOnly||place.favorite))||[];
   function syncProviderPlaces() {
     const bounds=liveMap?.getBounds().pad(1);
-    const list=providerPlaces();
+    const list=visiblePlaces();
     mapProviderController?.setPlaces(bounds?list.filter(place=>bounds.contains([place.lat,place.lng])):list);
   }
   const placeKey=place=>place.saved&&place.placeId?place.placeId:`search:${place.id}${place.locationIndex==null?'':':'+place.locationIndex}`;
@@ -261,7 +246,7 @@
   }
   function fitFavoritePlaces() {
     if(!liveMap)return;
-    const favorites=visiblePlaces().filter(place=>Number.isFinite(place.lat)&&Number.isFinite(place.lng)&&(mapProviderController?.current==='google'||!/^google_places$/i.test(place.coordinateSource||'')));
+    const favorites=visiblePlaces().filter(place=>Number.isFinite(place.lat)&&Number.isFinite(place.lng));
     if(!favorites.length){toast('지도에 표시할 즐겨찾기 장소가 없어요.');return;}
     const canvas=liveMap.getContainer().getBoundingClientRect();
     const header=$('#app .lm-header')?.getBoundingClientRect();
@@ -270,8 +255,6 @@
     // Keep the badges above the sheet and its two round controls.
     const bottom=Math.max(24,canvas.bottom-(sheet?.top||canvas.bottom-162)+148);
     liveMap.fitBounds(favorites.map(place=>[place.lat,place.lng]),{paddingTopLeft:[32,top],paddingBottomRight:[32,bottom],maxZoom:15,animate:true});
-    const hidden=savedPlaces().filter(place=>place.favorite&&/^google_places$/i.test(place.coordinateSource||'')).length;
-    if(hidden&&mapProviderController?.current!=='google')toast(`구글 지도에서만 볼 수 있는 즐겨찾기 ${hidden}곳이 있어요.`);
   }
   function updateMarker(entry,expanded) {
     // Keep the existing photo/SVG nodes and Leaflet anchor so CSS can interpolate.
@@ -309,7 +292,7 @@
   }
   function nearbyPlaces() {
     const bounds=liveMap?.getBounds().pad(1);
-    return savedPlaces().filter(place=>(category==='all'||(place.categoryId || PinmapCategories.get(place.kind)?.id)===category)&&(!bounds||bounds.contains([place.lat,place.lng])));
+    return savedPlaces().filter(place=>placeOnRegion(place)&&(category==='all'||(place.categoryId || PinmapCategories.get(place.kind)?.id)===category)&&(!bounds||bounds.contains([place.lat,place.lng])));
   }
   function setSheetStage(stage) {
     sheetStage=stage;sheetHeight=null;
@@ -489,9 +472,14 @@
     if(!selectedCourseId)return;
     const saved=(window.PinmapCourses?.list?.()||[]).find(value=>value.id===selectedCourseId);
     if(!saved)return;
-    const points=saved?.places.map(place=>[place.lat,place.lng]).filter(point=>point.every(Number.isFinite))||[];
+    const shown=saved?.places.filter(place=>{
+      const location=place.sourceItem?.mapLocations?.[place.locationIndex];
+      return placeOnRegion({...place,countryCode:location?.country_code||location?.countryCode||'',
+        coordinateSource:location?.coordinate_source||location?.provider||''});
+    })||[];
+    const points=shown.map(place=>[place.lat,place.lng]).filter(point=>point.every(Number.isFinite));
     if(points.length>1)L.polyline(points,{color:'#282828',weight:2.5,opacity:1,lineJoin:'round',lineCap:'round',interactive:false}).addTo(courseRouteLayer);
-    saved.places.forEach(place=>{
+    shown.forEach(place=>{
       if(!Number.isFinite(place.lat)||!Number.isFinite(place.lng))return;
       L.marker([place.lat,place.lng],{interactive:false,keyboard:false,icon:L.divIcon({
         className:'lm-drawn-marker',html:`<span class="lm-drawn-marker-body">${markerDisc(icon('pin'))}<span class="lm-drawn-marker-label">${safe(place.title)}</span></span>`,
@@ -532,11 +520,8 @@
     else if(searchOpen){searchOpen=false;$('#app .live-map')?.classList.remove('is-searching');$('#lm-search input')?.blur();refreshRecentSearches();}
   });
   function expandPlace(place,moveMap=true,scrollCard=true,showPopup=false) {
+    if(!placeOnRegion(place))return;
     if(pendingDomesticFocus&&pendingDomesticFocus.placeId!==placeKey(place))pendingDomesticFocus=null;
-    if(mapProviderController?.current==='naver' && /^google_places$/i.test(place.coordinateSource||'')){
-      toast('구글에서 확인한 장소예요. 오른쪽 G 버튼으로 지도를 바꿔 주세요.');
-      return;
-    }
     const key=placeKey(place),entry=markerEntries.get(key);if(!entry)return;
     if(expandedKey!==key){clearSelection(false);expandedKey=key;syncMarkerVisibility();updateMarker(entry,true);window.PinmapFx?.landCard(key);}
     mapProviderController?.selectPlace(place);
@@ -602,7 +587,7 @@
     refreshSheetPlaces();
     status(searchResults ? `${list.length}개 저장 장소 검색 결과` : `${list.length}개 저장 장소`);
   }
-  function mount(followLocation=true, initialProvider=preferredMapProvider) {
+  function mount(followLocation=true) {
     if (!window.L) { status('지도 라이브러리를 불러오지 못했어요.'); return; }
     liveMap = L.map('live-map-canvas',{zoomControl:false,zoomAnimation:false}).setView(center,zoom);
     const dismissPopupOnMapGesture=()=>{
@@ -618,12 +603,13 @@
       dismissPopupOnMapGesture();
     });
     liveMap.on('zoomend',()=>{selectionZoomPending=false;});
-    mapProviderController=window.attachPinmapBasemap(liveMap,updateMapState,{preferredProvider:initialProvider});
+    activeRegion=mapRegion();
+    mapProviderController=window.attachPinmapBasemap(liveMap,updateMapState);
     courseRouteLayer=L.layerGroup().addTo(liveMap);
     pinLayer = L.layerGroup().addTo(liveMap); markers(); drawLocation();
     window.PinmapDomesticPlaces?.resolve(items);
     locate({recenter:followLocation&&!mapLocationName&&!searchResults,automatic:true});
-    liveMap.on('moveend', () => { center=[liveMap.getCenter().lat,liveMap.getCenter().lng]; zoom=liveMap.getZoom(); syncProviderPlaces();syncMarkerVisibility(); if(searchOpen&&searchQuery&&!expandedKey)searchPlaces(searchQuery);else refreshSheetPlaces(); if($('#lm-place-popup')?.hidden===false)requestAnimationFrame(positionPlacePopup); });
+    liveMap.on('moveend', () => { center=[liveMap.getCenter().lat,liveMap.getCenter().lng]; zoom=liveMap.getZoom(); const region=mapRegion();if(region!==activeRegion){activeRegion=region;markers();renderCourseRoute();showResults();}else{syncProviderPlaces();syncMarkerVisibility();if(searchOpen&&searchQuery&&!expandedKey)searchPlaces(searchQuery);else refreshSheetPlaces();} if($('#lm-place-popup')?.hidden===false)requestAnimationFrame(positionPlacePopup); });
     requestAnimationFrame(() => liveMap?.invalidateSize());
   }
   // Account pages can finish loading after the map opens. Rebuild its pins and
@@ -634,7 +620,7 @@
       const {placeId:focus}=pendingDomesticFocus;
       pendingDomesticFocus=null;
       window.pmMapFocus=focus;
-      if(event.detail?.status!=='matched'){failedDomesticFocus.add(focus);preferredMapProvider='google';}
+      if(event.detail?.status!=='matched')failedDomesticFocus.add(focus);
       if(page==='map'&&!detailId)render();
       return;
     }
@@ -667,13 +653,14 @@
     const focused = focusId == null ? [] : savedPlaces().filter(place=>exactPlace ? place.placeId===focusId : place.id===focusId);
     const target = focused[0];
     const awaitingDomestic=Boolean(exactPlace&&target&&!failedDomesticFocus.has(target.placeId)&&(!target.resolutionStatus||target.resolutionStatus==='pending')&&/^google_places$/i.test(target.coordinateSource||'')&&window.PinmapMapProviders.isKoreanCoordinate(target));
+    const targetProvider=target&&window.PinmapMapProviders.placeProvider(target);
     const reopenPopup=Boolean((restorePopupAfterAccountLoad||window.pmMapOpenFocusedPlace)&&exactPlace&&target);
     restorePopupAfterAccountLoad=false;
     if(target&&!awaitingDomestic)window.pmMapOpenFocusedPlace=false;
     if (focusId != null) {
       window.pmMapFocus = exactPlace&&!target ? focusId : null;
       searchResults = null; searchQuery = ''; category = 'all';
-      if (target&&!awaitingDomestic) { center = [target.lat,target.lng]; zoom = 15; }
+      if (targetProvider&&!awaitingDomestic) { center = [target.lat,target.lng]; zoom = 15; }
       if (exactPlace && target) {
         searchOpen = false;
         panelTab = 'places';
@@ -686,22 +673,18 @@
       alignCategoryIndicator(categoryBar);
       categoryObserver=new ResizeObserver(()=>alignCategoryIndicator(categoryBar));
       categoryObserver.observe(categoryBar);
-      const initialProvider = exactPlace&&target
-        ? window.PinmapMapProviders.isKoreanCoordinate(target)&&!failedDomesticFocus.has(target.placeId)&&
-          (!/^google_places$/i.test(target.coordinateSource||'')||awaitingDomestic)?'naver':'google'
-        : preferredMapProvider;
-      mount(focusId==null,initialProvider);
+      mount(focusId==null);
       if(awaitingDomestic)pendingDomesticFocus={placeId:target.placeId,itemId:target.id,index:target.locationIndex};
       if(favoritesOnly&&focusId==null)requestAnimationFrame(fitFavoritePlaces);
       if(searchOpen&&searchQuery)searchPlaces(searchQuery); else if(searchResults)showResults();
-      if (target && liveMap&&!awaitingDomestic) {
-        if (focused.length>1) liveMap.fitBounds(focused.map(place=>[place.lat,place.lng]),{maxZoom:15,padding:[48,48]});
+      if (targetProvider && liveMap&&!awaitingDomestic) {
+        if (focused.length>1) liveMap.fitBounds(focused.filter(place=>window.PinmapMapProviders.placeProvider(place)===targetProvider).map(place=>[place.lat,place.lng]),{maxZoom:15,padding:[48,48]});
         expandPlace(target,exactPlace,!exactPlace,reopenPopup);
         if (exactPlace) {
           const marker=markerEntries.get(placeKey(target))?.marker.getElement();
           (marker||liveMap.getContainer()).focus({preventScroll:true});
         }
-      }
+      }else if(target&&!awaitingDomestic&&!targetProvider)toast('국내 장소는 네이버에서 위치가 확인되면 지도에 표시해요.');
     }
     else {
       originalRender();
@@ -777,7 +760,7 @@
   function showResults() {
     const panel=$('#lm-search-results'); if(!panel) return;
     if(!searchResults) { panel.hidden=true; return; }
-    const list=visiblePlaces(); panel.hidden=false;
+    const list=searchResultPlaces(); panel.hidden=false;
     panel.innerHTML=`<div class="lm-results-head"><b>저장한 장소, ${list.length}곳</b></div><small class="lm-result-credit">현재 지도 중심에서 가까운 순서</small>`+
       (list.length ? list.map((x,i) => `<button class="lm-result-row" data-result="${i}"><img src="${safe(x.image)}" alt=""><span><b>${safe(x.title)}</b><small>${safe(x.address)}</small></span>${icon('arrow')}</button>`).join('') : '<p>일치하는 저장 장소가 없어요. 다른 이름이나 주소로 검색해 보세요.</p>');
   }
@@ -797,7 +780,10 @@
     const card=event.target.closest('.lm-carousel-card');
     if(card&&!event.target.closest('button')){if(card.closest('.just-dragged'))return;const place=markerEntries.get(card.dataset.placeKey)?.place;if(place)expandPlace(place,true,true,true);return;}
     const result=event.target.closest('[data-result]');
-    if(result){const found=visiblePlaces()[Number(result.dataset.result)];if(found) expandPlace(found,true,true,true);return;}
+    if(result){const found=searchResultPlaces()[Number(result.dataset.result)];if(found){
+      if(!placeOnRegion(found)){liveMap.setView([found.lat,found.lng],Math.max(15,liveMap.getZoom()));markers();}
+      expandPlace(found,true,true,true);
+    }return;}
     const cat=event.target.closest('[data-lm-cat]');
     if(cat){selectCategory(cat.dataset.lmCat);markers();showResults();if(favoritesOnly)requestAnimationFrame(fitFavoritePlaces);return;}
     const button=event.target.closest('[data-lm]'); if(!button)return;
@@ -821,16 +807,6 @@
         markers();
         if(sheetHeight===null)setSheetStage(sheetStage);else setSheetHeight(sheetHeight);
         if(favoritesOnly)requestAnimationFrame(fitFavoritePlaces);
-        break;
-      }
-      case 'map-provider':{
-        const current=mapProviderController?.current;
-        const result=mapProviderController?.setPreferredProvider(current==='naver'?'google':'naver');
-        if(result?.error)toast(result.error);
-        else if(result?.current){
-          preferredMapProvider=result.current;
-          if(result.current==='naver' && /^google_places$/i.test(markerEntries.get(expandedKey)?.place?.coordinateSource||''))clearSelection();
-        }
         break;
       }
       case 'clear-search':{const input=$('#lm-search input');input.value='';button.hidden=true;searchPlaces('');input.focus();break;}
