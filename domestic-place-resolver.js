@@ -7,7 +7,7 @@
   const isDomestic = location => window.PinmapMapProviders?.isKoreanCoordinate({
     ...location?.coordinates, countryCode:location?.country_code||location?.countryCode
   });
-  async function resolveOne({item,index,location,name}) {
+  async function resolveOne({item,index,location,name,attempt=0}) {
     let status='unavailable';
     try {
       const {data,error}=await client.auth.getSession();
@@ -27,11 +27,12 @@
         location.provider='naver_local_search';
       } else if(status==='matched') status='unavailable';
     } catch { status='unavailable'; }
+    if(status==='conflict'&&attempt===0){jobs.push({item,index,location,name,attempt:1});return;}
     states.set(location,status);
     window.dispatchEvent(new CustomEvent('pinmap:domestic-place-resolved',{detail:{itemId:item.id,index,status}}));
   }
   function drain() {
-    while(active<2&&jobs.length){
+    while(active<1&&jobs.length){
       active++;
       resolveOne(jobs.shift()).finally(()=>{active--;drain();});
     }
