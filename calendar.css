@@ -125,9 +125,7 @@
 .calyr>b{grid-column:1/-1;position:sticky;top:0;z-index:1;padding:var(--space-md) var(--space-sm) var(--space-sm);background:var(--color-surface);font:var(--type-label-md);color:var(--t-sub)}
 .calmon{position:relative;height:44px;border-radius:var(--rounded-lg);background:none;box-shadow:none!important;font:var(--type-body-md);color:var(--t-ink)}
 .calmon:hover{background:var(--t-soft)}
-.calmon small{position:absolute;left:0;right:0;bottom:2px;font:var(--type-body-sm);color:var(--t-sub)}
 .calmon.on{background:var(--t-ink);color:var(--color-neutral);font-weight:var(--weight-bold)}
-.calmon.on small{color:rgba(255,255,255,.7)}
 .calmonths{margin-bottom:0}
 
 /* 지난 날짜: 가운데 줄 없이 (색만 연하게 유지) */
@@ -147,9 +145,7 @@
 .cal-month-picker .calyr>b{top:0;padding:var(--space-md) 0 var(--space-sm);background:var(--color-surface);font:var(--type-body-sm);font-weight:var(--weight-semibold);color:var(--color-secondary)}
 .cal-month-picker .calmon{height:44px;min-height:44px;border-radius:var(--rounded-sm);font:var(--type-label-md);background:transparent;color:var(--color-on-surface)}
 .cal-month-picker .calmon:hover{background:var(--color-neutral)}
-.cal-month-picker .calmon.on{background:var(--color-primary);color:var(--color-neutral)}
 .cal-month-picker .calmon.now:not(.on){box-shadow:inset 0 0 0 1px var(--color-border)!important}
-.cal-month-picker .calmon small{font:var(--type-body-sm);bottom:3px}
 .cal-picker-today{display:block;width:100%;min-height:48px;border-top:1px solid var(--color-disabled);font:var(--type-label-md);color:var(--color-on-surface);text-align:center}
 .cal-month-picker button:focus-visible{outline:2px solid var(--color-primary);outline-offset:-2px}
 @keyframes cal-picker-in{from{opacity:0;transform:translateY(-4px)}to{opacity:1;transform:translateY(0)}}

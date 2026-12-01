@@ -2,7 +2,7 @@
 // 마이에서 누르는 기능은 아래에서 올라오는 시트 대신 새 페이지로 열리고, 왼쪽 위 ← 로 마이로 돌아가요.
 // 현재 위치 · 관심 키워드 · 알림 · 저장 · 위치/지도 · 저장하는 방법 · 앱 정보 · 핀맵 계정 설정
 
-const MY_PAGES = {settingspage:'설정', themeset:'화면 모드', calexport:'캘린더로 내보내기', calsettings:'캘린더', calweek:'한 주의 시작 요일', favorites:'즐겨찾기', interestset:'관심 키워드 설정', notiset:'알림 설정', saveset:'저장 설정', guide:'이용 가이드', howtopage:'저장하는 방법', appinfo:'앱 정보', faq:'자주 묻는 질문', notice:'공지사항', terms:'약관 및 정책', account:'계정 관리'};
+const MY_PAGES = {settingspage:'설정', homelayout:'홈 레이아웃', themeset:'화면 모드', calexport:'캘린더로 내보내기', calsettings:'캘린더', calweek:'한 주의 시작 요일', favorites:'즐겨찾기', interestset:'관심 키워드 설정', notiset:'알림 설정', saveset:'저장 설정', guide:'이용 가이드', howtopage:'저장하는 방법', appinfo:'앱 정보', faq:'자주 묻는 질문', notice:'공지사항', terms:'약관 및 정책', account:'계정 관리'};
 Object.entries(MY_PAGES).forEach(([k, v]) => { PARENT_TAB[k] = 'my'; pageName[k] = v; });
 const myPage = (title, body, cls = '', back = 'my') => `<div class="mypage ${cls}">${subHead(title, back)}${body}</div>`;
 
@@ -26,7 +26,10 @@ pages.settingspage = () => {
   return myPage('설정', `
   ${setGroup('관심사', myRow('interests',icon('spark'),'관심 키워드', esc(kwVal)))}
   ${setGroup('위치 및 알림', myRow('placesheet',icon('pin'),'위치', esc(placeVal)) + myRow('notisettings',icon('bell'),'알림', notiOn ? `${notiOn}개 켜짐` : '모두 꺼짐'))}
-  ${setGroup('화면', myRow('themeset',icon(document.documentElement.dataset.theme==='dark'?'moon':'sun'),'화면 모드',THEME_LABELS[window.PinmapTheme?.mode]||'기기 설정') + myRow('calsettings',icon('calendar'),'캘린더', settings.calendarWeekStart === 'monday' ? '월요일 시작' : '일요일 시작'))}
+  ${setGroup('화면',
+    myRow('themeset',icon(document.documentElement.dataset.theme==='dark'?'moon':'sun'),'화면 모드',THEME_LABELS[window.PinmapTheme?.mode]||'기기 설정')
+    + myRow('homelayout',icon('home'),'홈 레이아웃')
+    + myRow('calsettings',icon('calendar'),'캘린더',settings.calendarWeekStart === 'monday' ? '월요일 시작' : '일요일 시작'))}
   ${setGroup('계정', myRow('account',icon('user'),'계정 관리', esc(account)))}`, 'settingpage settingslist');
 };
 // 2026-11-27 화면 모드: 홈·마이 오른쪽 위 버튼 대신 설정 안에서 바꿔요.
@@ -42,6 +45,15 @@ document.addEventListener('change', e => {
 });
 actions.themeset = () => go('themeset');
 actions.settingspage = () => go('settingspage');
+actions.homelayout = () => go('homelayout');
+pages.homelayout = () => myPage('홈 레이아웃', `
+  <p class="home-widget-note">카드를 눌러 위치를 고르거나 길게 끌어 옮기세요.</p>
+  <div class="home-widget-toolbar" aria-label="홈 레이아웃 편집">
+    <button type="button" data-home-widget-edit>${icon('plus')}카드 추가</button>
+    <button type="button" data-page="settingspage">완료</button>
+  </div>
+  ${renderHomeLayout(true)}
+`, 'home-layout-page', 'settingspage');
 
 /* ---------- 관심 키워드 설정 (온보딩으로 가지 않고 이 페이지에서 바로 바꿔요) ---------- */
 pages.interestset = function(){
@@ -77,7 +89,9 @@ pages.calsettings = () => myPage('캘린더', `<section class="mgroup my-section
 pages.calweek = () => myPage('한 주의 시작 요일', `<fieldset class="calendar-week-settings" aria-describedby="calendar-week-hint">
   <legend class="auth-sr-only">한 주의 시작 요일</legend>
   <p id="calendar-week-hint">홈의 주간 일정과 캘린더에 함께 적용돼요.</p>
-  ${[['sunday','일요일 시작'],['monday','월요일 시작']].map(([value,label])=>`<label class="calendar-week-option"><span>${label}</span><input type="radio" name="calendar-week-start" value="${value}" ${settings.calendarWeekStart===value||!settings.calendarWeekStart&&value==='sunday'?'checked':''}></label>`).join('')}
+  <div class="cal-glass-options cal-week-options">
+    ${[['sunday','일요일 시작'],['monday','월요일 시작']].map(([value,label])=>`<label class="calendar-week-option"><span>${label}</span><input class="auth-sr-only" type="radio" name="calendar-week-start" value="${value}" ${(settings.calendarWeekStart||'sunday')===value?'checked':''}>${icon('check')}</label>`).join('')}
+  </div>
 </fieldset>`, 'settingpage calendar-settings-page', 'calsettings');
 let calendarWeekSaving=false;
 document.addEventListener('change',async event=>{
@@ -94,7 +108,10 @@ document.addEventListener('change',async event=>{
   const saved=await persist();
   calendarWeekSaving=false;
   if(!saved&&owner===window.PinmapAccountState?.userId&&settings.calendarWeekStart===input.value)settings.calendarWeekStart=previous;
+  if(page!=='calweek')return;
+  const restoreFocus=document.activeElement===document.body;
   render();
+  if(restoreFocus)document.querySelector('input[name="calendar-week-start"]:checked')?.focus({preventScroll:true});
 });
 Object.assign(actions, {
   notisheet: () => go('notiset'),

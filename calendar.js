@@ -208,7 +208,14 @@ pages.calendar = function(){
   const back = typeof backHome !== 'undefined' && backHome ? `<button class="calback" data-action="backhome" aria-label="홈으로 돌아가기">${icon('back')}</button>` : '';
   // 월 선택: 작년 ~ 내년을 연도별로 묶은 세로 스크롤 목록
   const y0 = calToday.getFullYear();
-  const months = [y0 - 1, y0, y0 + 1].map(yy => `<div class="calyr"><b>${yy}년</b>${Array.from({length:12}, (_, i) => `<button class="calmon ${yy === y && i === m ? 'on' : ''} ${yy === y0 && i === calToday.getMonth() ? 'now' : ''}" data-calmon="${yy}-${i}" aria-label="${yy}년 ${i + 1}월" aria-pressed="${yy === y && i === m}">${i + 1}월${yy === y0 && i === calToday.getMonth() ? '<small>이번 달</small>' : ''}</button>`).join('')}</div>`).join('');
+  const months = [y0 - 1, y0, y0 + 1].map(year => {
+    const buttons = Array.from({length:12}, (_, month) => {
+      const selected = year === y && month === m;
+      const current = year === y0 && month === calToday.getMonth();
+      return `<button type="button" class="calmon${selected?' on':''}${current?' now':''}" data-calmon="${year}-${month}" aria-label="${year}년 ${month + 1}월" aria-pressed="${selected}"${current?' aria-current="date"':''}><span>${month + 1}월</span>${selected?icon('check'):''}</button>`;
+    });
+    return `<div class="calyr"><b>${year}년</b>${buttons.join('')}</div>`;
+  }).join('');
   return `<div class="calfhead">${back}<h1>캘린더</h1></div>` + `
     ${calCategoryButtons()}
     <section class="calbox">${bg}
@@ -218,7 +225,7 @@ pages.calendar = function(){
       </div>
       <div class="calweek" aria-hidden="true">${calWeekLabels().map(w => `<span class="${w==='일'?'cal-sunday':''}">${w}</span>`).join('')}</div>
       <div class="calgrid${calCat ? ' is-range' : ''}" style="--cal-lanes:${laneCount}">${cells.join('')}</div>
-      ${calPick ? `<div class="cal-month-picker" id="cal-month-picker" role="dialog" aria-label="월 선택">
+      ${calPick ? `<div class="cal-month-picker cal-glass-options" id="cal-month-picker" role="dialog" aria-label="월 선택">
         <div class="cal-picker-head"><button type="button" data-calclose aria-label="월 선택 닫기">${icon('close')}</button></div>
         <div class="calmonths" role="group" aria-label="연도별 월 목록">${months}</div>
         <button type="button" class="cal-picker-today" data-caltoday>이번 달로 이동</button>

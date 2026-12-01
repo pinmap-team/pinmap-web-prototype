@@ -1359,10 +1359,48 @@ body:has(.dt) .dtbar::before,.dt.dt-photo .dtbar::before{bottom:0}
 .calbox .caldot{width:4px;height:4px;margin-left:-2px;background:var(--color-primary)}
 .calsec{margin:var(--space-2xl) 0 var(--space-md)}
 .calsec h2{margin:0;font:var(--type-body-md);font-weight:var(--weight-semibold);letter-spacing:normal}
-.calbox .cal-month-picker{left:var(--space-lg);top:72px;padding:0 var(--space-lg);border-radius:var(--rounded-lg);border:1px solid var(--color-disabled);background:color-mix(in srgb,var(--color-surface) 92%,transparent);-webkit-backdrop-filter:blur(18px);backdrop-filter:blur(18px);box-shadow:var(--shadow-md)}
-.calbox .cal-month-picker .calyr>b{font:var(--type-body-sm);font-weight:var(--weight-semibold)}
-.calbox .cal-month-picker .calmon{font:var(--type-label-md);font-weight:var(--weight-regular)}
-.calbox .cal-month-picker .calmon.on{font-weight:var(--weight-semibold)}
+/* Calendar controls share the collection sort menu's frosted surface. */
+.cal-glass-options{
+  border:1px solid color-mix(in srgb,var(--color-surface) 70%,var(--color-disabled));
+  border-radius:var(--rounded-lg);
+  background:var(--color-surface);
+  box-shadow:inset 0 1px 0 color-mix(in srgb,var(--color-surface) 88%,transparent),var(--shadow-md);
+}
+@supports ((backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px))){
+  .cal-glass-options{
+    background:linear-gradient(145deg,color-mix(in srgb,var(--color-surface) 94%,transparent),color-mix(in srgb,var(--color-surface) 88%,transparent) 58%,color-mix(in srgb,var(--color-surface) 91%,transparent));
+    -webkit-backdrop-filter:blur(22px) saturate(1.45);
+    backdrop-filter:blur(22px) saturate(1.45);
+  }
+}
+.calbox:has(.cal-month-picker) :is(.calweek,.calgrid){opacity:.5}
+.calbox .cal-month-picker{left:var(--space-lg);top:72px;padding:var(--space-xs) var(--space-sm) 0}
+.calbox .cal-month-picker .calmonths{padding-inline:var(--space-xs)}
+.calbox .cal-month-picker .calyr>b{
+  padding-left:var(--space-sm);
+  background:color-mix(in srgb,var(--color-surface) 95%,transparent);
+  font:var(--type-body-sm);font-weight:var(--weight-semibold);
+}
+.calbox .cal-month-picker .calmon{
+  display:flex;align-items:center;justify-content:center;gap:var(--space-xs);
+  font:var(--type-label-md);font-weight:var(--weight-regular);
+}
+.cal-glass-options .calmon.on,.cal-glass-options .calendar-week-option:has(input:checked){
+  background:color-mix(in srgb,var(--color-neutral) 76%,transparent);
+  color:var(--color-on-surface);
+}
+.cal-glass-options :is(.calmon,.calendar-week-option)>.icon{width:16px;height:16px}
+.cal-week-options{padding:var(--space-sm)}
+html body .mypage .cal-week-options .calendar-week-option{
+  position:relative;padding-inline:var(--space-lg)!important;
+  border-radius:var(--rounded-md);
+}
+.cal-week-options .calendar-week-option:not(:has(input:checked))>.icon{visibility:hidden}
+.cal-week-options .calendar-week-option+.calendar-week-option{margin-top:var(--space-sm)}
+.cal-week-options .calendar-week-option+.calendar-week-option::before{
+  content:"";position:absolute;inset:calc(-1 * var(--space-xs)) var(--space-sm) auto;
+  height:1px;background:var(--color-disabled);
+}
 [data-theme="dark"] .main .calbox{background:color-mix(in srgb,var(--color-surface) 64%,transparent)!important;border-color:color-mix(in srgb,var(--color-on-surface) 12%,transparent)}
 @supports not ((backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px))){.main .calbox{background:var(--color-surface)!important}}
 
@@ -3352,8 +3390,7 @@ html body .mypage.accountpage .account-info>*{padding-left:0!important;padding-r
 html body .mypage.accountpage .account-info dt{font:var(--type-label-md)!important;font-weight:var(--weight-regular)!important;color:var(--color-secondary)!important}
 html body .mypage.accountpage .account-info dd{font:var(--type-body-md)!important;color:var(--color-on-surface)!important}
 
-/* The home widget material belongs to the sheet revealed by a long press. */
-.main:has(>.homebrand) :is(.mainpick,.calw,.strip,.homecategories,.recentw,.home-first-save,.home-widget-pins){-webkit-touch-callout:none}
+/* The card gallery opens from the home layout settings. */
 #sheet[data-home-widget-sheet]{
   max-height:min(710px,83dvh);overflow:auto;
   border:1px solid color-mix(in srgb,var(--color-on-surface) 10%,transparent);
@@ -3425,7 +3462,7 @@ html body .mypage.accountpage .account-info dd{font:var(--type-body-md)!importan
   width:28px;height:28px;display:grid;place-items:center;border:1px solid var(--color-surface);border-radius:50%;
   background:var(--color-primary);font:var(--type-headline-md);line-height:1;box-shadow:var(--shadow-sm)
 }
-#sheet[data-home-widget-sheet] button:focus-visible,body:has(.homebrand) :is(.home-widget-pins,.home-widget-toolbar,.home-widget-slot) button:focus-visible{outline:2px solid var(--color-border)!important;outline-offset:2px;filter:none!important}
+#sheet[data-home-widget-sheet] button:focus-visible,.home-layout-page :is(.home-widget-pins,.home-widget-toolbar,.home-widget-slot) button:focus-visible{outline:2px solid var(--color-border)!important;outline-offset:2px;filter:none!important}
 
 .home-widget-toolbar{
   position:sticky;top:var(--space-sm);z-index:6;display:flex;justify-content:space-between;
@@ -3474,9 +3511,6 @@ html body .mypage.accountpage .account-info dd{font:var(--type-body-md)!importan
   outline:2px solid var(--color-border)!important;outline-offset:2px;filter:none!important
 }
 [data-home-widget-default="featured"]>.mainpick{isolation:isolate}
-[data-home-widget-default="featured"]>.home-widget-remove{
-  top:var(--space-sm);right:calc((100% - min(264px,66vw))/2 - 16px)
-}
 
 .home-widget-restore{margin-bottom:var(--space-lg)}
 .home-widget-restore h3{margin:0 0 var(--space-xs);font:var(--type-label-md)}
@@ -3566,32 +3600,84 @@ html body .mypage.accountpage .account-info dd{font:var(--type-body-md)!importan
 }
 
 /* Illustrated onboarding after account sign-in. */
-.pm-story{display:flex;flex-direction:column;min-height:100%;box-sizing:border-box;padding:var(--space-xl);background:var(--color-surface);color:var(--color-on-surface);font:var(--type-body-md)}
-.pm-story nav,.pm-story header{display:flex;align-items:center;gap:var(--space-sm)}
-.pm-story header{justify-content:flex-end}
-.pm-story nav{flex:none}
-.pm-story button{min-height:44px;background:none;border:0;padding:0;cursor:pointer;color:inherit;font:var(--type-label-md)}
-.pm-story nav button{flex:1}
-.pm-story nav i,.pm-story nav b{display:block;height:var(--space-sm);border-radius:var(--rounded-sm)}
-.pm-story nav i{overflow:hidden;background:var(--color-disabled)}
-.pm-story nav b{background:var(--color-primary);transform-origin:left}
-.pm-story .story-skip{color:var(--color-secondary);font:var(--type-label-md);font-weight:var(--weight-regular)}
-.pm-story h1{white-space:pre-line;margin:var(--space-xl) 0 var(--space-sm);font:var(--type-headline-lg);outline:none}
-.pm-story p{margin:0;min-height:3em;font:var(--type-body-md);color:var(--color-secondary);word-break:keep-all}
-.pm-story figure{margin:var(--space-2xl) 0 0;display:grid;place-items:center}
-.pm-story img{display:block;width:100%;aspect-ratio:1;object-fit:contain;filter:brightness(1.035)}
-.pm-story .story-start{margin-top:auto;width:100%;min-height:56px;border-radius:var(--rounded-sm);background:var(--color-primary);color:var(--color-surface)}
-.pm-story [hidden]{display:none!important}
+#account-story{
+  position:fixed;inset:0;z-index:35;overflow:auto;overscroll-behavior:contain;
+  background:var(--color-surface);
+}
+body:has(>#account-story)>#snackbar{z-index:36}
+.pm-story{
+  display:flex;flex-direction:column;
+  width:min(100%,480px);min-height:100%;margin-inline:auto;
+  padding:var(--space-xl) var(--space-xl) max(var(--space-xl),env(safe-area-inset-bottom));
+  color:var(--color-on-surface);font:var(--type-body-md);
+}
+.pm-story nav{display:flex;align-items:center;gap:var(--space-sm)}
+.pm-story button{min-height:44px;font:var(--type-label-md)}
+.pm-story button:focus-visible{outline:2px solid var(--color-primary);outline-offset:2px}
+.pm-story nav button{flex:1;min-width:0;padding:0;border-radius:var(--rounded-sm)}
+.pm-story nav i,.pm-story nav b{display:block;height:calc(var(--space-xs) * 1.5);border-radius:var(--rounded-sm)}
+.pm-story nav i{overflow:hidden;background:color-mix(in srgb,var(--color-accent) 35%,var(--color-disabled))}
+.pm-story nav b{background:var(--gradient-accent-strong);transform-origin:left}
+.story-copy{text-align:left;margin:calc(var(--space-xl) + var(--space-lg)) 0 0}
+.story-copy :is(h1,p){color:var(--color-on-surface);white-space:pre-line;word-break:keep-all}
+.story-copy h1{margin:0 0 var(--space-md);font:var(--type-headline-lg);outline:none}
+.story-copy p{margin:0;font:var(--type-body-sm)}
+.story-stage{
+  position:relative;isolation:isolate;flex:1 0 auto;
+  display:grid;align-items:center;
+  padding:var(--space-md) var(--space-sm) var(--space-lg);
+  background:var(--color-surface);
+}
+.pm-story:is([data-scene="nearby"],[data-scene="deadline"]) .story-stage{
+  grid-template-rows:auto auto;align-content:center;gap:var(--space-md);
+}
+.pm-story:is([data-scene="nearby"],[data-scene="deadline"]) .story-artwork{grid-row:2}
+.pm-story:is([data-scene="nearby"],[data-scene="deadline"]) .story-preview{
+  grid-row:1;z-index:1;
+}
+.story-artwork{
+  display:grid;place-items:center;margin:0;mix-blend-mode:multiply;
+}
+.pm-story[data-scene="search"] .story-artwork{transform:translateY(calc(-1 * var(--space-lg)))}
+.story-artwork img{
+  display:block;width:min(90%,290px,35svh);height:auto;aspect-ratio:1;
+  object-fit:contain;filter:brightness(1.055);border-radius:var(--rounded-lg);
+}
+[data-theme="dark"] .story-artwork{mix-blend-mode:screen}
+[data-theme="dark"] .story-artwork img{filter:brightness(1.055) invert(1) hue-rotate(180deg)}
+.story-preview{
+  position:relative;margin-inline:var(--space-sm);
+  display:grid;grid-template-columns:42px minmax(0,1fr) auto;align-items:center;gap:var(--space-md);
+  padding:var(--space-md);border:1px solid color-mix(in srgb,var(--color-surface) 85%,transparent);
+  border-radius:var(--rounded-lg);
+  background:color-mix(in srgb,var(--color-surface) 86%,transparent);
+  -webkit-backdrop-filter:blur(22px);backdrop-filter:blur(22px);
+  box-shadow:inset 0 1px 0 color-mix(in srgb,var(--color-surface) 88%,transparent),var(--shadow-md);
+}
+.story-preview[hidden]{display:none}
+.story-preview div{display:grid;gap:var(--space-xs);min-width:0}
+.story-preview b{font:var(--type-label-md);line-height:1}
+.story-preview div span{font:var(--type-body-sm);line-height:1.25;word-break:keep-all}
+.story-preview i{display:grid;place-items:center;color:var(--color-secondary)}
+.story-preview .icon{width:18px;height:18px}
+.story-app-icon{display:grid;place-items:center;width:42px;height:42px;border-radius:var(--rounded-md);background:var(--color-primary)}
+.story-app-icon::before{
+  content:"";display:block;width:46%;height:58%;background:var(--color-surface);
+  -webkit-mask:url("img/pinmap-symbol-splash.svg") center/contain no-repeat;
+  mask:url("img/pinmap-symbol-splash.svg") center/contain no-repeat;
+}
+.pm-story footer{margin-top:auto;padding-top:var(--space-xl)}
+.pm-story .story-start{
+  width:100%;min-height:56px;border-radius:var(--rounded-md);
+  background:var(--color-primary);color:var(--color-surface);
+}
+.pm-story .story-start:active{background:var(--color-primary-pressed)}
+@media(max-height:710px){
+  .story-copy{margin-top:var(--space-xl)}
+  .story-stage{padding-block:var(--space-sm) var(--space-md)}
+  .pm-story footer{padding-top:var(--space-md)}
+}
 
-/* White illustration canvas in both application themes. */
-#account-story,#account-story .pm-story{background:#fff;color:#333}
-.pm-story nav b{background:var(--color-secondary)}
-.pm-story .story-start{background:#333}
-.pm-story .story-start{color:#fff}
-.pm-story .story-skip,.pm-story p{color:#6c6c6c}
-.pm-story nav i{background:#e8e8e8}
-
-#account-story{position:fixed;inset:0;z-index:35;overflow:auto;overscroll-behavior:contain}
 /* AI course recommendation uses the existing course card and dialog tokens. */
 html body .course-list-page .course-ai-entry{display:flex;align-items:center;gap:var(--space-md);width:calc(100% - 2 * var(--space-xl));min-height:80px;margin:var(--space-xl) var(--space-xl);padding:var(--space-lg);border:1px solid var(--color-disabled);border-radius:var(--rounded-lg);background:var(--color-surface);color:var(--color-on-surface);text-align:left;box-shadow:var(--shadow-sm);cursor:pointer}
 html body .course-list-page .course-ai-entry>svg:first-child{flex:none;width:24px;height:24px;color:var(--color-on-surface)}

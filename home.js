@@ -178,7 +178,7 @@ const homeAddMarkup = () => `<div class="home-add-menu t-goo-anchor" id="home-ad
   </div>
   <button type="button" class="home-add-fab t-goo-main" data-action="addoptions" aria-label="콘텐츠 추가하기" aria-expanded="false" aria-controls="home-add-options"><span class="t-goo-swap"><span class="t-goo-icon">${icon('plus')}</span></span></button>
 </div>`;
-pages.home = function(){
+function renderHomeLayout(editing=false){
   const chips = homeCategoryChips();
   const picks = homePicks();
   const accountError = PM_ENV.requiresAuth && !items.length && window.PinmapAccountLoadError;
@@ -194,14 +194,14 @@ pages.home = function(){
     : emptyHome
     ? `<div class="mainwrap"><div class="mainpick" ${picks.length?'role="group" aria-label="최근 저장한 콘텐츠"':'data-placeholder="true" aria-hidden="true"'}>${picks.length?picks.map((p, i) => pickCard(p, i, picks.length)).join(''):emptyPickCards()}</div>${emptyHome ? `<section class="home-first-save" aria-label="첫 콘텐츠 추가"><h2>첫 콘텐츠를 저장해 볼까요?</h2><p>다시 보고 싶은 콘텐츠를 모아 보세요.</p><button type="button" class="home-share-help" data-action="sharehelp">공유로 저장하는 방법</button></section>` : ''}</div>`
     : `<div class="empty small"><p class="muted">아직 저장한 콘텐츠가 없어요.</p></div>`;
-  const brand = '<div class="homebrand" aria-label="Pinmap"><img class="homebrand-symbol" src="img/pinmap-symbol-splash.svg" alt=""><span class="homebrand-name" aria-hidden="true">Pinmap</span></div>';
-  if(accountError)return brand+main+stripBar()+chips;
-  if(accountLoading)return brand+main;
-  return brand+homeWidgetLayout([
-    ['featured',main,picks.length>0],['calendar',emptyHome?`<div class="home-empty-calendar" inert aria-hidden="true">${calWidget()}</div>`:calWidget(),!emptyHome],
-    ['deadlines',stripBar()],['categories',chips],['recent',emptyHome?'':subWidgets()],['end','']
-  ]);
-};
+  if(accountError&&!editing)return main+stripBar()+chips;
+  if(accountLoading&&!editing)return main;
+  return homeWidgetLayout([
+    ['featured',main,picks.length>0],['calendar',emptyHome&&!editing?`<div class="home-empty-calendar" inert aria-hidden="true">${calWidget()}</div>`:calWidget(),!emptyHome||editing],
+    ['deadlines',stripBar()],['categories',chips],['recent',emptyHome&&!editing?'':subWidgets()],['end','']
+  ],editing);
+}
+pages.home = () => '<div class="homebrand" aria-label="Pinmap"><img class="homebrand-symbol" src="img/pinmap-symbol-splash.svg" alt=""><span class="homebrand-name" aria-hidden="true">Pinmap</span></div>'+renderHomeLayout();
 
 const homeWidgetCatalog = {
   featured:{title:'최근 저장',icon:'bookmark',wide:true},
@@ -406,7 +406,8 @@ function homeWidgetContent(id){
   }
 }
 
-let homeWidgetEditing=false, homeWidgetDrag=null;
+let homeWidgetDrag=null;
+const isHomeLayoutEditor=()=>page==='homelayout'&&!detailId;
 const homeWidgetPlacements=()=>PinmapUserState.normalizeHomeWidgets(settings.pinnedHomeWidgets);
 const homeHiddenWidgets=()=>PinmapUserState.normalizeHiddenHomeWidgets(settings.hiddenHomeWidgets);
 
@@ -415,36 +416,34 @@ function homeWidgetRemoveButton(id,isDefault=false){
   return `<button type="button" class="home-widget-remove" data-home-widget-remove="${id}" ${isDefault?'data-home-widget-remove-default':''} aria-label="${isDefault?'기본 ':''}${title} 홈에서 빼기"><span aria-hidden="true">−</span></button>`;
 }
 
-function homeWidgetLayout(sections){
+function homeWidgetLayout(sections,editing){
   const placements=homeWidgetPlacements();
   const hidden=new Set(homeHiddenWidgets());
-  const defaults=new Map(sections.map(([id,content,removable=true])=>[
-    id,{content:hidden.has(id)&&removable?'':content,removable}
+  const defaults=new Map(sections.map(([id,content,movable=true])=>[
+    id,{content:hidden.has(id)&&movable?'':content,movable}
   ]));
-  const moved=new Set(placements.filter(place=>place.isDefault&&defaults.get(place.id)?.removable).map(place=>place.id));
+  const moved=new Set(placements.filter(place=>place.isDefault&&defaults.get(place.id)?.movable).map(place=>place.id));
   const renderDefault=(id,relocated=false)=>{
-    const {content,removable}=defaults.get(id);
-    if(!content||!removable||(!relocated&&!homeWidgetEditing))return content;
+    const {content,movable}=defaults.get(id);
+    if(!content||(!relocated&&!editing))return content;
     return content.replace(/^(<[a-z]+)([^>]*)>/i,(_,tag,attributes)=>{
-      const controls=homeWidgetEditing?`<button type="button" class="home-widget-grab" data-home-widget-grab="${id}" data-home-widget-grab-default aria-label="기본 ${homeWidgetCatalog[id].title} 위치 옮기기"></button>${homeWidgetRemoveButton(id,true)}`:'';
-      return `${tag}${attributes}${relocated?' data-home-widget-moved':''}${homeWidgetEditing?` data-home-widget-default="${id}"`:''}>${controls}`;
+      const controls=editing&&movable?`<button type="button" class="home-widget-grab" data-home-widget-grab="${id}" data-home-widget-grab-default aria-label="기본 ${homeWidgetCatalog[id].title} 위치 옮기기"></button>${id==='featured'?'':homeWidgetRemoveButton(id,true)}`:'';
+      return `${tag}${attributes}${relocated?' data-home-widget-moved':''}${editing?` data-home-layout-preview${movable?` data-home-widget-default="${id}"`:''}`:''}>${controls}`;
     });
   };
-  const toolbar=homeWidgetEditing
-    ? `<div class="home-widget-toolbar" aria-label="홈 위젯 편집"><button type="button" data-home-widget-edit>${icon('pen')}편집</button><button type="button" data-home-widget-done>완료</button></div>`
-    : '';
-  return toolbar+sections.map(([slot])=>{
+  return sections.map(([slot])=>{
     const content=moved.has(slot)?'':renderDefault(slot);
     const cards=placements.filter(place=>place.slot===slot).map(({id,isDefault})=>{
       if(isDefault)return moved.has(id)?renderDefault(id,true):'';
       const widget=homeWidgetCatalog[id];
-      const controls=homeWidgetEditing?`
+      const controls=editing?`
         <button type="button" class="home-widget-grab" data-home-widget-grab="${id}" aria-label="${widget.title} 위치 옮기기"></button>
         ${homeWidgetRemoveButton(id)}`:'';
-      return `<section class="home-widget${widget.wide?' is-wide':''}" data-home-widget-pinned="${id}" aria-label="${widget.title}"><div class="home-widget-preview" ${homeWidgetEditing?'inert':''}>${homeWidgetContent(id)}</div>${controls}</section>`;
+      return `<section class="home-widget${widget.wide?' is-wide':''}" data-home-widget-pinned="${id}" aria-label="${widget.title}"><div class="home-widget-preview" ${editing?'inert':''}>${homeWidgetContent(id)}</div>${controls}</section>`;
     }).join('');
-    if(!cards&&(!homeWidgetEditing||(!content&&!moved.has(slot)&&slot!=='end')))return content;
-    const target=homeWidgetEditing?`<button type="button" class="home-widget-drop" data-home-widget-drop aria-label="${content?homeWidgetCatalog[slot].title+' 앞에 놓기':slot==='end'?'홈 끝에 놓기':moved.has(slot)?homeWidgetCatalog[slot].title+' 원래 위치에 놓기':'이 구간에 놓기'}">배치</button>`:'';
+    if(!cards&&(!editing||(!content&&!moved.has(slot)&&slot!=='end')))return content;
+    const destination=slot==='end'?'홈 끝에 놓기':`${homeWidgetCatalog[slot].title} 앞에 놓기`;
+    const target=editing?`<button type="button" class="home-widget-drop" data-home-widget-drop>${destination}</button>`:'';
     return `<div class="home-widget-slot" data-home-widget-slot="${slot}">${cards?`<div class="home-widget-grid home-widget-pins" aria-label="홈 위젯">${cards}</div>`:''}${target}</div>${content}`;
   }).join('');
 }
@@ -455,21 +454,12 @@ function renderHomeWidgetEdit(){
   scrollTo(0,y);
 }
 
-function enterHomeWidgetEdit(){
-  if(homeWidgetEditing)return;
-  homeWidgetEditing=true;
-  pickDrag=null;
-  navigator.vibrate?.(18);
-  renderHomeWidgetEdit();
-  $('[data-home-widget-edit]')?.focus({preventScroll:true});
-}
-
 function showHomeWidgets(){
   const sheet=$('#sheet');
   const y=sheet.open?sheet.scrollTop:0;
   if(!sheet.open){
     sheet.dataset.homeWidgetSheet='';
-    sheet.setAttribute('aria-label','홈 위젯');
+    sheet.setAttribute('aria-label','홈에 추가할 카드');
     sheet.addEventListener('close',()=>{
       if(sheet.open)return;
       delete sheet.dataset.homeWidgetSheet;
@@ -483,13 +473,17 @@ function showHomeWidgets(){
   const cards=Object.entries(homeWidgetCatalog).filter(([id])=>!pinned.has(id)).map(([id,widget])=>
     `<section class="home-widget${widget.wide?' is-wide':''}" aria-label="${widget.title}"><div class="home-widget-preview" inert>${homeWidgetContent(id)}</div><button type="button" class="home-widget-hold" data-home-widget-pin="${id}" aria-label="${widget.title} 위치 선택"></button></section>`
   );
-  const recovery=restore.length?`<section class="home-widget-restore"><h3>기본 위젯 복원</h3><div>${restore.join('')}</div></section>`:'';
-  const gallery=cards.length?`<p class="home-widget-note">위젯을 꾹 눌러 원하는 곳으로 끌어 놓으세요.</p><div class="home-widget-grid">${cards.join('')}</div>`:homeWidgetNote('모든 위젯이 홈에 있어요.');
-  modal('홈 위젯',recovery+gallery);
+  const recovery=restore.length?`<section class="home-widget-restore"><h3>기본 카드 복원</h3><div>${restore.join('')}</div></section>`:'';
+  const gallery=cards.length?`<p class="home-widget-note">카드를 꾹 눌러 원하는 곳으로 끌거나, 카드를 선택해 배치하세요.</p><div class="home-widget-grid">${cards.join('')}</div>`:homeWidgetNote('모든 카드가 홈에 있어요.');
+  modal('홈에 추가할 카드',recovery+gallery);
   sheet.scrollTop=y;
 }
 
 function saveHomeWidgetLayout(placements,hidden=homeHiddenWidgets()){
+  if(PM_ENV.requiresAuth&&!window.PinmapAccountState?.userId){
+    toast('계정 설정을 불러온 뒤 다시 변경해 주세요.');
+    return;
+  }
   settings.pinnedHomeWidgets=placements;
   settings.hiddenHomeWidgets=hidden;
   renderHomeWidgetEdit();
@@ -498,7 +492,7 @@ function saveHomeWidgetLayout(placements,hidden=homeHiddenWidgets()){
 }
 
 function homeWidgetDropAt(x,y){
-  const main=$('.main:has(.home-widget-toolbar)');
+  const main=$('.home-layout-page');
   const bounds=main?.getBoundingClientRect();
   if(!bounds||x<bounds.left||x>bounds.right||y<48||y>innerHeight-46)return null;
   const drag=homeWidgetDrag;
@@ -633,7 +627,7 @@ function finishHomeWidgetDrag(target,{reopen=false}={}){
   document.body.classList.remove('home-widget-dragging','home-widget-keyboard-placement');
   if(drag.pointer!=null&&document.body.hasPointerCapture(drag.pointer))document.body.releasePointerCapture(drag.pointer);
   if(!target){
-    if(reopen&&drag.fromGallery&&homeWidgetEditing&&!$('#sheet').open)showHomeWidgets();
+    if(reopen&&drag.fromGallery&&isHomeLayoutEditor()&&!$('#sheet').open)showHomeWidgets();
     return;
   }
   const slot=target.node.dataset.homeWidgetSlot;
@@ -658,30 +652,25 @@ function clearHomeWidgetPress(){
   homeWidgetPress=null;
 }
 function homeWidgetHoldArea(target){
-  if(page!=='home'||detailId||target.closest('[data-home-widget-remove]'))return null;
+  if(!isHomeLayoutEditor())return null;
   if($('#sheet').open)return target.closest('#sheet[data-home-widget-sheet] [data-home-widget-pin]');
-  if(homeWidgetEditing)return target.closest('[data-home-widget-grab]');
-  const main=target.closest('.main:has(>.homebrand)');
-  return main&&!target.closest('.topbar')?main:null;
-}
-function activateHomeWidgetHold(area,press){
-  homeWidgetClickBlockedUntil=performance.now()+300;
-  if(press){press.activated=true;homeWidgetClickBlockedUntil=Infinity;}
-  if(area.matches('[data-home-widget-pin],[data-home-widget-grab]'))liftHomeWidget(area,press);
-  else enterHomeWidgetEdit();
+  return target.closest('[data-home-widget-grab]');
 }
 document.addEventListener('pointerdown',event=>{
-  if(!event.isPrimary||event.button!==0||homeWidgetDrag)return;
+  if(!event.isPrimary||event.button!==0)return;
   homeWidgetClickBlockedUntil=0;
+  if(homeWidgetDrag)return;
   const area=homeWidgetHoldArea(event.target);
   if(!area)return;
   const press={id:event.pointerId,x:event.clientX,y:event.clientY,lastY:event.clientY,activated:false};
   homeWidgetPress=press;
-  const draggable=area.matches('[data-home-widget-pin],[data-home-widget-grab]');
-  if(draggable&&event.pointerType==='touch')press.scroller=area.closest('#sheet')||window;
+  if(event.pointerType==='touch')press.scroller=area.closest('#sheet')||window;
   homeWidgetPressTimer=setTimeout(()=>{
-    if(homeWidgetPress===press&&homeWidgetHoldArea(area))activateHomeWidgetHold(area,press);
-  },draggable?410:520);
+    if(homeWidgetPress!==press||!area.isConnected||!homeWidgetHoldArea(area))return;
+    press.activated=true;
+    homeWidgetClickBlockedUntil=Infinity;
+    liftHomeWidget(area,press);
+  },410);
 });
 document.addEventListener('pointermove',event=>{
   const drag=homeWidgetDrag;
@@ -722,10 +711,9 @@ document.addEventListener('contextmenu',event=>{
   const area=homeWidgetHoldArea(event.target);
   if(!area)return;
   event.preventDefault();
-  if(!area.matches('[data-home-widget-pin],[data-home-widget-grab]'))activateHomeWidgetHold(area,homeWidgetPress);
 });
 document.addEventListener('click',event=>{
-  if(performance.now()>=homeWidgetClickBlockedUntil||event.detail===0)return;
+  if(!isHomeLayoutEditor()||performance.now()>=homeWidgetClickBlockedUntil||event.detail===0)return;
   event.preventDefault();
   event.stopImmediatePropagation();
 },true);
@@ -734,10 +722,11 @@ function askHomeWidgetRemoval(button){
   finishHomeWidgetDrag(null);
   const id=button.dataset.homeWidgetRemove;
   const isDefault=button.hasAttribute('data-home-widget-remove-default');
+  if(isDefault&&id==='featured')return;
   pendingHomeWidgetRemoval={id,isDefault};
-  confirmPop(`‘${homeWidgetCatalog[id].title}’ 위젯을 삭제할까요?`,
-    isDefault?'편집에서 기본 위젯을 다시 복원할 수 있어요.':'편집에서 위젯을 다시 추가할 수 있어요.',
-    'homewidgetremoveconfirm','삭제','취소');
+  confirmPop(`‘${homeWidgetCatalog[id].title}’ 카드를 홈에서 뺄까요?`,
+    isDefault?'카드 추가에서 복원할 수 있어요.':'카드 추가에서 다시 추가할 수 있어요.',
+    'homewidgetremoveconfirm','홈에서 빼기','취소');
   const sheet=$('#sheet');
   sheet.querySelector('.cfkeep')?.focus();
   sheet.addEventListener('close',()=>{if(!sheet.open)pendingHomeWidgetRemoval=null;},{once:true});
@@ -752,13 +741,11 @@ actions.homewidgetremoveconfirm=()=>{
   $('[data-home-widget-edit]')?.focus({preventScroll:true});
 };
 document.addEventListener('click',event=>{
-  const button=event.target.closest('[data-home-widget-edit],[data-home-widget-done],[data-home-widget-remove],[data-home-widget-pin],[data-home-widget-grab],[data-home-widget-drop],[data-home-widget-restore]');
-  if(!button)return;
-  if(button.hasAttribute('data-home-widget-edit'))showHomeWidgets();
-  else if(button.hasAttribute('data-home-widget-done')){
+  const button=event.target.closest('[data-home-widget-edit],[data-home-widget-remove],[data-home-widget-pin],[data-home-widget-grab],[data-home-widget-drop],[data-home-widget-restore]');
+  if(!button||!isHomeLayoutEditor())return;
+  if(button.hasAttribute('data-home-widget-edit')){
     finishHomeWidgetDrag(null);
-    homeWidgetEditing=false;
-    renderHomeWidgetEdit();
+    showHomeWidgets();
   }else if(button.dataset.homeWidgetRemove){
     askHomeWidgetRemoval(button);
   }else if(button.dataset.homeWidgetRestore){
@@ -766,19 +753,18 @@ document.addEventListener('click',event=>{
     showHomeWidgets();
     ($('#sheet [data-home-widget-restore]')||$('#sheet .dialoghead button'))?.focus({preventScroll:true});
   }else if(button.hasAttribute('data-home-widget-drop'))finishHomeWidgetDrag({node:button.closest('[data-home-widget-slot]')});
-  else if(event.detail===0)liftHomeWidget(button);
+  else liftHomeWidget(button);
 });
 document.addEventListener('keydown',event=>{
-  if(event.key!=='Escape'||!homeWidgetEditing||$('#sheet').open)return;
+  if(event.key!=='Escape'||!isHomeLayoutEditor()||!homeWidgetDrag||$('#sheet').open)return;
   event.preventDefault();
-  if(homeWidgetDrag){
-    finishHomeWidgetDrag(null);
-    clearHomeWidgetPress();
-    homeWidgetClickBlockedUntil=0;
-  }else{
-    homeWidgetEditing=false;
-    renderHomeWidgetEdit();
-  }
+  const {id,isDefault,fromGallery}=homeWidgetDrag;
+  finishHomeWidgetDrag(null);
+  clearHomeWidgetPress();
+  homeWidgetClickBlockedUntil=0;
+  const source=fromGallery?$('[data-home-widget-edit]'):
+    $(`[${isDefault?'data-home-widget-default':'data-home-widget-pinned'}="${id}"] [data-home-widget-grab]`);
+  source?.focus({preventScroll:true});
 });
 window.addEventListener('pinmap:account-cleared',()=>{
   finishHomeWidgetDrag(null);
@@ -786,7 +772,6 @@ window.addEventListener('pinmap:account-cleared',()=>{
   homePhotoFrontId=null;
   homePhotoPress=null;
   homePhotoSwipeClick=null;
-  homeWidgetEditing=false;
   homeWidgetClickBlockedUntil=0;
   const sheet=$('#sheet');
   if(sheet.open&&(sheet.hasAttribute('data-home-widget-sheet')||pendingHomeWidgetRemoval))sheet.close();
@@ -867,7 +852,21 @@ function goPick(target){ // target: 이동할 위치 (현재 위치 기준 가�
   animatePick(to);
 }
 const renderBeforeHome = render;
-render = function(){ if(page!=='home'||detailId){finishHomeWidgetDrag(null);homeWidgetEditing=false;} cancelAnimationFrame(pickAnim); pickAnim = null; renderBeforeHome(); layoutHomeCategories(); const n = pickCount(); if (n) { pickPos = n >= 3 ? wrapIdx(pickPos, n) : Math.max(0, Math.min(n - 1, Math.round(pickPos))); } layoutPicks(); };
+render = function(){
+  if(!isHomeLayoutEditor())finishHomeWidgetDrag(null);
+  cancelAnimationFrame(pickAnim);
+  pickAnim=null;
+  renderBeforeHome();
+  layoutHomeCategories();
+  for(const preview of document.querySelectorAll('[data-home-layout-preview]')){
+    for(const child of preview.children){
+      if(!child.matches('[data-home-widget-grab],[data-home-widget-remove]'))child.inert=true;
+    }
+  }
+  const n=pickCount();
+  if(n)pickPos=n>=3?wrapIdx(pickPos,n):Math.max(0,Math.min(n-1,Math.round(pickPos)));
+  layoutPicks();
+};
 window.addEventListener('resize', layoutPicks);
 
 // 끌어서 넘기기 (터치 · 마우스 공통). 세로로 움직이면 화면 스크롤에 양보해요

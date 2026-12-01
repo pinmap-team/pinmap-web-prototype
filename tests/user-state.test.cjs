@@ -28,7 +28,7 @@ test('home widget placements validate order and migrate older pins to the end',(
   assert.deepEqual(State.normalizeHomeWidgets(['photo-stack',{id:'deadline-stack',slot:'calendar'}]),
     [{id:'photo-stack',slot:'end'},{id:'deadline-stack',slot:'calendar'}]);
   assert.deepEqual(State.normalize({}).settings.hiddenHomeWidgets,[]);
-  assert.deepEqual(State.normalize({settings:{hiddenHomeWidgets:['calendar','calendar','end','places','recent']}}).settings.hiddenHomeWidgets,['calendar','recent']);
+  assert.deepEqual(State.normalize({settings:{hiddenHomeWidgets:['featured','calendar','calendar','end','places','recent']}}).settings.hiddenHomeWidgets,['calendar','recent']);
 });
 
 test('courses persist backend references and resolve after numeric item IDs change; missing places remain recoverable',()=>{

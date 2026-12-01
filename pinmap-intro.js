@@ -1,66 +1,111 @@
-// Shown after account sign-in.
+// Shown after account sign-in and when replayed from the guide.
 function showPinmapIntro(main, enterApp) {
   const scenes = [
-    ['search', '저장 검색', '그때 저장한 거,\n바로 찾으세요', '쌓아 둔 콘텐츠 중 지금 필요한 것만 빠르게 찾아보세요.', '북마크 더미에서 민트색 핀을 찾아낸 사람'],
-    ['nearby', '근처 알림', '찜해 둔 카페가\n바로 이 근처예요', '저장한 장소 가까이 가면 핀맵이 알림을 보내요.', '카페 앞에서 알림을 확인하는 사람'],
-    ['deadline', '마감 알림', '끝나기 전에\n챙겨 보세요', '저장한 콘텐츠의 마감이 다가오면 미리 알려드려요.', '달력에 민트색 핀을 꽂는 사람']
+    {
+      id:'search', name:'저장 검색', title:['그때 저장한 콘텐츠가 있나요?', '바로 찾아보세요.'],
+      description:['저장해 둔 글을 검색해 보세요.', '필요할 때 다시 꺼내 볼 수 있어요.'],
+      alt:'북마크 더미에서 민트색 핀을 찾아낸 사람'
+    },
+    {
+      id:'nearby', name:'근처 알림', title:['찜해 둔 장소가 있어요.', '바로 이 근처예요.'],
+      description:['저장한 장소에 가까워지면 알려드려요.'],
+      preview:'저장한 장소가 근처에 있어요!',
+      alt:'카페 앞에서 핀맵 알림을 확인하는 사람'
+    },
+    {
+      id:'deadline', name:'마감 알림', title:['가고 싶던 전시가 있나요?', '끝나기 전에 챙겨요.'],
+      description:['저장한 전시의 마감일이 다가와요.', '핀맵이 미리 알려드려요.'],
+      preview:'저장한 전시가 3일 뒤 끝나요.',
+      alt:'달력에 민트색 핀을 꽂는 사람'
+    }
   ];
   const duration = 3500;
-  let step = 0, elapsed = 0, last = performance.now();
+  let step = 0, elapsed = 0, last = performance.now(), frame = 0;
   const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
   main.dataset.screen = 'story';
   const story = document.createElement('section');
   story.className = 'pm-story';
   story.setAttribute('aria-label','핀맵 소개');
-  story.innerHTML = `<header><button class="story-skip">건너뛰기</button></header><nav aria-label="장면 선택">${scenes.map(([,name]) => '<button type="button" aria-label="'+name+' 보기"><i><b></b></i></button>').join('')}</nav>
-    <div aria-live="polite"><h1 tabindex="-1"></h1><p></p></div>
-    <figure><img></figure><button class="story-start filled" hidden>시작하기</button>`;
+  story.innerHTML = `<nav aria-label="장면 선택">${scenes.map(({name}) => `<button type="button" aria-label="${name} 보기"><i aria-hidden="true"><b></b></i></button>`).join('')}</nav>
+    <div class="story-copy" aria-live="polite" aria-atomic="true">
+      <h1 tabindex="-1"></h1><p></p>
+    </div>
+    <div class="story-stage">
+      <figure class="story-artwork"><img width="1000" height="1000" alt=""></figure>
+      <div class="story-preview" aria-hidden="true" hidden>
+        <span class="story-app-icon"></span>
+        <div><b>Pinmap</b><span></span></div>
+        <i>${icon('bell')}</i>
+      </div>
+    </div>
+    <footer><button type="button" class="story-start filled">다음</button></footer>`;
   main.append(story);
   const select = selector => story.querySelector(selector);
   const bars = [...story.querySelectorAll('nav button')];
   const start = select('.story-start');
+  const stage = select('.story-stage');
+  const preview = select('.story-preview');
+  const title = select('.story-copy h1');
+  const description = select('.story-copy p');
+  let previewMotion;
+  const illustration = select('.story-artwork img');
   function drawProgress() {
     bars.forEach((bar,i) => {
-      const fill = i < step ? 1 : i === step ? elapsed / duration : 0;
-      bar.querySelector('b').style.transform = 'scaleX('+(reducedMotion && fill < 1 ? 0 : fill)+')';
+      const fill = i < step ? 1 : i === step ? (reducedMotion ? 1 : elapsed / duration) : 0;
+      bar.querySelector('b').style.transform = `scaleX(${fill})`;
     });
   }
   function show(i) {
-    step = i; elapsed = 0; last = performance.now();
-    const [file, , title, description, alt] = scenes[i];
-    select('h1').textContent = title;
-    select('p').textContent = description;
-    select('img').src = 'img/onboarding-story/'+file+'.jpg';
-    select('img').alt = alt;
+    step = i;
+    elapsed = 0;
+    last = performance.now();
+    const scene = scenes[i];
+    story.dataset.scene = scene.id;
+    title.textContent = scene.title.join('\n');
+    description.textContent = scene.description.join('\n');
+    illustration.src = 'img/onboarding-story/' + scene.id + '.jpg';
+    illustration.alt = scene.alt;
+    preview.hidden = !scene.preview;
+    select('.story-preview div span').textContent = scene.preview ?? '';
+    previewMotion?.cancel();
+    if(!preview.hidden && !reducedMotion){
+      previewMotion = preview.animate([
+        {opacity:0, transform:'translateY(20px) scale(.86)'},
+        {opacity:1, transform:'translateY(-3px) scale(1.025)', offset:.7},
+        {opacity:1, transform:'translateY(0) scale(1)'}
+      ], {delay:480, duration:330, easing:'cubic-bezier(.2,.7,.25,1)', fill:'backwards'});
+    }
     bars.forEach((bar,j) => bar.setAttribute('aria-current',i === j ? 'step' : 'false'));
-    start.hidden = true;
+    start.textContent = i === scenes.length - 1 ? '시작하기' : '다음';
     drawProgress();
+    if(!reducedMotion&&!frame)frame = requestAnimationFrame(tick);
+  }
+  async function finish(button) {
+    await PinmapButton.run(button, enterApp, '온보딩 저장 중');
   }
   bars.forEach((bar,i) => bar.onclick = () => show(i));
-  story.addEventListener('click', event => {
-    if (event.target.closest('button')) return;
-    if (step < scenes.length - 1) show(step + 1);
-    else {
-      elapsed = duration;
-      drawProgress();
-      start.hidden = false;
-    }
+  stage.addEventListener('click', () => { if(step < scenes.length - 1)show(step + 1); });
+  start.onclick = () => step < scenes.length - 1 ? show(step + 1) : finish(start);
+  story.addEventListener('keydown', event => {
+    const direction = {ArrowLeft:-1, ArrowRight:1}[event.key];
+    if(!direction||event.altKey||event.ctrlKey||event.metaKey)return;
+    event.preventDefault();
+    const next = Math.max(0,Math.min(step+direction,scenes.length-1));
+    if(next!==step)show(next);
+    if(event.target.closest('nav'))bars[next].focus();
   });
-  start.onclick = select('.story-skip').onclick = enterApp;
-  const resetClock = () => {last = performance.now();};
-  document.addEventListener('visibilitychange', resetClock);
   function tick(now) {
-    if (!document.hidden && elapsed < duration) {
-      elapsed = Math.min(duration,elapsed + Math.max(0,now-last));
+    frame = 0;
+    if(!story.isConnected)return;
+    const onControl = document.activeElement?.matches('.pm-story button:focus-visible');
+    if(!document.hidden&&!onControl&&elapsed < duration){
+      elapsed = Math.min(duration, elapsed + Math.min(50,Math.max(0,now-last)));
       drawProgress();
-      if (elapsed === duration) {
-        if (step < scenes.length-1) show(step+1);
-        else start.hidden = false;
-      }
+      if(elapsed === duration && step < scenes.length - 1)show(step + 1);
     }
     last = now;
-    if (story.isConnected) requestAnimationFrame(tick);
-    else document.removeEventListener('visibilitychange', resetClock);
+    if(!frame&&elapsed < duration)frame = requestAnimationFrame(tick);
   }
-  show(0); select('h1').focus(); requestAnimationFrame(tick);
+  show(0);
+  title.focus({preventScroll:true});
 }

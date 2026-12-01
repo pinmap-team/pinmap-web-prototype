@@ -7,7 +7,7 @@
   const defaults={notiDeadline:false,notiNearby:false,notiReminder:false,aiDefault:false,push:false,locPerm:'none',readNoti:[],places:[],recentPlaces:[],placeLabels:{},placeDetails:{},selectedPlace:null,calendarWeekStart:'sunday',pinnedFolders:[],favOrder:[],favSort:'custom'};
   const homeWidgetIds=Object.freeze(['featured','deadlines','places','calendar','categories','recent','favorites','folders','photo-stack','deadline-stack']);
   const homeWidgetSlots=['featured','calendar','deadlines','categories','recent','end'];
-  const normalizeHiddenHomeWidgets=value=>list(value).filter(id=>id!=='end'&&homeWidgetSlots.includes(id));
+  const normalizeHiddenHomeWidgets=value=>list(value).filter(id=>id!=='end'&&id!=='featured'&&homeWidgetSlots.includes(id));
   function normalizeHomeWidgets(value){
     const seen=new Set(), placements=[];
     for(const entry of Array.isArray(value)?value:[]){
