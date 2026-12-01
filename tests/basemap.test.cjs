@@ -62,8 +62,16 @@ test('crossing the country boundary switches the live map in both directions',as
   app.mapListeners.moveend();
   await flush();
   assert.equal(controller.current,'naver');
-  assert.match(controller.setPreferredProvider('google').error,/국내는 네이버/);
-  assert.equal(controller.current,'naver');
+  assert.equal(controller.setPreferredProvider('google').current,'google');
+  await flush();
+  assert.equal(controller.current,'google');
+  app.map.getCenter=()=>({lat:35.68,lng:139.69});
+  app.mapListeners.moveend();
+  await flush();
+  app.map.getCenter=()=>({lat:37.5,lng:127});
+  app.mapListeners.moveend();
+  await flush();
+  assert.equal(controller.current,'naver','crossing regions restores the automatic provider');
 });
 
 test('a domestic Google-only coordinate has no eligible map badge',()=>{

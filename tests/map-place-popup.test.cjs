@@ -465,7 +465,7 @@ test('clicking a grouped badge at maximum zoom opens its selected place popup', 
   assert(visibilityCode);
   const context = vm.createContext({
     clusterMarkers: [], markerEntries, expandedKey: null,
-    mapProviderController: { current: 'naver' },window:{PinmapMapProviders:{placeProvider:()=> 'naver'}},
+    mapProviderController: { current: 'naver' },mapRegion:()=> 'naver',window:{PinmapMapProviders:{placeProvider:()=> 'naver'}},
     pinLayer: { removeLayer() {}, hasLayer() { return false; } },
     liveMap: { latLngToLayerPoint() { return { x: 0, y: 0 }; }, getZoom() { return 18; } },
     PinmapMapClusters: { group(entries) { return [entries]; } },
