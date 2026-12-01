@@ -91,7 +91,7 @@
       <details class="lm-map-credits"><summary aria-label="지도 출처 보기" title="지도 출처 보기">${icon('info')}</summary><div class="lm-map-credits-panel"><strong>지도 출처</strong><p data-map-credit>지도 연결 중</p></div></details>
       <div class="lm-status" role="status" hidden></div>
       <div class="lm-search-results" id="lm-search-results" role="status" aria-live="polite" hidden></div>
-      <div class="lm-provider-tabs t-tabs" role="tablist" aria-label="지도 종류"><span class="lm-provider-tabs-pill t-tabs-pill" aria-hidden="true"></span><button type="button" class="t-tab" role="tab" data-lm="map-provider" data-provider="naver" aria-selected="${window.PinmapMapProviders.isKoreanCoordinate({lat:center[0],lng:center[1]})}">네이버</button><button type="button" class="t-tab" role="tab" data-lm="map-provider" data-provider="google" aria-selected="${!window.PinmapMapProviders.isKoreanCoordinate({lat:center[0],lng:center[1]})}">구글</button></div>
+      <div class="lm-provider-tabs t-tabs" role="tablist" aria-label="지도 종류"><span class="lm-provider-tabs-pill t-tabs-pill" aria-hidden="true"></span><button type="button" class="t-tab" role="tab" data-lm="map-provider" data-provider="naver" aria-label="네이버 지도" title="네이버 지도" aria-selected="${window.PinmapMapProviders.isKoreanCoordinate({lat:center[0],lng:center[1]})}"><img class="lm-provider-logo lm-provider-logo-naver" src="img/naver-n-logo.png" alt="" aria-hidden="true"></button><button type="button" class="t-tab" role="tab" data-lm="map-provider" data-provider="google" aria-label="구글 지도" title="구글 지도" aria-selected="${!window.PinmapMapProviders.isKoreanCoordinate({lat:center[0],lng:center[1]})}"><img class="lm-provider-logo lm-provider-logo-google" src="img/google-g-logo.png" alt="" aria-hidden="true"></button></div>
       <div class="lm-drawn-actions"><button type="button" class="lm-drawn-favorites lm-heart-motion t-like${favoritesOnly?' is-active':''}" data-lm="favorite-filter" data-liked="${favoritesOnly}" aria-label="즐겨찾기 장소만 보기" aria-pressed="${favoritesOnly}" ${panelTab==='courses'?'hidden':''}><span class="lm-heart-glyph t-like-icon">${likeHeartIcon()}</span></button>${round('현재 위치로 이동','target')}</div>
       <div class="lm-list-scrim" data-lm="close-list" hidden></div><section class="lm-list-sheet" id="lm-list-sheet" role="dialog" aria-label="저장한 장소 목록" hidden></section>
       <section class="lm-selected-host" id="lm-selected-place" aria-label="이 근방 저장된 장소"></section></section>`;
@@ -103,8 +103,8 @@
     if(!pill||!active)return;
     bar.querySelectorAll('.t-tab').forEach(tab=>tab.setAttribute('aria-selected',String(tab===active)));
     if(!animate||!pill.dataset.ready)pill.style.transition='none';
-    pill.style.transform=`translateX(${active.offsetLeft}px)`;
-    pill.style.width=`${active.offsetWidth}px`;
+    pill.style.transform=`translateY(${active.offsetTop}px)`;
+    pill.style.height=`${active.offsetHeight}px`;
     if(!animate||!pill.dataset.ready){void pill.offsetWidth;pill.style.removeProperty('transition');pill.dataset.ready='true';}
   }
   window.addEventListener('resize',()=>syncProviderTabs(mapProviderController?.current||mapRegion(),false));
@@ -255,8 +255,7 @@
   }
   function clusterIcon(group) {
     const count=group.length;
-    const content=favoritesOnly?`${favoriteMarkerGlyph()}<span>+${count}</span>`:`+${count}`;
-    return L.divIcon({className:`lm-drawn-cluster${favoritesOnly?' is-favorite':''}`,html:`<span class="lm-drawn-cluster-disc" data-count="${count}">${content}</span>`,iconSize:favoritesOnly?[40,40]:[34,34],iconAnchor:favoritesOnly?[20,20]:[17,17]});
+    return L.divIcon({className:`lm-drawn-cluster${favoritesOnly?' is-favorite':''}`,html:`<span class="lm-drawn-cluster-disc" data-count="${count}">+${count}</span>`,iconSize:favoritesOnly?[40,40]:[34,34],iconAnchor:favoritesOnly?[20,20]:[17,17]});
   }
   function fitFavoritePlaces() {
     if(!liveMap)return;
@@ -604,7 +603,10 @@
   }
   function mount(followLocation=true) {
     if (!window.L) { status('지도 라이브러리를 불러오지 못했어요.'); return; }
-    liveMap = L.map('live-map-canvas',{zoomControl:false,zoomAnimation:false}).setView(center,zoom);
+    liveMap = L.map('live-map-canvas',{
+      zoomControl:false, zoomAnimation:true, markerZoomAnimation:true,
+      wheelPxPerZoomLevel:100
+    }).setView(center,zoom);
     const dismissPopupOnMapGesture=()=>{
       pendingDomesticFocus=null;
       if($('#lm-place-popup')?.hidden!==false&&!pendingPopupKey)return;

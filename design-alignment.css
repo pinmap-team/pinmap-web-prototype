@@ -3094,16 +3094,19 @@ html body .lm-drawn-map .lm-drawn-provider .lm-provider-mark{display:grid;place-
 html body .lm-drawn-map .lm-drawn-provider .lm-provider-logo{display:block;width:26px;height:26px;object-fit:contain}
 html body .lm-drawn-map .lm-drawn-provider .lm-provider-logo-naver{width:36px;height:36px}
 /* @motion
-[Map provider tab slide] indicator follows the active map
+[Map provider tab slide] indicator follows the active map vertically
 --tabs-dur: Duration
 --tabs-ease: Easing
 */
-html body .lm-drawn-map .lm-provider-tabs{--tabs-dur:250ms;--tabs-ease:cubic-bezier(.22,1,.36,1);position:absolute;z-index:650;left:28px;bottom:calc(var(--lm-drawn-sheet-height) + 25px);display:inline-flex;align-items:center;gap:3px;width:168px;height:48px;padding:3px;border-radius:48px;background:rgba(255,255,255,.9);box-shadow:0 0 10px rgba(0,0,0,.1);backdrop-filter:blur(16px)}
-html body .lm-drawn-map .lm-provider-tabs .t-tab{position:relative;z-index:1;flex:1;appearance:none;display:grid;place-items:center;height:42px;min-width:0;padding:0;border:0;border-radius:48px;background:transparent;color:#555;font:600 14px/20px var(--font-family);cursor:pointer;transition:color var(--tabs-dur) var(--tabs-ease)}
-html body .lm-drawn-map .lm-provider-tabs .t-tab[aria-selected="true"]{color:#fff}
+html body .lm-drawn-map .lm-provider-tabs{--tabs-dur:250ms;--tabs-ease:cubic-bezier(.22,1,.36,1);position:absolute;z-index:650;left:28px;bottom:calc(var(--lm-drawn-sheet-height) + 25px);display:flex;flex-direction:column;align-items:center;gap:4px;width:54px;height:106px;padding:3px;border-radius:30px;background:rgba(255,255,255,.9);box-shadow:0 0 10px rgba(0,0,0,.1);backdrop-filter:blur(16px)}
+html body .lm-drawn-map .lm-provider-tabs .t-tab{position:relative;z-index:1;flex:none;appearance:none;display:grid;place-items:center;width:48px;height:48px;min-width:48px;min-height:48px;padding:0;border:0;border-radius:50%;background:transparent;cursor:pointer;transition:filter var(--tabs-dur) var(--tabs-ease)}
+html body .lm-drawn-map .lm-provider-tabs .t-tab[data-provider="naver"]{background:#1ec800!important}
+html body .lm-drawn-map .lm-provider-tabs .lm-provider-logo{display:block;width:28px;height:28px;object-fit:contain;transition:filter var(--tabs-dur) var(--tabs-ease)}
+html body .lm-drawn-map .lm-provider-tabs .lm-provider-logo-naver{border-radius:6px}
+html body .lm-drawn-map .lm-provider-tabs .t-tab[data-provider="naver"][aria-selected="false"],html body .lm-drawn-map .lm-provider-tabs .t-tab[data-provider="google"][aria-selected="false"] .lm-provider-logo{filter:grayscale(1)}
 html body .lm-drawn-map .lm-provider-tabs .t-tab:focus-visible{outline:2px solid #282828;outline-offset:3px}
-html body .lm-drawn-map .lm-provider-tabs-pill{--ink:#fff;position:absolute;z-index:0;top:3px;left:0;width:0;height:42px;border-radius:48px;background:#282828;box-shadow:0 1px 3px rgba(0,0,0,.04),inset 0 0 0 1px color-mix(in srgb,var(--ink) 14%,transparent),inset 0 -1px 0 0 color-mix(in srgb,var(--ink) 10%,transparent);transform:translateX(0);transition:transform var(--tabs-dur) var(--tabs-ease),width var(--tabs-dur) var(--tabs-ease);pointer-events:none;will-change:transform,width}
-@media (prefers-reduced-motion:reduce){html body .lm-drawn-map .lm-provider-tabs :is(.t-tab,.lm-provider-tabs-pill){transition:none!important}}
+html body .lm-drawn-map .lm-provider-tabs-pill{position:absolute;z-index:0;top:0;left:3px;width:48px;height:48px;border-radius:50%;background:var(--color-surface);box-shadow:0 1px 5px rgba(0,0,0,.14);transform:translateY(0);transition:transform var(--tabs-dur) var(--tabs-ease),height var(--tabs-dur) var(--tabs-ease);pointer-events:none;will-change:transform,height}
+@media (prefers-reduced-motion:reduce){html body .lm-drawn-map .lm-provider-tabs :is(.t-tab,.lm-provider-tabs-pill,.lm-provider-logo){transition:none!important}}
 html body .lm-drawn-map .lm-selected-host{position:absolute;inset:0!important;z-index:680;pointer-events:none}
 html body .lm-drawn-map .lm-sheet,html body .lm-drawn-map .lm-sheet.is-half{--lm-sheet-height:min(383px,calc(100% - 144px));position:absolute;inset:auto 0 0;height:var(--lm-sheet-height);max-height:none;overflow:hidden;display:flex;flex-direction:column;border:0;border-radius:30px 30px 0 0;background:#fff!important;color:#282828!important;box-shadow:0 -4px 10px rgba(0,0,0,.1);pointer-events:auto}
 html body .lm-drawn-map .lm-sheet.is-peek{--lm-sheet-height:162px}
@@ -3189,9 +3192,8 @@ html body .lm-drawn-map .lm-drawn-marker-disc{width:34px;height:34px;display:gri
 html body .lm-drawn-map .lm-drawn-marker-disc :is(svg,img){display:block;width:18px!important;height:18px!important;color:#fff}
 html body .lm-drawn-map .lm-drawn-marker-disc img.pm-category-icon{filter:contrast(1.3)}
 html body .lm-drawn-map .lm-drawn-marker.is-favorite .lm-drawn-marker-disc,html body .lm-drawn-map .lm-drawn-cluster.is-favorite .lm-drawn-cluster-disc{background:var(--color-accent-strong);color:#fff}
-html body .lm-drawn-map .lm-drawn-marker.is-favorite .lm-favorite-marker-glyph,html body .lm-drawn-map .lm-drawn-cluster.is-favorite .lm-favorite-marker-glyph{display:block;width:20px!important;height:20px!important;color:#fff}
-html body .lm-drawn-map .lm-drawn-cluster.is-favorite .lm-drawn-cluster-disc{width:40px;height:40px;gap:1px}
-html body .lm-drawn-map .lm-drawn-cluster.is-favorite .lm-favorite-marker-glyph{flex:none;width:15px!important;height:15px!important}
+html body .lm-drawn-map .lm-drawn-marker.is-favorite .lm-favorite-marker-glyph{display:block;width:20px!important;height:20px!important;color:#fff}
+html body .lm-drawn-map .lm-drawn-cluster.is-favorite .lm-drawn-cluster-disc{width:40px;height:40px}
 html body .lm-drawn-map .lm-drawn-cluster{z-index:400!important;background:transparent!important;border:0!important}
 html body .lm-drawn-map .lm-drawn-cluster-disc{width:34px;height:34px;display:flex;align-items:center;justify-content:center;gap:0;overflow:hidden;border:2px solid #fff;border-radius:50%;background:#282828;color:#fff;box-shadow:0 0 10px rgba(0,0,0,.15);font:700 13px/1 var(--font-family)}
 html body .lm-drawn-map .lm-drawn-cluster-disc :is(svg,img){display:block;flex:none;width:15px!important;height:15px!important;color:#fff}
