@@ -32,22 +32,33 @@ function dtEventInfo(events){
 function dtGallery(x){
   const images = [...new Set((Array.isArray(x.photos) ? x.photos : []).filter(image => typeof image === 'string' && image.length <= 125000 && /^data:image\/(?:jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/.test(image)))].slice(0,20);
   if (images.length < 2 || pinmapAnalysisFailure(x)) return libThumb(x)+(x.galleryLoading?'<span class="dt-gallery-loading" role="status">사진을 불러오는 중…</span>':'');
-  return `<div class="dt-gallery" role="region" aria-label="게시물 사진" aria-roledescription="캐러셀">
+  return `<div class="dt-gallery dt-gallery-mosaic" role="region" aria-label="게시물 사진" aria-roledescription="캐러셀">
+    <img class="dt-gallery-backdrop" src="${esc(images[0])}" alt="" aria-hidden="true" draggable="false">
     <div class="dt-gallery-track" tabindex="0" aria-label="게시물 사진, 좌우 방향키로 넘기기">${images.map((image,index)=>`<div class="dt-gallery-slide" role="group" aria-label="${index+1} / ${images.length}"><img src="${esc(image)}" alt="게시물 사진 ${index+1}" loading="${index?'lazy':'eager'}" draggable="false"></div>`).join('')}</div>
     <div class="dt-gallery-controls"><span class="pickdots dt-gallery-dots${images.length>14?' is-long':''}" aria-hidden="true">${images.map((_,i)=>`<i class="${i===0?'on':''}"></i>`).join('')}</span><span class="sr dt-gallery-status" role="status" aria-live="polite">1 / ${images.length}</span></div>
   </div>`;
 }
-function dtGallerySync(track){
-  const gallery=track.closest('.dt-gallery');if(!gallery||!track.clientWidth)return;
-  const index=Math.max(0,Math.min(track.children.length-1,Math.round(track.scrollLeft/track.clientWidth)));
+function dtGalleryIndex(track){
+  const slides=Array.from(track.children);
+  if(!slides.length)return 0;
+  const first=slides[0].offsetLeft;
+  return slides.reduce((best,slide,index)=>Math.abs(slide.offsetLeft-first-track.scrollLeft)<Math.abs(slides[best].offsetLeft-first-track.scrollLeft)?index:best,0);
+}
+function dtGallerySetActive(track,index){
+  const gallery=track.closest('.dt-gallery');if(!gallery)return;
   gallery.querySelector('.dt-gallery-status').textContent=`${index+1} / ${track.children.length}`;
   gallery.querySelectorAll('.dt-gallery-dots i').forEach((dot,i)=>dot.classList.toggle('on',i===index));
 }
+function dtGallerySync(track){
+  if(!track?.children.length)return;
+  dtGallerySetActive(track,dtGalleryIndex(track));
+}
 function dtGalleryMove(track,step){
-  if(!track||!track.clientWidth)return;
-  const index=Math.max(0,Math.min(track.children.length-1,Math.round(track.scrollLeft/track.clientWidth)+step));
-  track.scrollTo({left:index*track.clientWidth,behavior:'instant'});
-  dtGallerySync(track);
+  if(!track?.children.length)return;
+  const index=Math.max(0,Math.min(track.children.length-1,dtGalleryIndex(track)+step));
+  const reducedMotion=typeof matchMedia==='function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
+  track.scrollTo({left:track.children[index].offsetLeft-track.children[0].offsetLeft,behavior:reducedMotion?'instant':'smooth'});
+  dtGallerySetActive(track,index);
 }
 
 detail = function(){
@@ -72,7 +83,9 @@ detail = function(){
     const cover=`<img class="dt-extraction-cover" src="${esc(favorite.photo||PM_ENV.placeholderImage)}" alt="">`;
     const placeCover=located ? `<button type="button" class="dt-extraction-map-button" data-dt-map-place="${esc(favorite.id)}" aria-label="${esc(favorite.title)} 지도에서 보기" title="지도에서 보기">${cover}<span class="dt-extraction-map-indicator" aria-hidden="true">${icon('pin')}</span></button>`
       : `<span class="dt-extraction-map-button dt-extraction-photo-only">${cover}</span>`;
-    return `<li class="dt-extraction-place">${placeCover}<div class="dt-extraction-copy"><div class="dt-extraction-heading"><strong>${esc(place.name || '이름 확인 필요')}</strong></div>${addressInfo}</div><button type="button" class="dt-extraction-heart lm-heart-motion t-like${favorite.favorite?' is-active':''}" data-fav-place-id="${esc(favorite.id)}" data-liked="${!!favorite.favorite}" aria-pressed="${!!favorite.favorite}" aria-label="${esc(favorite.title)} 장소 즐겨찾기"><span class="lm-heart-glyph t-like-icon">${likeHeartIcon()}</span></button></li>`;
+    const searchName=String(place.name||'').trim();
+    const naverSearch=!located&&searchName ? `<a class="dt-extraction-naver-search" href="https://map.naver.com/p/search/${encodeURIComponent(searchName)}" target="_blank" rel="noopener noreferrer" aria-label="${esc(searchName)} 네이버지도에서 검색">${icon('search')}네이버지도에서 검색</a>` : '';
+    return `<li class="dt-extraction-place">${placeCover}<div class="dt-extraction-copy"><div class="dt-extraction-heading"><strong>${esc(place.name || '이름 확인 필요')}</strong></div>${addressInfo}${naverSearch}</div><button type="button" class="dt-extraction-heart lm-heart-motion t-like${favorite.favorite?' is-active':''}" data-fav-place-id="${esc(favorite.id)}" data-liked="${!!favorite.favorite}" aria-pressed="${!!favorite.favorite}" aria-label="${esc(favorite.title)} 장소 즐겨찾기"><span class="lm-heart-glyph t-like-icon">${likeHeartIcon()}</span></button></li>`;
   }).join('')}</ul></section>` : '';
   const eventInfo=dtEventInfo(x.events);
   const memoInfo = `<section class="dtsec dtmemo"><div class="dtsechead"><h2>내 메모</h2></div><button type="button" class="dtmemobox" data-action="edit" aria-label="메모 수정"><span>${esc(x.memo || '아직 메모가 없어요. 눌러서 남겨 보세요.')}</span>${icon('chevron')}</button></section>`;
@@ -112,8 +125,8 @@ detail = function(){
       </div>
     </div>
     <div class="dtmenu" id="dtmenu" role="menu" aria-label="콘텐츠 메뉴" hidden>
-      <button type="button" role="menuitem" data-action="edit">${icon('pen')}수정</button>
-      <button type="button" role="menuitem" class="dtmenu-danger" data-unsave="${x.id}">${icon('trash')}삭제</button>
+      <button type="button" role="menuitem" data-action="edit">${icon('pen')}<span class="dtmenu-label">수정</span></button>
+      <button type="button" role="menuitem" class="dtmenu-danger" data-unsave="${x.id}">${icon('trash')}<span class="dtmenu-label">삭제</span></button>
     </div>
     <section class="dtsheet" id="detail-info" aria-label="콘텐츠 상세 정보">
       <button type="button" class="dt-sheet-handle" data-action="dtsheettoggle" aria-label="상세 정보 펼치기" aria-controls="detail-info" aria-expanded="false"><span aria-hidden="true"></span></button>

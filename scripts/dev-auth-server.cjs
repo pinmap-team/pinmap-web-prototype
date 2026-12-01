@@ -4,7 +4,9 @@ const fs=require('node:fs/promises');
 const path=require('node:path');
 const root=path.resolve(__dirname,'..');
 const backend='https://pinmap-backend.vercel.app';
-const apiMethods=new Map([['/api/auth/config','GET'],['/api/billing/config','GET'],['/api/billing/account','GET'],['/api/map-config','GET'],['/api/auth/test-login','POST'],['/api/content-save','GET'],['/api/content-gallery','POST'],['/api/content-photo','GET']]);
+const localNaverOrigin=process.env.PINMAP_LOCAL_NAVER_ORIGIN;
+const localNaverToken=process.env.PINMAP_EXTRACTOR_TOKEN;
+const apiMethods=new Map([['/api/auth/config','GET'],['/api/billing/config','GET'],['/api/billing/account','GET'],['/api/map-config','GET'],['/api/auth/test-login','POST'],['/api/content-save','GET'],['/api/content-gallery','POST'],['/api/content-photo','GET'],['/api/naver-place','POST'],['/api/walking-route','POST'],['/api/course-recommend','POST']]);
 const types={'.html':'text/html; charset=utf-8','.js':'text/javascript; charset=utf-8','.css':'text/css; charset=utf-8','.json':'application/json','.geojson':'application/geo+json','.svg':'image/svg+xml','.png':'image/png','.jpg':'image/jpeg','.webp':'image/webp','.woff2':'font/woff2'};
 const server=http.createServer(async(req,res)=>{
   const url=new URL(req.url,'http://localhost');
@@ -16,8 +18,26 @@ const server=http.createServer(async(req,res)=>{
       if(req.method==='POST')headers['Content-Type']='application/json';
       // Forward only the supported test mode, never client credentials.
       let testBody={};
-      if(req.method==='POST'){let raw='';for await(const chunk of req){raw+=chunk;if(raw.length>1024)throw new Error('body too large');}const input=JSON.parse(raw||'{}');if(url.pathname==='/api/content-gallery'&&Object.keys(input).length===1&&/^[a-f\d]{8}-[a-f\d]{4}-[a-f\d]{4}-[a-f\d]{4}-[a-f\d]{12}$/i.test(input.content_id||''))testBody={content_id:input.content_id};else if(input.mode==='new'&&Object.keys(input).length===1)testBody={mode:'new'};else if(Object.keys(input).length)throw new Error('unsupported test input');}
-      const response=await fetch(backend+url.pathname+url.search,{method:req.method,headers,...(req.method==='POST'?{body:JSON.stringify(testBody)}:{}),signal:AbortSignal.timeout(35000)});
+      if(req.method==='POST'){let raw='';for await(const chunk of req){raw+=chunk;if(raw.length>1024)throw new Error('body too large');}const input=JSON.parse(raw||'{}');const validPoint=point=>Array.isArray(point)&&point.length===2&&Number.isFinite(point[0])&&Number.isFinite(point[1])&&point[0]>=33&&point[0]<=39.5&&point[1]>=124&&point[1]<=132;if(url.pathname==='/api/content-gallery'&&Object.keys(input).length===1&&/^[a-f\d]{8}-[a-f\d]{4}-[a-f\d]{4}-[a-f\d]{4}-[a-f\d]{12}$/i.test(input.content_id||''))testBody={content_id:input.content_id};else if(url.pathname==='/api/naver-place'&&typeof input.name==='string'&&input.name.length<=100&&(!input.area_hint||typeof input.area_hint==='string'&&input.area_hint.length<=100)&&Object.keys(input).every(key=>['name','area_hint'].includes(key)))testBody={name:input.name,area_hint:input.area_hint||''};else if(url.pathname==='/api/walking-route'&&input.action==='walking_route'&&validPoint(input.start)&&validPoint(input.end)&&Object.keys(input).length===3)testBody={action:'walking_route',start:input.start,end:input.end};else if(url.pathname==='/api/course-recommend'&&input.action==='course_recommend'&&Array.isArray(input.place_ids)&&input.place_ids.length>=3&&input.place_ids.length<=20&&new Set(input.place_ids).size===input.place_ids.length&&input.place_ids.every(id=>typeof id==='string'&&/^place:[a-f\d-]{36}:\d{1,2}$/i.test(id))&&Number.isInteger(input.count)&&input.count>=3&&input.count<=5&&input.count<=input.place_ids.length&&typeof input.theme==='string'&&input.theme.length<=80&&Object.keys(input).length===4)testBody={action:'course_recommend',place_ids:input.place_ids,count:input.count,theme:input.theme};else if(input.mode==='new'&&Object.keys(input).length===1)testBody={mode:'new'};else if(Object.keys(input).length)throw new Error('unsupported test input');}
+      if(url.pathname==='/api/naver-place'&&localNaverOrigin&&localNaverToken){
+        if(!/^Bearer \S+$/.test(headers.Authorization||'')){res.writeHead(401,{'Content-Type':'application/json; charset=utf-8'});res.end(JSON.stringify({error:'authentication_required'}));return;}
+        const origin=new URL(localNaverOrigin);
+        if(origin.protocol!=='http:'||!['127.0.0.1','localhost'].includes(origin.hostname)||origin.username||origin.password)throw new Error('invalid local Naver origin');
+        const response=await fetch(new URL('/resolve-places',origin),{method:'POST',headers:{Authorization:`Bearer ${localNaverToken}`,'Content-Type':'application/json'},body:JSON.stringify({places:[testBody]}),signal:AbortSignal.timeout(25000)});
+        if(!response.ok)throw new Error('Naver lookup failed');
+        const lookup=(await response.json())?.places?.[0]?.map_lookup;
+        const clean=value=>String(value||'').replace(/<[^>]*>/g,'').replace(/\s+/g,' ').trim();
+        const comparable=value=>clean(value).normalize('NFKC').toLocaleLowerCase('ko').replace(/[^\p{L}\p{N}]/gu,'');
+        const matches=(lookup?.provider==='naver_local_search'&&Array.isArray(lookup.candidates)?lookup.candidates:[])
+          .filter(item=>comparable(item.name)===comparable(testBody.name)&&(!testBody.area_hint||comparable(item.address).includes(comparable(testBody.area_hint))))
+          .map(item=>({name:clean(item.name),address:clean(item.address),lat:Number(item.coordinates?.lat),lng:Number(item.coordinates?.lng)}))
+          .filter(item=>item.address&&item.lat>=33&&item.lat<=39&&item.lng>=124&&item.lng<=132);
+        const unique=[...new Map(matches.map(item=>[`${item.lat},${item.lng}`,item])).values()];
+        const body=unique.length===1?{status:'matched',...unique[0],source:'naver_local_search'}:{status:unique.length?'ambiguous':'not_found'};
+        res.writeHead(200,{'Content-Type':'application/json; charset=utf-8','Cache-Control':'no-store'});res.end(JSON.stringify(body));return;
+      }
+      const backendPath=['/api/walking-route','/api/course-recommend'].includes(url.pathname)?'/api/map-config':url.pathname;
+      const response=await fetch(backend+backendPath+url.search,{method:req.method,headers,...(req.method==='POST'?{body:JSON.stringify(testBody)}:{}),signal:AbortSignal.timeout(35000)});
       res.writeHead(response.status,{'Content-Type':response.headers.get('Content-Type')||'application/json; charset=utf-8','Cache-Control':'no-store'});
       res.end(Buffer.from(await response.arrayBuffer()));
     }catch{res.writeHead(502,{'Content-Type':'application/json; charset=utf-8'});res.end(JSON.stringify({error:'서버 연결을 확인해 주세요.'}));}

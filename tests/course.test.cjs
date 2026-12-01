@@ -6,6 +6,30 @@ const PinmapPlaces=require('../place-state.js');
 const source = fs.readFileSync(require('node:path').join(__dirname, '../course.js'), 'utf8');
 const mapCourseListSource = fs.readFileSync(require('node:path').join(__dirname, '../map-course-list.js'), 'utf8');
 
+test('AI recommendation opens an editable course draft without saving it', async () => {
+  const match=source.match(/  async function recommendAi\(form\)\{[\s\S]*?\n  \}\n  document\.addEventListener\('submit'/);
+  assert(match);
+  const ids=[0,1,2].map(index=>`place:123e4567-e89b-42d3-a456-426614174000:${index}`);
+  const places=ids.map(id=>({id})),submit={disabled:false,textContent:''},error={hidden:true,textContent:''};
+  let opened=null,closed=false;
+  const context=vm.createContext({
+    aiRecommending:false,aiController:null,aiCandidates:()=>places,AbortController,page:'courses',
+    PinmapAuth:{ready:async()=>({auth:{getSession:async()=>({data:{session:{access_token:'token'}}})}})},
+    fetch:async(_url,options)=>{assert.equal(JSON.parse(options.body).action,'course_recommend');assert.deepEqual(JSON.parse(options.body).place_ids,ids);
+      return {ok:true,json:async()=>({title:'추천 코스',reason:'가까운 장소',place_ids:ids})};},
+    document:{querySelector:()=>({open:true,close(){closed=true;}})},
+    openCourse:value=>{opened=value;},newId:()=> 'new-course',today:'2026-11-30',
+    toast:()=>{},Set,JSON,Number
+  });
+  vm.runInContext(match[0].replace(/\n  document\.addEventListener\('submit'$/, ''),context);
+  const form={elements:{count:{value:'3'},theme:{value:'카페'}},querySelector:selector=>selector==='[type="submit"]'?submit:error};
+  await vm.runInContext('recommendAi(form)',Object.assign(context,{form}));
+  assert.equal(opened.title,'추천 코스');
+  assert.deepEqual([...opened.days[0].map(stop=>stop.id)],ids);
+  assert.equal(opened.aiReason,'가까운 장소');
+  assert.equal(closed,true);
+});
+
 test('walking route keeps successful legs visible when another leg fails', async () => {
   const drawSource = source.match(/  async function drawWalkingRoute\([\s\S]*?\n  }\n  \/\/ 지도 화면/);
   assert(drawSource, 'course route renderer exists');

@@ -12,7 +12,7 @@ test('favorite filter keeps the current sheet height and selected tab',()=>{
   const input={value:'',blur(){}};
   const context=vm.createContext({
     document:{addEventListener(type,handler){if(type==='click')click=handler}},
-    favoritesOnly:false,sheetStage:'half',panelTab:'courses',
+    favoritesOnly:false,sheetStage:'half',sheetHeight:null,panelTab:'courses',
     playHeartMotion(){},selectCategory(){},showResults(){},refreshRecentSearches(){},markers(){},
     setSheetStage(stage){stages.push(stage)},requestAnimationFrame(){},fitFavoritePlaces(){},
     $:selector=>selector==='#lm-search input'?input:selector==='#app .live-map'?{classList:{remove(){}}}:{setAttribute(){}},
@@ -89,20 +89,20 @@ test('favorite filter uses mint star markers and grouped badges',()=>{
   assert.match(css,/\.lm-drawn-marker\.is-favorite \.lm-favorite-marker-glyph[^\n]*color:#fff/);
 });
 
-test('selected badge moves between the fixed detail card and the controls',()=>{
+test('selected geographic badge aligns between the detail card and controls',()=>{
   const code=source.match(/  function expandPlace\(place,moveMap=true,scrollCard=true,showPopup=false\) \{[\s\S]*?\n  \}/)?.[0];
   assert.ok(code);
   const calls=[];
   const place={placeId:'saved:1',lat:37.55,lng:126.92,coordinateSource:'naver'};
   const context=vm.createContext({
     mapProviderController:{current:'naver',selectPlace(){}},markerEntries:new Map([[place.placeId,{place,marker:{}}]]),
-    expandedKey:null,placeKey:value=>value.placeId,clearSelection(){},syncMarkerVisibility(){},updateMarker(){},
+    expandedKey:null,pendingDomesticFocus:null,placeKey:value=>value.placeId,clearSelection(){},syncMarkerVisibility(){},updateMarker(){},refreshSheetPlaces(){},
     window:{PinmapFx:{landCard(){}}},document:{querySelectorAll:()=>[]},
     $:selector=>selector==='#lm-place-popup'?{getBoundingClientRect:()=>({bottom:347})}:
       selector==='#app .lm-drawn-actions'?{getBoundingClientRect:()=>({top:579})}:
       selector==='#app .lm-header'?{offsetHeight:132}:
       selector==='#lm-selected-place .lm-sheet'?{offsetHeight:162}:{hidden:false},
-    openPlacePopup(){calls.push('popup')},
+    raiseSheetForPlacePopup(){},openPlacePopup(){calls.push('popup')},
     liveMap:{getZoom:()=>15,getSize:()=>({x:402,y:874}),getContainer:()=>({getBoundingClientRect:()=>({top:0})}),
       project:()=>({add:([,dy])=>({dy})}),unproject:point=>point,setView:point=>calls.push(point)}
   });
@@ -115,5 +115,5 @@ test('selected badge moves between the fixed detail card and the controls',()=>{
 test('rebuilding the nearby sheet resynchronizes the floating button offset',()=>{
   const code=source.match(/  function renderSheet\(\) \{[\s\S]*?\n  \}/)?.[0];
   assert.ok(code);
-  assert.match(code,/host\.innerHTML=[\s\S]*?setSheetStage\(sheetStage\);[\s\S]*?bindSheetHandle/);
+  assert.match(code,/host\.innerHTML=[\s\S]*?if\(sheetHeight===null\)setSheetStage\(sheetStage\);else setSheetHeight\(sheetHeight\);[\s\S]*?bindSheetHandle/);
 });

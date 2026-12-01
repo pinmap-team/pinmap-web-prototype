@@ -130,35 +130,33 @@ test('map search refreshes on every Korean IME input event',()=>{
   assert.deepEqual(values,['ㄱ','가','가게']);
 });
 
-test('account loading home shows skeleton instead of an empty account and keeps the add menu',()=>{
+test('account loading home shows the shared spinner and keeps the add menu',()=>{
   // 2026-11-23: 추가 메뉴는 홈 본문 대신 하단 메뉴 가운데에서 그려요(homeAddMarkup).
   const source=read('home.js'),start=source.indexOf('const homeAddMarkup = '),end=source.indexOf('\n};',start)+3;
-  const app=read('app.js'),slotStart=app.indexOf('const pendingSkeletonSlots = '),slotEnd=app.indexOf('\nconst readyPlaces',slotStart);
-  const html=vm.runInNewContext(app.slice(slotStart,slotEnd)+source.slice(start,end)+';pages.home()+homeAddMarkup();',{
+  const html=vm.runInNewContext(source.slice(start,end)+';pages.home()+homeAddMarkup();',{
     PM_ENV:{development:true,requiresAuth:true},window:{PinmapAccountLoaded:false,PinmapAccountLoadError:false},items:[],pages:{},preferences:[],interestOptions:[],homePicks:()=>[],icon:()=>'<svg></svg>',
     homeCategoryChips:()=>'',stripBar:()=>'',calWidget:()=>'<section id="calendar"></section>',subWidgets:()=>'<section>최근 저장한 목록</section>',
     homeWidgetLayout:sections=>sections.map(([,content])=>content).join(''),PM_IMG:{logo:'logo.png'}
   });
-  assert(html.includes('data-state="loading" aria-busy="true"'));
-  assert(html.includes('class="pick pm-skel-pick"'));
-  assert.equal((html.match(/class="pick pm-skel-pick"/g)||[]).length,3);
-  assert(html.includes('class="mainpick" data-placeholder="true" aria-hidden="true"'));
-  assert(html.includes('class="pickimg pm-skel-hero"'));
-  assert(!html.includes('pm-skel-line'));
-  assert(!html.includes('class="picktext"'));
-  assert(html.includes('class="hwidget calw pm-skel-calendar"'));
-  assert(html.includes('class="strip pm-skel-strip"'));
-  assert(html.includes('class="chiprows homecategories pm-skel-categories"'));
-  assert(html.includes('class="recentw pm-skel-recent"'));
+  assert(html.includes('class="pm-loading pm-account-loading"'));
+  assert(html.includes('class="pm-spinner" aria-hidden="true"'));
+  assert(!html.includes('pm-skel-'));
+  assert(!html.includes('t-skel'));
   assert(!html.includes('첫 콘텐츠를 저장해 볼까요?'));
   assert(!html.includes('이 날짜에 등록된 일정이 없어요.'));
   assert(!html.includes('data-detail='));
   assert.equal((html.match(/data-action="addoptions"/g)||[]).length,1);
   assert(html.includes('class="home-add-fab t-goo-main"'));
-  assert(!html.includes('저장한 콘텐츠 불러오는 중'));
+  assert(html.includes('aria-label="저장한 콘텐츠 불러오는 중"'));
   assert(html.includes('class="home-add-menu t-goo-anchor"'));
   assert.equal((html.match(/class="t-goo-blob"/g)||[]).length,3);
   assert.equal((html.match(/class="t-goo-item"/g)||[]).length,3);
+  const blobOffsets=[...html.matchAll(/<circle class="t-goo-blob"[^>]*style="([^"]+)"/g)].map(match=>match[1]);
+  const buttonOffsets=[...html.matchAll(/<button[^>]*class="t-goo-item" style="([^"]+)"/g)].map(match=>match[1]);
+  const originalFan=['--fx:-54px;--fy:-34px;--i:0','--fx:0px;--fy:-64px;--i:1','--fx:54px;--fy:-34px;--i:2'];
+  assert.deepEqual(blobOffsets,originalFan,'liquid blobs use the original fan height');
+  assert.deepEqual(buttonOffsets,originalFan,'buttons remain aligned with their liquid blobs');
+  assert.match(read('design-alignment.css'),/\.bottomnav \.home-add-menu\.t-goo-anchor\{[^}]*top:-76px/,'the main plus button keeps its raised position');
   assert(html.includes('aria-expanded="false" aria-controls="home-add-options"'));
   assert(html.includes('data-action="zipimport"'));
   assert(html.includes('data-action="linkimport"'));
@@ -170,6 +168,17 @@ test('account loading home shows skeleton instead of an empty account and keeps 
   assert(!html.includes('최근 저장한 목록'));
   assert(!html.includes('선택한 관심사에 맞는 저장 콘텐츠가 아직 없어요.'));
   assert(!html.includes('id="calendar"'));
+});
+test('account loading collection uses the shared spinner and shows real cards after loading',()=>{
+  const source=read('collection.js');
+  const start=source.indexOf('resultCards = function(){');
+  const end=source.indexOf('\n};',start)+3;
+  const context={PM_ENV:{requiresAuth:true},items:[],window:{PinmapAccountLoaded:false,PinmapAccountLoadError:false},accountResultCards:()=>'<div class="cf-grid">saved cards</div>'};
+  vm.runInNewContext(source.slice(start,end),context);
+  assert(context.resultCards().includes('class="pm-spinner"'));
+  assert(!context.resultCards().includes('pm-skel-'));
+  context.window.PinmapAccountLoaded=true;
+  assert.equal(context.resultCards(),'<div class="cf-grid">saved cards</div>');
 });
 test('home replaces the first-save prompt with account content after loading',()=>{
   const source=read('home.js');

@@ -46,9 +46,31 @@ test('post detail renders each extracted place scene instead of repeating the po
   const html=context.detail();
   assert.deepEqual([...html.matchAll(/<img class="dt-extraction-cover" src="([^"]+)"/g)].map(match=>match[1]),[first,second]);
   assert.equal((html.match(/data-dt-map-place=/g)||[]).length,1);
+  assert.match(html,/href="https:\/\/map\.naver\.com\/p\/search\/%EB%91%98%EC%A7%B8%20%EC%B9%B4%ED%8E%98" target="_blank" rel="noopener noreferrer"/);
+  assert.equal((html.match(/dt-extraction-naver-search/g)||[]).length,1,'only the place without coordinates has an external search');
   assert.doesNotMatch(html,/dt-extraction-map-preview/);
   assert.match(html,/인천공항 제2여객터미널 지하 1층 서편/);
   assert.doesNotMatch(html,/지도에 표시할 정확한 위치 정보가 없어요/);
+});
+
+test('each unlocated place searches Naver Map with its own name only',()=>{
+  const item={id:1,title:'게시물',type:'맛집/카페',source:'Instagram',photo:'cover',
+    extractionPlaces:[{name:'앤트러사이트 연희점',address:'서울 서대문구'},
+      {name:'박서보 미술관',address:'제주'}, {name:'',address:'주소만 있음'}],
+    mapLocations:[],events:[],desc:'',favorite:false};
+  const context={items:[item],detailId:1,page:'detail',pages:{},actions:{},paths:{},window:{},
+    document:{addEventListener(){}},addEventListener(){},$:()=>({addEventListener(){}}),
+    MutationObserver:class{observe(){}},requestAnimationFrame(){},PinmapPlaces:Places,
+    PM_ENV:{placeholderImage:'placeholder'},pinmapAnalysisFailure:()=>null,typeOf:()=>({place:true}),
+    libThumb:()=>'',esc:value=>String(value),icon:()=>'<svg></svg>',likeHeartIcon:()=>'<svg></svg>',
+    savedAgo:()=>'',shortType:()=>''};
+  vm.runInNewContext(fs.readFileSync('detail.js','utf8'),context);
+  const html=context.detail();
+  const urls=[...html.matchAll(/class="dt-extraction-naver-search" href="([^"]+)"/g)].map(match=>match[1]);
+  assert.deepEqual(urls,[
+    `https://map.naver.com/p/search/${encodeURIComponent('앤트러사이트 연희점')}`,
+    `https://map.naver.com/p/search/${encodeURIComponent('박서보 미술관')}`]);
+  assert.doesNotMatch(urls.join(' '),/서울|제주|%EC%84%9C%EC%9A%B8/);
 });
 
 test('saved Instagram detail omits the manual cover refresh button',()=>{
