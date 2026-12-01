@@ -49,7 +49,7 @@ function pickCard({x, id}, i, total = 1){
   const desc = (x.desc || '').trim().replace(/[.。]+$/, '');
   return `<button class="pick${fit ? ' has-fit' : ''}" data-detail="${x.id}" data-i="${i}">
     <span class="pickimg">${libThumb(x)}</span>
-    ${fit ? `<span class="pick-fit" data-pickfit>${icon('spark')}<span>관심</span></span>` : ''}
+    ${fit ? `<span class="pick-fit" data-pickfit>${icon('spark')}<span>관심사 기반 추천</span></span>` : ''}
     <span class="pickword" aria-hidden="true">${esc(tag)}</span>
     <span class="picktext"><b>${esc(x.title)}</b>${desc ? `<small>${esc(desc)}</small>` : ''}</span>
     ${total > 1 ? `<span class="pickdots" aria-hidden="true">${Array.from({length:total}, (_, j) => `<i class="${j === i ? 'on' : ''}"></i>`).join('')}</span>` : ''}

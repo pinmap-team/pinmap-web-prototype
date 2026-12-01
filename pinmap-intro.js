@@ -1,5 +1,5 @@
 // Shown after account sign-in and when replayed from the guide.
-function showPinmapIntro(main, enterApp, onExit) {
+function showPinmapIntro(main, enterApp, onExit, onBack) {
   const scenes = [
     {
       id:'search', name:'저장 검색', title:['그때 저장한 콘텐츠가 있나요?', '바로 찾아보세요.'],
@@ -38,7 +38,7 @@ function showPinmapIntro(main, enterApp, onExit) {
         <i>${icon('bell')}</i>
       </div>
     </div>
-    <footer><button type="button" class="story-start filled">다음</button></footer>`;
+    <footer>${onBack ? '<button type="button" class="story-back">이전</button>' : ''}<button type="button" class="story-start filled">다음</button></footer>`;
   main.append(story);
   const select = selector => story.querySelector(selector);
   const bars = [...story.querySelectorAll('nav button')];
@@ -77,6 +77,7 @@ function showPinmapIntro(main, enterApp, onExit) {
     }
     bars.forEach((bar,j) => bar.setAttribute('aria-current',i === j ? 'step' : 'false'));
     start.textContent = i === scenes.length - 1 ? '시작하기' : '다음';
+    if(back) back.hidden = i !== 0;
     drawProgress();
     if(!reducedMotion&&!frame)frame = requestAnimationFrame(tick);
   }
@@ -86,7 +87,15 @@ function showPinmapIntro(main, enterApp, onExit) {
   // 2026-12-01: 이용 가이드에서 다시 볼 때는 오른쪽 위 '종료하기'로 바로 닫아요.
   if(onExit) select('.story-exit').onclick = () => { cancelAnimationFrame(frame); frame = 0; onExit(); };
   bars.forEach((bar,i) => bar.onclick = () => show(i));
-  stage.addEventListener('click', () => { if(step < scenes.length - 1)show(step + 1); });
+  // 2026-12-01: 그림의 왼쪽을 누르면 이전 장면, 오른쪽을 누르면 다음 장면. 첫 장면 왼쪽·마지막 장면 오른쪽은 아무 일도 없어요.
+  stage.addEventListener('click', event => {
+    const box = stage.getBoundingClientRect();
+    const next = event.clientX < box.left + box.width / 2 ? step - 1 : step + 1;
+    if(next >= 0 && next < scenes.length)show(next);
+  });
+  // 2026-12-01: 첫 장면에만 '이전' 버튼 — 누르면 로그인 전 화면으로 돌아가요.
+  const back = select('.story-back');
+  if(back) back.onclick = () => { cancelAnimationFrame(frame); frame = 0; onBack(); };
   start.onclick = () => step < scenes.length - 1 ? show(step + 1) : finish(start);
   story.addEventListener('keydown', event => {
     const direction = {ArrowLeft:-1, ArrowRight:1}[event.key];

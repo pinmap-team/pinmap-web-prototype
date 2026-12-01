@@ -4076,3 +4076,24 @@ html body svg.icon.pm-fill-icon path.pm-fill-path{fill:currentColor!important;st
 /* 2026-12-01: 이용 가이드 > 온보딩 다시 보기 — 오른쪽 위 종료하기(처음 온보딩의 '종료하기'와 같은 글자 버튼). */
 .pm-story .story-top{display:flex;justify-content:flex-end;margin:calc(-1 * var(--space-md)) calc(-1 * var(--space-xs)) var(--space-xs)}
 .pm-story .story-exit{min-width:44px;min-height:44px;padding:0 var(--space-xs);font:var(--type-label-md);color:var(--color-secondary)}
+
+/* 2026-12-01: 계정 관리의 로그아웃 | 회원 탈퇴를 화면 맨 아래에 둠(내용이 길면 내용 뒤에 이어서). */
+html body .main:has(>.accountpage){padding-bottom:0!important}
+html body .accountpage{min-height:calc(100dvh - var(--acc-top,32px))!important}
+html body .accountpage .account-exit{margin-top:auto!important;padding-top:var(--space-2xl);padding-bottom:max(var(--space-lg),env(safe-area-inset-bottom))}
+
+/* 2026-12-01: 홈 메인 카드 칩 문구 '관심사 기반 추천' — 글자 13px(사진 위 작은 표시라 최소 14px의 예외), 칩이 길어진 만큼 카테고리 글자 자리 조정. */
+html body .mainpick .pick .pick-fit{font-size:13px;line-height:16px;height:26px;gap:3px;padding:0 10px 0 7px}
+html body .mainpick .pick .pick-fit>span{display:block;height:16px;transform:none}
+html body .mainpick .pick .pick-fit svg.icon{display:block;width:14px!important;height:14px!important}
+html body .mainpick .pick.has-fit .pickword{right:150px}
+html body .mainpick .pick .pick-fit svg.icon{transform:translateY(-.5px)}
+html body .mainpick .pick .pick-fit{top:calc(var(--space-md) + var(--space-xs) / 2 + 2.5px)}
+
+/* 2026-12-01: 소개 화면 첫 장면 '이전' 버튼 — '다음'과 같은 높이, 훨씬 좁은 회색 버튼. */
+.pm-story footer{display:flex;gap:var(--space-sm)}
+.pm-story .story-start{flex:1 1 auto;width:auto}
+.pm-story .story-back{flex:0 0 88px;min-height:56px;border-radius:var(--rounded-md);background:var(--color-disabled);color:var(--color-on-surface);font:var(--type-label-md)}
+.pm-story .story-back:active{filter:brightness(.95)}
+.pm-story .story-back[hidden]{display:none}
+.pm-story .story-stage{cursor:pointer}

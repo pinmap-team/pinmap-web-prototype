@@ -45,7 +45,14 @@ if (PM_ENV.requiresAuth) (() => {
       } catch {
         if (isCurrent()) toast('온보딩을 저장하지 못했어요. 다시 눌러 주세요.');
       } finally { saving = false; }
-    }, replay ? () => { panel.remove(); app.inert = false; previousFocus?.focus(); } : null);
+    }, replay ? () => { panel.remove(); app.inert = false; previousFocus?.focus(); } : null,
+    replay ? () => { panel.remove(); app.inert = false; previousFocus?.focus(); } : async () => {
+      // 처음 소개 화면의 '이전': 방금 로그인한 계정에서 나가 로그인 화면으로 돌아가요.
+      leavingAccount = true;
+      try { await client?.auth.signOut({scope:'local'}); } catch {}
+      user = null; window.PinmapAccountIdentity = null;
+      window.top.location.replace(new URL('auth.html', location.href).href);
+    });
   }
   actions.intro = () => {
     if (!user?.id || window.PinmapAccountState?.userId !== user.id || app.inert) return;
