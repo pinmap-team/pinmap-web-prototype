@@ -3576,6 +3576,28 @@ html body .mypage.accountpage .account-info dd{font:var(--type-body-md)!importan
 .pm-story nav i{background:#e8e8e8}
 
 #account-story{position:fixed;inset:0;z-index:35;overflow:auto;overscroll-behavior:contain}
+/* AI course recommendation uses the existing course card and dialog tokens. */
+html body .course-list-page .course-ai-entry{display:flex;align-items:center;gap:var(--space-md);width:calc(100% - 2 * var(--space-xl));min-height:80px;margin:var(--space-xl) var(--space-xl);padding:var(--space-lg);border:1px solid var(--color-disabled);border-radius:var(--rounded-lg);background:var(--color-surface);color:var(--color-on-surface);text-align:left;box-shadow:var(--shadow-sm);cursor:pointer}
+html body .course-list-page .course-ai-entry>svg:first-child{flex:none;width:24px;height:24px;color:var(--color-on-surface)}
+html body .course-list-page .course-ai-entry>svg:last-child{flex:none;width:20px;height:20px;margin-left:auto;color:var(--color-secondary)}
+html body .course-list-page .course-ai-entry span{display:grid;gap:var(--space-xs);min-width:0}
+html body .course-list-page .course-ai-entry b{font:var(--type-label-md)}
+html body .course-list-page .course-ai-entry small{font:var(--type-body-sm);color:var(--color-secondary)}
+html body .course-list-page .course-ai-entry:focus-visible{outline:2px solid var(--color-primary);outline-offset:2px}
+html body .course-ai-reason{display:flex;align-items:flex-start;gap:var(--space-md);padding:var(--space-lg);margin-bottom:var(--space-lg);border-radius:var(--rounded-lg);background:var(--color-neutral);color:var(--color-on-surface)}
+html body .course-ai-reason svg{flex:none;width:20px;height:20px}
+html body .course-ai-reason p{display:grid;gap:var(--space-xs);margin:0;font:var(--type-body-sm)}
+html body .course-ai-reason b{font:var(--type-label-md)}
+html body .course-ai-form{display:grid;gap:var(--space-lg);padding:var(--space-lg) var(--space-xl) var(--space-xl)}
+html body .course-ai-form>p:first-child{margin:0;color:var(--color-secondary);font:var(--type-body-sm)}
+html body .course-ai-form label{display:grid;gap:var(--space-sm);font:var(--type-label-md);color:var(--color-on-surface)}
+html body .course-ai-form :is(input,select){width:100%;min-height:48px;padding:0 var(--space-md);border:1px solid var(--color-border);border-radius:var(--rounded-md);background:var(--color-surface);color:var(--color-on-surface);font:var(--type-body-md)}
+html body .course-ai-form :is(input,select):focus-visible{outline:2px solid var(--color-primary);outline-offset:2px}
+html body .course-ai-submit{min-height:48px;border:0;border-radius:var(--rounded-md);background:var(--color-primary);color:var(--color-surface);font:var(--type-label-md);cursor:pointer}
+html body .course-ai-submit:disabled{opacity:.55;cursor:wait}
+html body .course-ai-error{margin:0;color:var(--color-error);font:var(--type-body-sm)}
+html body .course-ai-error[hidden]{display:none}
+
 
 /* Saved post images keep source order and use native horizontal snap scrolling. */
 .dt-photo .dt-gallery{position:absolute;inset:0}

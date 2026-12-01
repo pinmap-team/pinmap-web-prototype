@@ -26,7 +26,7 @@
     };
   };
   let courses=[],course={id:newId(),title:'새 코스',date:today,days:[[]]},draft=null;
-  let pickerOpen=false,courseMap=null,editing=false,courseOrigin='courses',pickRange='all',freshCourse=false; // 2026-11-10 지도에서 열면 뒤로가기는 지도로
+  let pickerOpen=false,courseMap=null,editing=false,courseOrigin='courses',pickRange='all',freshCourse=false,aiRecommending=false,aiController=null; // 2026-11-10 지도에서 열면 뒤로가기는 지도로
   const thumbnailMaps=[];
   try {
     const stored=PM_ENV.development?null:localStorage.getItem(storageKey);
@@ -47,6 +47,17 @@
   // 2026-11-10 지도에서 고른 핀이 있으면 그 장소로 코스를 시작하고, 새 코스는 이름 정하기부터 시작해요.
   window.startNewCourse=(ids=[])=>{const first=(Array.isArray(ids)?ids:[]).map(id=>typeof id==='string'?id:PinmapPlaces.legacyKey(items,id)).filter(id=>eligible().some(item=>item.id===id)).map((id,i)=>({id,time:`${String(9+i*2).padStart(2,'0')}:00`}));openCourse({id:newId(),title:'새 코스',date:today,days:[first]});freshCourse=true;if(typeof requestAnimationFrame==='function')requestAnimationFrame(()=>{const t=typeof document!=='undefined'&&document.querySelector('[data-course-field="title"]');if(t&&freshCourse){t.readOnly=false;t.focus();t.select();}});};
   const eligible=()=>PinmapPlaces.all(items).filter(place=>place.address);
+  const aiCandidates=()=>{
+    const places=eligible().filter(place=>/^[a-f\d]{8}-[a-f\d]{4}-[a-f\d]{4}-[a-f\d]{4}-[a-f\d]{12}$/i.test(place.sourceBackendId||''));
+    if(places.length<=20)return places;
+    const located=(typeof settings!=='undefined'&&settings.places||[]).map(name=>settings.placeDetails?.[name])
+      .find(value=>Number.isFinite(value?.lat)&&Number.isFinite(value?.lng));
+    const anchor=located?[located.lat,located.lng]:places.reduce((best,place)=>{
+      const nearby=places.filter(other=>kmBetween([place.lat,place.lng],[other.lat,other.lng])<=10).length;
+      return nearby>best.count?{count:nearby,point:[place.lat,place.lng]}:best;
+    },{count:0,point:[places[0].lat,places[0].lng]}).point;
+    return places.sort((a,b)=>kmBetween(anchor,[a.lat,a.lng])-kmBetween(anchor,[b.lat,b.lng])).slice(0,20);
+  };
   const dayStops=()=>course.days[0];
   const findPlace=id=>eligible().find(item=>item.id===id);
   window.PinmapCourses.list=()=>courses.map(saved=>({
@@ -118,6 +129,7 @@
     return `<section class="coursepage course-list-page lm-drawn-map">
       <header class="cx-head"><button class="cx-back" data-page="my" aria-label="마이페이지로 돌아가기">${icon('back')}</button><h1>저장한 코스</h1><button type="button" class="cx-new-inline" data-course-new aria-label="새 코스 만들기">${icon('plus')}<span>새 코스</span></button></header>
       <div class="cx-body">
+        <button type="button" class="course-ai-entry" data-course-ai-open>${icon('spark')}<span><b>AI 코스 추천</b><small>저장한 장소로 방문 순서를 추천받아요</small></span>${icon('chevright')}</button>
         <div class="lm-drawn-course-list">${courses.length?PinmapMapCourseList.section('앞으로 갈 코스',groups.upcoming,'예정된 코스가 없어요.',esc,{source:'saved'})+PinmapMapCourseList.section('지난 코스',groups.past,'지난 코스가 없어요.',esc,{source:'saved'}):'<div class="lm-drawn-empty"><p>아직 저장한 코스가 없어요.</p></div>'}</div>
       </div></section>`;
   };
@@ -129,6 +141,7 @@
         <input class="cx-title" data-course-field="title" aria-label="코스 이름, 눌러서 수정" title="눌러서 이름 수정" maxlength="50" value="${esc(course.title)}" readonly>
         <button class="cx-save course-save" data-course-save>저장</button></header>
       <div class="cx-body">
+        ${course.aiReason?`<div class="course-ai-reason">${icon('spark')}<p><b>AI 추천 초안</b><span>${esc(course.aiReason)}</span></p></div>`:''}
         <div class="cx-map course-map-wrap course-map-pattern"><div id="course-map" aria-label="코스 장소와 이동 순서 지도"></div></div>
         <div class="course-edit-bar" ${editing?'':'hidden'}><span>드래그로 순서 변경, ×로 삭제</span><button data-course-done ${editing?'':'hidden'}>완료</button></div>
         ${stops.length?`<div class="cx-section-head"><h2>코스 순서</h2><span class="cx-meta"><span>${icon('route')}장소 ${stops.length}곳</span>${routeMeta(places,course.id)}</span></div>
@@ -162,6 +175,48 @@
     sheet.classList.add('course-picker-sheet');
     sheet.addEventListener('close',()=>sheet.classList.remove('course-picker-sheet'),{once:true});
   }
+  function openAiDialog(){
+    const candidates=aiCandidates();
+    if(candidates.length<3){toast('위치가 확인된 저장 장소가 3곳 이상 필요해요.');return;}
+    const options=[3,4,5].filter(count=>count<=candidates.length);
+    modal('AI 코스 추천',`<form class="course-ai-form" data-course-ai-form>
+      <p>저장한 장소 ${candidates.length}곳에서 코스를 추천해요. 추천에는 AI 분석 1회를 사용해요.</p>
+      <label>원하는 분위기<input name="theme" maxlength="80" placeholder="예: 조용한 카페와 전시" autocomplete="off"></label>
+      <label>방문할 장소 수<select name="count">${options.map(count=>`<option value="${count}" ${count===Math.min(4,candidates.length)?'selected':''}>${count}곳</option>`).join('')}</select></label>
+      <button type="submit" class="course-ai-submit">코스 추천받기</button>
+      <p class="course-ai-error" role="alert" hidden></p>
+    </form>`);
+    document.querySelector('#sheet')?.addEventListener('close',()=>aiController?.abort(),{once:true});
+    document.querySelector('[data-course-ai-form] input')?.focus();
+  }
+  async function recommendAi(form){
+    if(aiRecommending)return;
+    const candidates=aiCandidates(),count=Number(form.elements.count.value);
+    if(candidates.length<3||count>candidates.length){toast('저장한 장소를 다시 확인해 주세요.');return;}
+    const button=form.querySelector('[type="submit"]'),error=form.querySelector('.course-ai-error');
+    aiRecommending=true;aiController=new AbortController();button.disabled=true;button.textContent='추천 코스 만드는 중…';error.hidden=true;
+    try{
+      const client=await PinmapAuth.ready();
+      const {data}=await client.auth.getSession();
+      if(!data?.session?.access_token)throw Error('다시 로그인해 주세요.');
+      const response=await fetch('/api/course-recommend',{method:'POST',headers:{'Content-Type':'application/json',
+        Authorization:`Bearer ${data.session.access_token}`},body:JSON.stringify({action:'course_recommend',place_ids:candidates.map(place=>place.id),
+          count,theme:form.elements.theme.value.trim()}),cache:'no-store',signal:aiController.signal});
+      const result=await response.json();
+      if(aiController.signal.aborted||page!=='courses'||!document.querySelector('#sheet')?.open)return;
+      if(!response.ok)throw Error(response.status===402?'AI 분석 이용 가능 횟수를 확인해 주세요.':
+        response.status===401?'다시 로그인해 주세요.':response.status===400?'저장한 장소를 다시 불러와 주세요.':'코스를 추천하지 못했어요. 잠시 후 다시 시도해 주세요.');
+      const ids=result.place_ids;
+      if(!Array.isArray(ids)||ids.length!==count||new Set(ids).size!==count||ids.some(id=>!candidates.some(place=>place.id===id)))
+        throw Error('추천 결과를 확인하지 못했어요. 다시 시도해 주세요.');
+      document.querySelector('#sheet')?.close();
+      openCourse({id:newId(),title:result.title||'추천 코스',date:today,
+        days:[ids.map((id,index)=>({id,time:`${String(10+index*2).padStart(2,'0')}:00`}))],
+        aiReason:result.reason||''});
+    }catch(cause){if(cause.name!=='AbortError'){error.textContent=cause.message||'코스를 추천하지 못했어요.';error.hidden=false;}}
+    finally{aiRecommending=false;aiController=null;if(button.isConnected){button.disabled=false;button.textContent='코스 추천받기';}}
+  }
+  document.addEventListener('submit',event=>{const form=event.target.closest('[data-course-ai-form]');if(form){event.preventDefault();recommendAi(form);}});
   window.unmountCourseThumbnails=()=>{thumbnailMaps.splice(0).forEach(map=>map.remove())};
   window.mountCourseThumbnails=()=>{
     window.unmountCourseThumbnails();
@@ -308,6 +363,7 @@
     };
   }
   document.addEventListener('click',async event=>{
+    if(page==='courses'&&event.target.closest('[data-course-ai-open]')){openAiDialog();return;}
     if(['map','courses'].includes(page)&&event.target.closest('[data-course-new]')){
       window.startNewCourse();return;
     }
