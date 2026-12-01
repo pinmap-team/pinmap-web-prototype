@@ -46,6 +46,8 @@ test('post detail renders each extracted place scene instead of repeating the po
   const html=context.detail();
   assert.deepEqual([...html.matchAll(/<img class="dt-extraction-cover" src="([^"]+)"/g)].map(match=>match[1]),[first,second]);
   assert.equal((html.match(/data-dt-map-place=/g)||[]).length,1);
+  assert.match(html,/<button type="button" class="dt-extraction-map-link" data-dt-map-place="[^"]+"[^>]*>[\s\S]*?<strong>첫 카페<\/strong>[\s\S]*?<\/button><button type="button" class="dt-extraction-heart/,
+    'photo and place name open the map while the favorite button stays separate');
   assert.match(html,/href="https:\/\/map\.naver\.com\/p\/search\/%EB%91%98%EC%A7%B8%20%EC%B9%B4%ED%8E%98" target="_blank" rel="noopener noreferrer"/);
   assert.equal((html.match(/dt-extraction-naver-search/g)||[]).length,1,'only the place without coordinates has an external search');
   assert.doesNotMatch(html,/dt-extraction-map-preview/);

@@ -373,7 +373,7 @@ test('partial account places become selectable without replacing an open popup',
   const markerMoves=[];
   const scroll={scrollTop:42};
   const context=vm.createContext({
-    page:'map',detailId:null,liveMap:{},pinLayer:{},markerEntries:entries,expandedKey:null,
+    page:'map',detailId:null,liveMap:{},pinLayer:{},markerEntries:entries,expandedKey:null,window:{},
     visiblePlaces:()=>loaded,placeKey:place=>place.placeId,
     L:{marker(){return {on(){return this;},setLatLng(point){markerMoves.push(point);}}}},markerIcon:()=>({}),
     $:selector=>selector==='#lm-selected-place .lm-sheet-scroll'?scroll:null,
