@@ -117,6 +117,56 @@
     let nativeMap = null, activeProvider = '', disposed = false, naverAuthObserver = null;
     let config = null, selectedPlace = null, requestId = 0, naverFailed = false;
     let manualProvider = '', automaticProvider = '';
+    let zoomAnimationActive = false, cameraFrame = 0, cameraAnimationId = 0;
+    let animatedNaverZoom = null;
+
+    function stopCameraAnimation() {
+      if (cameraFrame) cancelAnimationFrame(cameraFrame);
+      cameraFrame = 0;
+      zoomAnimationActive = false;
+      cameraAnimationId++;
+    }
+
+    function visibleCenter(center, zoom) {
+      const canvas = host.getBoundingClientRect();
+      const headerBounds = header?.getBoundingClientRect();
+      const top = host.closest('.lm-drawn-map') ? 0 : Math.max(0, Math.round((headerBounds?.bottom ?? canvas.top) - canvas.top));
+      nativeHost.style.top = top + 'px';
+      // The background starts below the header; its center is slightly lower
+      // than Leaflet's full-canvas center.
+      const point = map.project(center, zoom).add([0, top / 2]);
+      return map.unproject(point, zoom);
+    }
+
+    function animateZoom(event) {
+      if (!nativeMap || disposed) return;
+      const target = visibleCenter(event.center, event.zoom);
+      zoomAnimationActive = true;
+      if (activeProvider === 'naver') {
+        animatedNaverZoom = event.zoom;
+        nativeMap.setCenter(new naver.maps.LatLng(target.lat, target.lng));
+        nativeMap.setZoom(event.zoom, true);
+        return;
+      }
+      if (cameraFrame) cancelAnimationFrame(cameraFrame);
+      const id = ++cameraAnimationId;
+      const startZoom = nativeMap.getZoom?.() ?? map.getZoom();
+      const position = nativeMap.getCenter?.();
+      const start = position?.lat ? {lat:position.lat(),lng:position.lng()} : {lat:map.getCenter().lat,lng:map.getCenter().lng};
+      let startTime;
+      const step = timestamp => {
+        if (id !== cameraAnimationId || disposed || !nativeMap) return;
+        if (startTime === undefined) startTime = timestamp;
+        const progress = Math.min(1, (timestamp - startTime) / 250);
+        const eased = 1 - Math.pow(1 - progress, 3);
+        nativeMap.moveCamera({
+          center:{lat:start.lat+(target.lat-start.lat)*eased,lng:start.lng+(target.lng-start.lng)*eased},
+          zoom:startZoom+(event.zoom-startZoom)*eased
+        });
+        cameraFrame = progress < 1 ? requestAnimationFrame(step) : 0;
+      };
+      cameraFrame = requestAnimationFrame(step);
+    }
 
     function showError(message) {
       if (disposed) return;
@@ -133,7 +183,7 @@
     }
 
     function sync() {
-      if (!nativeMap || disposed) return;
+      if (!nativeMap || disposed || zoomAnimationActive) return;
       const canvas = host.getBoundingClientRect();
       const headerBounds = header?.getBoundingClientRect();
       const top = host.closest('.lm-drawn-map') ? 0 : Math.max(0, Math.round((headerBounds?.bottom ?? canvas.top) - canvas.top));
@@ -145,7 +195,10 @@
         if (activeProvider === 'naver') {
           nativeMap.setSize(new naver.maps.Size(nativeHost.clientWidth, nativeHost.clientHeight));
           nativeMap.setCenter(new naver.maps.LatLng(center.lat, center.lng));
-          nativeMap.setZoom(map.getZoom());
+          if (nativeMap.getZoom?.() !== map.getZoom() && animatedNaverZoom !== map.getZoom()) {
+            animatedNaverZoom = null;
+            nativeMap.setZoom(map.getZoom());
+          }
         } else nativeMap.moveCamera({center: {lat: center.lat, lng: center.lng}, zoom: map.getZoom()});
       } catch {
         showError(`${activeProvider === 'naver' ? '네이버' : '구글'} 지도 연결을 확인해 주세요.`);
@@ -155,12 +208,15 @@
     const onFailure = message => { if (activeProvider === 'google') showError(message); };
     failureListeners.add(onFailure);
     map.on('move zoom resize', sync);
+    map.on('zoomanim', animateZoom);
+    map.on('zoomend', () => { stopCameraAnimation(); sync(); });
     map.on('moveend', refreshProvider);
     // Search collapses the header without moving Leaflet. Keep Google's top edge aligned.
     const headerObserver = header && new ResizeObserver(sync);
     if (headerObserver) headerObserver.observe(header);
     map.on('unload', () => {
       disposed = true;
+      stopCameraAnimation();
       headerObserver?.disconnect();
       naverAuthObserver?.disconnect();
       failureListeners.delete(onFailure);
@@ -175,6 +231,8 @@
         if (authenticationFailed) throw new Error('구글 지도 인증을 확인해 주세요.');
       }
       if (disposed || id !== requestId) return;
+      stopCameraAnimation();
+      animatedNaverZoom = null;
       naverAuthObserver?.disconnect();
       if (activeProvider === 'google' && nativeMap) window.google?.maps?.event?.clearInstanceListeners?.(nativeMap);
       const surface = document.createElement('div');
@@ -191,6 +249,8 @@
         })
         : new google.maps.Map(surface, {
           center: {lat: center.lat, lng: center.lng}, zoom: map.getZoom(),
+          renderingType: google.maps.RenderingType?.VECTOR,
+          isFractionalZoomEnabled: true,
           disableDefaultUI: true, gestureHandling: 'none', clickableIcons: false,
           keyboardShortcuts: false
         });
@@ -221,6 +281,8 @@
       const hasNaver = config.available?.naver && config.naverClientId && !naverFailed;
       const hasGoogle = config.available?.google && config.googleBrowserKey;
       const clearWrongMap = () => {
+        stopCameraAnimation();
+        animatedNaverZoom = null;
         naverAuthObserver?.disconnect();
         if(activeProvider==='google'&&nativeMap)window.google?.maps?.event?.clearInstanceListeners?.(nativeMap);
         nativeHost.replaceChildren();nativeMap=null;activeProvider='';host.dataset.mapProvider='loading';

@@ -60,7 +60,7 @@ test('favorite overview fits all provider-visible places between header and shee
   assert.equal(calls[0].points.length,2);
 });
 
-test('favorite filter uses mint star markers and grouped badges',()=>{
+test('favorite filter keeps stars on individual markers and counts on grouped badges',()=>{
   const glyph=source.match(/  const favoriteMarkerGlyph = \(\) =>[^\n]+/)?.[0];
   const marker=source.match(/  function markerIcon\([\s\S]*?\n  \}/)?.[0];
   const cluster=source.match(/  function clusterIcon\([\s\S]*?\n  \}/)?.[0];
@@ -78,7 +78,9 @@ test('favorite filter uses mint star markers and grouped badges',()=>{
   assert.match(badge.html,/M1 2/,'the existing filled star path is used');
   assert.doesNotMatch(badge.html,/<category\/>/);
   const favoriteCluster=context.clusterIcon([{},{}]);
-  assert.match(favoriteCluster.html,/lm-favorite-marker-glyph/);
+  assert.match(favoriteCluster.html,/>\+2<\/span>/);
+  assert.doesNotMatch(favoriteCluster.html,/lm-favorite-marker-glyph|<svg/);
+  assert.match(favoriteCluster.className,/is-favorite/);
   assert.deepEqual(Array.from(favoriteCluster.iconAnchor),[20,20]);
   context.favoritesOnly=false;
   assert.match(context.markerIcon({favorite:true,title:'서울'}).html,/<category\/>/);

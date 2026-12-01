@@ -3,24 +3,24 @@ const assert=require('node:assert/strict');
 const fs=require('node:fs');
 const vm=require('node:vm');
 
-function setup(config,{naverAvailable=true,naverReadyAfterCallback=false,mainMap=false}={}){
+function setup(config,{naverAvailable=true,naverReadyAfterCallback=false,mainMap=false,queueFrames=false}={}){
   const elements=[];
   const element=tag=>({tag,style:{},dataset:{},children:[],setAttribute(){},remove(){},prepend(child){this.children.unshift(child)},append(child){this.children.push(child)},replaceChildren(...children){this.children=children},querySelector(selector){return selector==='.pm-map-error'?this.children.find(child=>child.className==='pm-map-error')||null:null}});
   const host=element('div');
   host.getBoundingClientRect=()=>({top:0,width:402,height:874});
   host.closest=selector=>mainMap&&['.lm-drawn-map','.live-map'].includes(selector)?{querySelector:()=>null}:null;
   const mapListeners={};
-  const map={getContainer:()=>host,getCenter:()=>({lat:37.5,lng:127}),getZoom:()=>14,containerPointToLatLng:()=>({lat:37.5,lng:127}),on(name,handler){mapListeners[name]=handler}};
+  const map={getContainer:()=>host,getCenter:()=>({lat:37.5,lng:127}),getZoom:()=>14,containerPointToLatLng:()=>({lat:37.5,lng:127}),project:center=>({add:()=>center}),unproject:center=>center,on(name,handler){mapListeners[name]=handler}};
   const listeners={};
   const window={addEventListener(name,handler){listeners[name]=handler},removeEventListener(name){delete listeners[name]}};
   let googleOptions,naverOptions,updatedOptions;
-  const cameraMoves=[],naverMoves=[];
-  const google={maps:{Map:class{constructor(surface,options){googleOptions=options;this.surface=surface}moveCamera(options){cameraMoves.push(options)}setOptions(options){updatedOptions=options}},event:{clearInstanceListeners(){}}}};
-  const naver={maps:{LatLng:class{constructor(lat,lng){this.lat=lat;this.lng=lng}},Size:class{constructor(width,height){this.width=width;this.height=height}},Map:class{constructor(surface,options){naverOptions=options;this.surface=surface}setSize(size){naverMoves.push({size})}setCenter(center){naverMoves.push({center})}setZoom(zoom){naverMoves.push({zoom})}}}};
+  const cameraMoves=[],naverMoves=[],frames=[];
+  const google={maps:{RenderingType:{VECTOR:'VECTOR'},Map:class{constructor(surface,options){googleOptions=options;this.surface=surface}moveCamera(options){cameraMoves.push(options)}getZoom(){return cameraMoves.at(-1)?.zoom??googleOptions.zoom}getCenter(){const center=cameraMoves.at(-1)?.center??googleOptions.center;return {lat:()=>center.lat,lng:()=>center.lng}}setOptions(options){updatedOptions=options}},event:{clearInstanceListeners(){}}}};
+  const naver={maps:{LatLng:class{constructor(lat,lng){this.lat=lat;this.lng=lng}},Size:class{constructor(width,height){this.width=width;this.height=height}},Map:class{constructor(surface,options){naverOptions=options;this.surface=surface}setSize(size){naverMoves.push({size})}setCenter(center){naverMoves.push({center})}getZoom(){return naverMoves.findLast(move=>move.zoom!==undefined)?.zoom??naverOptions.zoom}setZoom(zoom,effect){naverMoves.push({zoom,effect})}}}};
   const document={documentElement:{dataset:{theme:'light'}},createElement:tag=>{const node=element(tag);elements.push(node);return node},head:{append(script){if(script.src.includes('maps.googleapis.com'))window.__pinmapGoogleMapsReady();else if(!naverAvailable)script.onerror();else {if(!naverReadyAfterCallback)window.naver=naver;window.__pinmapNaverMapsReady();if(naverReadyAfterCallback)setTimeout(()=>{window.naver=naver},5)}}}};
-  const context={window,document,google,naver,fetch:async()=>({ok:true,json:async()=>config}),setTimeout,clearTimeout,requestAnimationFrame:callback=>{callback();return 1},cancelAnimationFrame(){}};
+  const context={window,document,google,naver,fetch:async()=>({ok:true,json:async()=>config}),setTimeout,clearTimeout,requestAnimationFrame:callback=>{if(queueFrames){frames.push(callback);return frames.length}callback();return 1},cancelAnimationFrame(){}};
   vm.runInNewContext(fs.readFileSync('map-providers.js','utf8'),context);
-  return {window,host,map,mapListeners,cameraMoves,naverMoves,elements,document,listeners,getGoogleOptions:()=>googleOptions,getNaverOptions:()=>naverOptions,getUpdatedOptions:()=>updatedOptions};
+  return {window,host,map,mapListeners,cameraMoves,naverMoves,elements,document,listeners,runFrame:time=>frames.shift()?.(time),getGoogleOptions:()=>googleOptions,getNaverOptions:()=>naverOptions,getUpdatedOptions:()=>updatedOptions};
 }
 
 const flush=()=>new Promise(resolve=>setImmediate(resolve));
@@ -136,6 +136,44 @@ test('native maps follow the Leaflet center without changing pin coordinates',as
   const before=app.naverMoves.length;
   app.map.containerPointToLatLng=()=>({lat:37.6,lng:127.1});
   app.mapListeners['move zoom resize']();
-  assert.equal(app.naverMoves.length,before+3);
-  assert.equal(app.naverMoves.at(-2).center.lat,37.6);
+  assert.equal(app.naverMoves.length,before+2);
+  assert.equal(app.naverMoves.at(-1).center.lat,37.6);
+});
+
+test('Naver zoom requests an animated transition and aligns the camera when it ends',async()=>{
+  const app=setup(config);
+  app.window.PinmapMapProviders.attach(app.map);
+  await flush();
+  app.mapListeners.zoomanim({center:{lat:37.5,lng:127},zoom:15});
+  assert.deepEqual(app.naverMoves.at(-1),{zoom:15,effect:true});
+  const during=app.naverMoves.length;
+  app.mapListeners['move zoom resize']();
+  assert.equal(app.naverMoves.length,during,'a normal sync must not interrupt the transition');
+  app.map.getZoom=()=>15;
+  app.mapListeners.zoomend();
+  assert.equal(app.naverMoves.filter(move=>move.zoom===15).length,1,'ending the zoom must not restart Naver at an instant speed');
+  app.mapListeners.zoomanim({center:{lat:37.5,lng:127},zoom:14});
+  assert.deepEqual(app.naverMoves.at(-1),{zoom:14,effect:true});
+});
+
+test('Google zoom passes through fractional levels before reaching the target',async()=>{
+  const app=setup(config,{queueFrames:true});
+  app.map.getCenter=()=>({lat:35.68,lng:139.69});
+  app.window.PinmapMapProviders.attach(app.map);
+  await flush();
+  assert.equal(app.getGoogleOptions().isFractionalZoomEnabled,true);
+  app.mapListeners.zoomanim({center:{lat:35.68,lng:139.69},zoom:15});
+  app.runFrame(0);
+  app.runFrame(125);
+  assert.ok(app.cameraMoves.at(-1).zoom>14&&app.cameraMoves.at(-1).zoom<15);
+  app.runFrame(250);
+  assert.equal(app.cameraMoves.at(-1).zoom,15);
+  app.map.getZoom=()=>15;
+  app.mapListeners.zoomend();
+  app.mapListeners.zoomanim({center:{lat:35.68,lng:139.69},zoom:14});
+  app.runFrame(300);
+  app.runFrame(425);
+  assert.ok(app.cameraMoves.at(-1).zoom>14&&app.cameraMoves.at(-1).zoom<15);
+  app.runFrame(550);
+  assert.equal(app.cameraMoves.at(-1).zoom,14);
 });
