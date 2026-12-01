@@ -696,7 +696,12 @@ if (PM_ENV.requiresAuth) (() => {
     cfSel = null;
     document.getElementById('sheet')?.close();
     render();
-    toast(failed.length ? `${removed.length}개를 삭제했어요. ${failed.length}개는 삭제하지 못해 목록에 남겼어요.`
+    if (failed.length && window.pmNotice) {
+      const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+      const left = selected.filter(item => failed.includes(item.id));
+      const names = left.slice(0, 3).map(item => `‘${esc(item.title || '제목 없는 저장')}’`).join(', ') + (left.length > 3 ? ` 외 ${left.length - 3}개` : '');
+      window.pmNotice({title:`${failed.length}개는 삭제하지 못했어요.`, desc:`${removed.length ? `${removed.length}개를 삭제했어요.<br>` : ''}${names}${left.length > 1 ? '은' : '는'} 목록에 그대로 남아 있어요.`, okLabel:'확인', cancelLabel:''});
+    } else toast(failed.length ? `${removed.length}개를 삭제했어요. ${failed.length}개는 삭제하지 못해 목록에 남겼어요.`
       : `콘텐츠 ${removed.length}개를 삭제했어요.`);
     if (wasLoading) void loadAccount();
   }, refresh:loadAccount};
@@ -748,5 +753,5 @@ if (PM_ENV.requiresAuth) (() => {
       if (event === 'USER_UPDATED') setTimeout(loadAccount, 0);
     });
     loadAccount();
-  }).catch(() => toast('로그인 연결을 확인하지 못했어요.'));
+  }).catch(() => window.pmNotice ? window.pmNotice({title:'로그인 연결을 확인하지 못했어요.', desc:'네트워크 연결을 확인한 뒤 다시 시도해 주세요.', okLabel:'다시 시도', onOk:()=>location.reload()}) : toast('로그인 연결을 확인하지 못했어요.'));
 })();

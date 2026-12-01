@@ -136,7 +136,7 @@
       <header class="cx-head"><button class="cx-back" data-page="my" aria-label="마이페이지로 돌아가기">${icon('back')}</button><h1>저장한 코스</h1><button type="button" class="cx-new-inline" data-course-new aria-label="새 코스 만들기">${icon('plus')}<span>새 코스</span></button></header>
       <div class="cx-body">
         <button type="button" class="course-ai-entry" data-course-ai-open>${icon('spark')}<span><b>AI 코스 추천</b><small>저장한 장소로 방문 순서를 추천받아요</small></span>${icon('chevright')}</button>
-        <div class="lm-drawn-course-list">${courses.length?PinmapMapCourseList.section('앞으로 갈 코스',groups.upcoming,'예정된 코스가 없어요.',esc,{source:'saved'})+PinmapMapCourseList.section('지난 코스',groups.past,'지난 코스가 없어요.',esc,{source:'saved'}):'<div class="lm-drawn-empty"><p>아직 저장한 코스가 없어요.</p></div>'}</div>
+        <div class="lm-drawn-course-list">${courses.length?PinmapMapCourseList.section('앞으로 갈 코스',groups.upcoming,'예정된 코스가 없어요.',esc,{source:'saved'})+PinmapMapCourseList.section('지난 코스',groups.past,'지난 코스가 없어요.',esc,{source:'saved'}):`<div class="pm-empty-text" role="status"><span class="pm-empty-ico" aria-hidden="true">${icon('route')}</span><b>아직 저장한 코스가 없어요.</b><p>저장한 장소로 첫 코스를 만들어 보세요.</p></div>`}</div>
       </div></section>`;
   };
   pages.course=function(){
@@ -392,7 +392,7 @@
       try{
         if(PM_ENV.requiresAuth)await window.PinmapAccountState.saveCourses(next);
         else localStorage.setItem(storageKey,JSON.stringify(next));
-      }catch(error){toast(PM_ENV.requiresAuth?(error.message||'코스를 저장하지 못했어요. 다시 시도해 주세요.'):'코스를 저장하지 못했어요. 저장 공간을 확인해 주세요.');return;}
+      }catch(error){const msg=PM_ENV.requiresAuth?(error.message||'코스를 저장하지 못했어요. 다시 시도해 주세요.'):'코스를 저장하지 못했어요. 저장 공간을 확인해 주세요.';if(window.pmNotice)window.pmNotice({title:'코스를 저장하지 못했어요.',desc:PM_ENV.requiresAuth?(error.message&&!/코스를 저장하지 못했어요/.test(error.message)?error.message:'잠시 뒤 다시 시도해 주세요.'):'브라우저 저장 공간을 확인한 뒤 다시 시도해 주세요.',okLabel:'다시 시도',onOk:()=>{const b=document.querySelector('[data-course-save]');if(b)b.click();}});else toast(msg);return;}
       finally{courseSaving=false;if(saveButton.isConnected)saveButton.disabled=false;}
       courses=next;draft=null;
       if(!PM_ENV.requiresAuth)try{localStorage.removeItem(draftKey)}catch{}

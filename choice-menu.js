@@ -1,6 +1,6 @@
 // Keep the existing select values and change handlers; replace only their UI.
 (() => {
-  const categoryIcons = {'맛집/카페':'coffee','전시/팝업':'ticket','여행':'plane','쇼핑':'bag','레시피':'chef','생활 정보':'note','기타':'bookmark',ai:'spark'};
+  const categoryIcons = {'맛집/카페':'coffee','전시/팝업':'ticket','여행':'plane','쇼핑':'bag','생활 정보':'note','기타':'bookmark',ai:'spark'};
   const sortIcons = {recent:'clock',old:'clock',near:'pin',new:'clock',name:'text','name-desc':'text',saved:'bookmark'};
   function closeMenus(except){
     document.querySelectorAll('.pm-choice.is-open').forEach(host => {
@@ -32,7 +32,7 @@
       panel.id='pm-choice-panel-'+(++panelId);trigger.setAttribute('aria-controls',panel.id);
       panel.setAttribute('role','group');panel.setAttribute('aria-label',isSort?'정렬 선택':(/선택$/.test(fieldName)?fieldName:fieldName+' 선택'));
       // 2026-11-10 정렬 선택은 앞 픽토그램 없이 글자만(카테고리 선택은 그대로)
-      const iconFor=option=>isSort?'':PinmapCategories.get(option.value.replace(/^category:/,''))?PinmapCategories.icon(option.value.replace(/^category:/,''),option.selected):icon(option.dataset.icon || categoryIcons[option.value] || 'grid');
+      const iconFor=option=>isSort?'':PinmapCategories.get(option.value.replace(/^category:/,''))?PinmapCategories.icon(option.value.replace(/^category:/,''),option.selected):icon(option.dataset.icon || categoryIcons[option.value] || 'all');
       if(isSort)host.classList.add('pm-choice-sort');
       if(isSort)host.classList.add('pm-choice-collection-sort');
       const update=()=>{

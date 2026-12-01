@@ -49,7 +49,7 @@ function cfFolderData(list){
 // thumbnails[0] = 가장 최근 → 가운데 맨 앞
 const CF_EDGE = 'M0 40.16Q0 32 9 32L30 32C39 32 41 41.6 50 41.6L91 41.6Q100 41.6 100 49.76'; // 앞판 top 40% · cfFrontClip과 같은 가장자리
 const CF_FRONT_GOO_PATH = 'M0 .17Q0 0 .09 0L.3 0C.39 0 .41 .2 .5 .2L.91 .2Q1 .2 1 .37L1 .83Q1 1 .91 1L.09 1Q0 1 0 .83Z';
-// The supplied pin-bold.svg is shared by the folder badge and both menu states.
+// 고정 아이콘은 img/pushpin.svg(선 1.7)·pushpin-off.svg·pushpin-16.svg를 마스크로 써요.
 const cfPinIcon = variant => `<span class="icon cf-pin-icon is-${variant}" aria-hidden="true"></span>`;
 const cfPinMark16 = () => cfPinIcon('bold');
 const cfUnpinIcon = () => cfPinIcon('unpin');

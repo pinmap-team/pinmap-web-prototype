@@ -2,7 +2,7 @@
 // 마이에서 누르는 기능은 아래에서 올라오는 시트 대신 새 페이지로 열리고, 왼쪽 위 ← 로 마이로 돌아가요.
 // 현재 위치 · 관심 키워드 · 알림 · 저장 · 위치/지도 · 저장하는 방법 · 앱 정보 · 핀맵 계정 설정
 
-const MY_PAGES = {settingspage:'설정', themeset:'화면 모드', calexport:'캘린더로 내보내기', calsettings:'캘린더 설정', calweek:'한 주의 시작 요일', favorites:'즐겨찾기', interestset:'관심 키워드 설정', notiset:'알림 설정', saveset:'저장 설정', guide:'이용 가이드', howtopage:'저장하는 방법', appinfo:'앱 정보', faq:'자주 묻는 질문', notice:'공지사항', terms:'약관 및 정책', account:'계정 관리'};
+const MY_PAGES = {settingspage:'설정', themeset:'화면 모드', calexport:'캘린더로 내보내기', calsettings:'캘린더', calweek:'한 주의 시작 요일', favorites:'즐겨찾기', interestset:'관심 키워드 설정', notiset:'알림 설정', saveset:'저장 설정', guide:'이용 가이드', howtopage:'저장하는 방법', appinfo:'앱 정보', faq:'자주 묻는 질문', notice:'공지사항', terms:'약관 및 정책', account:'계정 관리'};
 Object.entries(MY_PAGES).forEach(([k, v]) => { PARENT_TAB[k] = 'my'; pageName[k] = v; });
 const myPage = (title, body, cls = '', back = 'my') => `<div class="mypage ${cls}">${subHead(title, back)}${body}</div>`;
 
@@ -14,15 +14,21 @@ function myQuickCards(){
   </div>`;
 }
 
-pages.settingspage = () => myPage('설정', `<section class="mgroup my-section" aria-label="설정 항목">
-  ${myRow('placesheet',icon('pin'),'위치 설정')}
-  ${myRow('interests',icon('heart'),'관심 키워드 설정')}
-  ${myRow('savesheet',icon('bookmark'),'저장 설정')}
-  ${myRow('notisettings',icon('bell'),'알림 설정')}
-  ${myRow('calsettings',icon('calendar'),'캘린더 설정')}
-  ${myRow('themeset',icon(document.documentElement.dataset.theme==='dark'?'moon':'sun'),'화면 모드',THEME_LABELS[window.PinmapTheme?.mode]||'기기 설정')}
-  ${myRow('account',icon('user'),'계정 관리')}
-</section>`, 'settingpage settingslist');
+// 2026-12-01: 'AI 자동 분류 기본 사용' 기능 삭제, 묶음 이름을 관심사 / 위치 및 알림 / 화면 / 계정으로(‘다시 발견’ → 직관적인 이름), 이름에서 '설정'을 빼고 오른쪽에 지금 값을 보여줘요.
+const setGroup = (title, rows) => `<section class="mgroup my-section setgroup" aria-label="${title}"><h2 class="setgroup-title">${title}</h2>${rows}</section>`;
+pages.settingspage = () => {
+  const kw = (preferences || []).map(id => PinmapCategories.get(id)?.label).filter(Boolean);
+  const kwVal = kw.length ? (kw.length > 2 ? `${kw.slice(0,2).join(', ')} 외 ${kw.length-2}개` : kw.join(', ')) : '선택 안 함';
+  const place = typeof mainPlace === 'function' ? mainPlace() : '';
+  const placeVal = place ? (settings.placeLabels?.[place] || place) : '설정 안 함';
+  const notiOn = ['notiDeadline','notiNearby','notiReminder'].filter(k => settings[k]).length;
+  const account = PM_ENV.requiresAuth ? (window.PinmapAccountIdentity?.email || '') : (settings.contactEmail || (typeof ACCOUNT_EXAMPLE !== 'undefined' ? ACCOUNT_EXAMPLE.email : ''));
+  return myPage('설정', `
+  ${setGroup('관심사', myRow('interests',icon('spark'),'관심 키워드', esc(kwVal)))}
+  ${setGroup('위치 및 알림', myRow('placesheet',icon('pin'),'위치', esc(placeVal)) + myRow('notisettings',icon('bell'),'알림', notiOn ? `${notiOn}개 켜짐` : '모두 꺼짐'))}
+  ${setGroup('화면', myRow('themeset',icon(document.documentElement.dataset.theme==='dark'?'moon':'sun'),'화면 모드',THEME_LABELS[window.PinmapTheme?.mode]||'기기 설정') + myRow('calsettings',icon('calendar'),'캘린더', settings.calendarWeekStart === 'monday' ? '월요일 시작' : '일요일 시작'))}
+  ${setGroup('계정', myRow('account',icon('user'),'계정 관리', esc(account)))}`, 'settingpage settingslist');
+};
 // 2026-11-27 화면 모드: 홈·마이 오른쪽 위 버튼 대신 설정 안에서 바꿔요.
 const THEME_LABELS = {system:'기기 설정', light:'라이트', dark:'다크'};
 pages.themeset = () => myPage('화면 모드', `<fieldset class="calendar-week-settings theme-settings" aria-describedby="theme-hint">
@@ -40,7 +46,7 @@ actions.settingspage = () => go('settingspage');
 /* ---------- 관심 키워드 설정 (온보딩으로 가지 않고 이 페이지에서 바로 바꿔요) ---------- */
 pages.interestset = function(){
   const opts = PinmapCategories.all.map(c=>({id:c.id,short:c.label}));
-  return myPage('관심 키워드 설정', `
+  return myPage('관심 키워드', `
     <p class="muted mpdesc kwdesc">고른 키워드에 맞는 저장 콘텐츠를 홈에서 먼저 보여드려요.\n아무것도 고르지 않으면 최근 저장한 순서로 보여드려요.</p>
     <div class="kwgrid" role="group" aria-label="관심 키워드">${opts.map(o => { const on = preferences.some(id=>PinmapCategories.get(id)?.id===o.id);
       return `<button class="kwopt ${on ? 'on' : ''}" data-kw="${o.id}" role="checkbox" aria-checked="${on}"><span class="kwico" aria-hidden="true">${PinmapCategories.icon(o.id,on)}</span><span>${o.short}</span></button>`; }).join('')}</div>
@@ -62,10 +68,9 @@ function pageFromModal(fn){ // my.js의 시트 내용을 그대로 페이지에 
   try { fn(); } finally { modal = realModal; }
   return html;
 }
-pages.notiset = () => myPage('알림 설정', pageFromModal(notiSettings), 'settingpage', 'settingspage');
-pages.saveset = () => myPage('저장 설정', pageFromModal(saveSettings), 'settingpage', 'settingspage');
+pages.notiset = () => myPage('알림', pageFromModal(notiSettings), 'settingpage', 'settingspage');
 // 2026-11-23 캘린더 설정: 내보내기와 시작 요일을 한곳에서 들어가요.
-pages.calsettings = () => myPage('캘린더 설정', `<section class="mgroup my-section calset-list" aria-label="캘린더 설정">
+pages.calsettings = () => myPage('캘린더', `<section class="mgroup my-section calset-list" aria-label="캘린더">
   ${myRow('calexport', icon('share'), '캘린더로 내보내기', typeof calExportList === 'function' ? `마감 ${calExportList().length}개` : '')}
   ${myRow('calweek', icon('calendar'), '한 주의 시작 요일', settings.calendarWeekStart === 'monday' ? '월요일' : '일요일')}
 </section>`, 'settingpage calset-page', 'settingspage');
@@ -94,11 +99,10 @@ document.addEventListener('change',async event=>{
 Object.assign(actions, {
   notisheet: () => go('notiset'),
   notisettings: () => go('notiset'),
-  savesheet: () => go('saveset'),
   calsettings: () => go('calsettings'),
   calweek: () => go('calweek'),
   appinfo: () => go('appinfo'),
-  account: () => go('account'),
+  account: () => { accountBack = 'settingspage'; go('account'); },
   guide: () => go('guide'),
   howto: () => go('howtopage')
 });
@@ -144,33 +148,31 @@ pages.favorites = () => {
     const address=isPlace&&x.address?`<span class="lm-drawn-place-address">${esc(x.address)}</span>`:'';
     return `<article class="lm-drawn-place-row fav-row${on?' on':''}" ${favSel?'':`data-detail="${esc(x.sourceId)}"`} data-favitem="${esc(x.id)}" data-fav-kind="${x.kind}" ${isPlace&&!x.unlocated?`data-fav-place-index="${x.locationIndex}"`:''}>
       <span class="lm-drawn-place-photo${isPlace&&!placePhoto?' fav-unlocated-thumb':''}">${thumb}</span>
-      <span class="lm-drawn-place-copy"><button type="button" class="lm-drawn-place-main fav-main" ${favSel?`role="checkbox" aria-checked="${!!on}"`:''} aria-label="${esc(x.title)} ${isPlace?'장소':'게시물'}${favSel?' 선택':' 상세 보기'}"><span class="lm-drawn-place-heading"><strong>${esc(x.title)}</strong><small>${esc(x.category||x.type||(isPlace?'장소':'게시물'))}</small></span>${address}${description?`<span class="lm-drawn-place-description">${esc(description)}</span>`:''}</button></span>
+      <span class="lm-drawn-place-copy"><button type="button" class="lm-drawn-place-main fav-main" ${favSel?`role="checkbox" aria-checked="${!!on}"`:''} aria-label="${esc(x.title)} ${isPlace?'장소':'게시물'}${favSel?' 선택':' 상세 보기'}"><span class="lm-drawn-place-heading"><strong>${esc(x.title)}</strong></span>${address}${description?`<span class="lm-drawn-place-description">${esc(description)}</span>`:''}</button></span>
       ${favSel?`<span class="fav-choice" aria-hidden="true">${icon('check')}</span>`:`<button type="button" class="lm-carousel-heart lm-heart-motion t-like is-active fav-star" data-fav-toggle="${esc(x.id)}" data-liked="true" aria-pressed="true" aria-label="${esc(x.title)} 즐겨찾기 해제"><span class="lm-heart-glyph t-like-icon">${likeHeartIcon()}</span></button>`}
     </article>`;
   };
-  // 2026-11-27: '게시물/장소' 두 묶음 대신 한 목록 + 위쪽 분류(전체·콘텐츠·장소)와 정렬. '내가 정한 순서'에서는 손잡이로 끌어 순서를 바꿔요.
-  const counts={all:list.length,post:list.filter(x=>x.kind==='post').length,place:list.filter(x=>x.kind==='place').length};
-  if(favFilter!=='all'&&!counts[favFilter])favFilter='all';
-  const shown=favSorted(list.filter(x=>favFilter==='all'||x.kind===favFilter));
-  const canDrag=!favSel&&favSortKey()==='custom'&&shown.length>1;
+  // 2026-11-30 사용자 요청: 보이는 방식은 원래대로(콘텐츠·장소 두 묶음, 3개씩 + 더보기). 왼쪽 위 정렬 메뉴와 '내가 정한 순서'의 끌어서 순서 바꾸기는 각 묶음 안에서 동작해요.
+  const posts=favSorted(list.filter(entry=>entry.kind==='post')),places=favSorted(list.filter(entry=>entry.kind==='place'));
+  const canDrag=!favSel&&favSortKey()==='custom';
   const selectButton=`<button type="button" class="cf-textbtn" data-action="${favSel?'favselectoff':'favselect'}">${favSel?'취소':'선택'}</button>`;
-  const sortSelect=`<label class="libsort"><span class="sr">즐겨찾기 정렬</span><select data-favsort aria-label="즐겨찾기 정렬">${Object.entries(FAV_SORTS).map(([k,v])=>`<option value="${k}" ${favSortKey()===k?'selected':''}>${v}</option>`).join('')}</select></label>`;
-  const filters=`<div class="fav-filters" role="tablist" aria-label="즐겨찾기 분류">${[['all','전체'],['post','콘텐츠'],['place','장소']].map(([k,v])=>`<button type="button" role="tab" class="fav-filter${favFilter===k?' on':''}" aria-selected="${favFilter===k}" data-fav-filter="${k}" ${counts[k]||k==='all'?'':'disabled'}>${v}<span>${counts[k]}</span></button>`).join('')}</div>`;
-  const rowWithHandle=x=>{const html=row(x);return canDrag?html.replace('<span class="lm-drawn-place-copy">',`<span class="lm-drawn-place-copy">`).replace(/<\/article>$/,`<button type="button" class="fav-drag" data-fav-drag="${esc(x.id)}" aria-label="${esc(x.title)} 순서 바꾸기" title="끌어서 순서 바꾸기, 방향키 위/아래로 이동">${icon('drag')}</button></article>`):html;};
+  const sortSelect=`<label class="libsort"><span class="sr">즐겨찾기 정렬</span><select data-favsort aria-label="즐겨찾기 정렬">${Object.entries(FAV_SORTS).map(([k,v])=>`<option value="${k}" ${favSortKey()===k?'selected':''}>${v}</option>`).join('')}</select>${icon('chevron')}</label>`;
+  const rowWithHandle=(x,many)=>{const html=row(x);return canDrag&&many?html.replace(/<\/article>$/,`<button type="button" class="fav-drag" data-fav-drag="${esc(x.id)}" aria-label="${esc(x.title)} 순서 바꾸기" title="끌어서 순서 바꾸기, 방향키 위/아래로 이동">${icon('drag')}</button></article>`):html;};
+  const group=(entries,kind,label)=>{if(!entries.length)return '';const visible=favExpanded[kind]?entries:entries.slice(0,3);
+    return `<section class="fav-group"><div class="fav-group-head"><h2 class="fav-group-title">${label}</h2></div><div class="fav-group-list" data-fav-list="">${visible.map(x=>rowWithHandle(x,visible.length>1)).join('')}</div>${entries.length>3?`<button type="button" class="fav-more" data-fav-more="${kind}" aria-expanded="${favExpanded[kind]}">${favExpanded[kind]?'접기':'더보기'}</button>`:''}</section>`;};
   return myPage('즐겨찾기', list.length
-    ? `<div class="fav-toolbar">${sortSelect}${selectButton}</div>${filters}
-      <div class="fav-items"><div class="fav-group-list${canDrag?' is-sortable':''}" data-fav-list>${shown.map(rowWithHandle).join('')}</div>${canDrag?'':favSortKey()!=='custom'&&!favSel?'<p class="fav-sort-hint">순서를 직접 바꾸려면 정렬을 ‘내가 정한 순서’로 바꿔 주세요.</p>':''}</div>
+    ? `<div class="fav-toolbar">${sortSelect}${selectButton}</div><div class="fav-items">${group(posts,'post','콘텐츠')}${group(places,'place','장소')}</div>
       ${favSel?`<div class="cf-selbar" role="toolbar" aria-label="선택한 즐겨찾기"><button type="button" class="cf-selall fav-selall" data-action="favselall">${list.every(item=>favSel.has(item.id))?'선택 해제':'전체 선택'}</button><span class="cf-selcount fav-selcount" aria-live="polite">${count?`${count}개 선택`:''}</span><button type="button" class="cf-seldel fav-remove" data-action="favremove" ${count&&!favRemoving?'':'disabled'}>${likeHeartIcon()}즐겨찾기 해제</button></div>`:''}`
     : `<div class="empty fav-empty">${likeHeartIcon()}<h3>아직 즐겨찾기한 콘텐츠나 장소가 없어요</h3><p class="muted">콘텐츠 상세나 지도에서 별을 누르면 여기에 모여요.</p><button type="button" class="fav-go" data-page="map">지도로 가기</button></div>`, `favpage${favSel?' cf-selecting':''}`);
 };
 /* ---------- 즐겨찾기 정렬·분류·끌어서 순서 바꾸기 ---------- */
-let favFilter='all';
-const FAV_SORTS={custom:'내가 정한 순서',recent:'최근 저장한 순',oldest:'오래 저장한 순',name:'이름순'};
+// 2026-11-30: 컬렉션 정렬과 같은 이름·같은 메뉴(흰 박스 없이 글자만, 누르면 박스가 펼쳐짐).
+const FAV_SORTS={custom:'내가 정한 순서',recent:'최근 담은 순',oldest:'오래 담은 순',name:'이름 오름차순','name-desc':'이름 내림차순'};
 const favSortKey=()=>Object.hasOwn(FAV_SORTS,settings.favSort)?settings.favSort:'custom';
 const favTime=x=>savedTimestamp(x.sourceItem||x);
 function favSorted(list){
   const key=favSortKey();
-  if(key==='name')return [...list].sort((a,b)=>String(a.title).localeCompare(String(b.title),'ko',{numeric:true}));
+  if(key==='name'||key==='name-desc')return [...list].sort((a,b)=>String(a.title).localeCompare(String(b.title),'ko',{numeric:true})*(key==='name-desc'?-1:1));
   if(key==='recent'||key==='oldest')return [...list].sort((a,b)=>cfCompareSavedTime(favTime(a),favTime(b),key==='oldest'));
   const order=new Map((settings.favOrder||[]).map((id,i)=>[id,i]));
   // 아직 순서를 정하지 않은 새 즐겨찾기는 맨 위(최근 저장 순), 그다음 내가 정한 순서
@@ -187,11 +189,6 @@ document.addEventListener('change',event=>{
   settings.favSort=select.value;afterChange();render();
   requestAnimationFrame(()=>document.querySelector('[data-favsort]')?.parentElement.querySelector('button')?.focus());
 });
-document.addEventListener('click',event=>{
-  const tab=event.target.closest('[data-fav-filter]');if(!tab||page!=='favorites')return;
-  event.stopPropagation();favFilter=tab.dataset.favFilter;render();
-  document.querySelector(`[data-fav-filter="${favFilter}"]`)?.focus({preventScroll:true});
-},true);
 let favDrag=null;
 document.addEventListener('pointerdown',event=>{
   const handle=event.target.closest('[data-fav-drag]');if(!handle||page!=='favorites')return;
@@ -284,8 +281,8 @@ pages.appinfo = () => myPage('앱 정보', `<div class="mycard settings">
 const infoRows = rows => `<div class="mycard settings">${rows.map(([t, d]) => `<div class="setrow"><div><b>${t}</b><small>${d}</small></div></div>`).join('')}</div>`;
 const faqRows = [
   ['SNS 콘텐츠는 어떻게 저장하나요?', '홈 추가 메뉴에서 Instagram 링크, 저장 ZIP, 캡처 이미지를 선택해 주세요.'],
-  ['저장한 콘텐츠는 어디에서 다시 보나요?', '홈에서 주변 저장 장소와 최근 저장을, 컬렉션에서 전체 목록을 볼 수 있어요.'],
-  ['AI 자동 분류가 틀렸어요.', '콘텐츠 상세에서 카테고리를 직접 바꿀 수 있어요.<br>저장 설정에서 자동 분류를 끌 수도 있어요.'],
+  ['저장한 콘텐츠는 어디에서 다시 보나요?', '홈에서 주변 저장 장소와 최근 저장을,<br>컬렉션에서 전체 목록을 볼 수 있어요.'],
+  ['AI 자동 분류가 틀렸어요.', '콘텐츠 상세에서 카테고리를 직접 바꿀 수 있어요.<br>카테고리는 저장할 때나 저장한 뒤에 직접 바꿀 수 있어요.'],
   ['원본 게시물이 삭제되면 어떻게 되나요?', '원본 링크가 열리지 않을 수 있어요. 핀맵에 저장된 장소 정보와 내 메모는 남지만, 원본 삭제 여부를 자동으로 확인하지는 않아요.'],
   ['위치 권한은 어디에서 바꾸나요?', '브라우저의 사이트 설정에서 위치 권한을 바꿀 수 있어요.']
 ];
@@ -391,12 +388,39 @@ pages.terms = () => myPage('약관 및 정책', `<div class="mycard settings pol
   ['오픈소스 라이선스', '지도 표시에 Leaflet을 사용해요.']
 ])}`, 'settingpage');
 Object.assign(actions, { faq: () => go('faq'), notice: () => go('notice'), terms: () => go('terms') });
+/* 2026-12-01 약관·정책은 다른 페이지로 나가지 않고 핸드폰 화면을 거의 채우는 팝업으로 열어요.
+   같은 주소의 HTML을 불러와 본문(main)만 보여주고, 불러오지 못하면 원래처럼 페이지로 이동해요. */
+const LEGAL_PAGES = ['terms.html','privacy.html','refunds.html','plans.html'];
+async function openLegalPop(href){
+  const res = await fetch(href, {cache:'no-cache'});
+  if (!res.ok) throw new Error('legal fetch');
+  const doc = new DOMParser().parseFromString(await res.text(), 'text/html');
+  const main = doc.querySelector('main');
+  if (!main) throw new Error('legal main');
+  main.querySelectorAll('.legal-brand,.legal-nav,script,link,style').forEach(n => n.remove());
+  const h1 = main.querySelector('h1'); const title = h1 ? h1.textContent.trim() : (doc.title || '').split('·')[0].trim();
+  if (h1) h1.remove();
+  main.querySelectorAll('a[href]').forEach(a => { const h = a.getAttribute('href'); if (!LEGAL_PAGES.includes(h)) { a.target = '_blank'; a.rel = 'noopener'; } });
+  modal(esc(title), `<div class="legalpop-body">${main.innerHTML}</div>`);
+  const d = $('#sheet');
+  d.classList.add('legalpop');
+  d.setAttribute('aria-label', title);
+  d.querySelector('.legalpop-body').scrollTop = 0;
+  d.addEventListener('close', () => { d.classList.remove('legalpop'); d.removeAttribute('aria-label'); }, {once:true});
+}
+document.addEventListener('click', e => {
+  const a = e.target.closest?.('.policy-list a.setrow[href], #sheet.legalpop .legalpop-body a[href]');
+  if (!a) return;
+  const href = a.getAttribute('href');
+  if (!LEGAL_PAGES.includes(href)) return;
+  e.preventDefault();
+  openLegalPop(href).catch(() => { window.top.location.href = href; });
+});
 
 /* ---------- 이용 가이드 ---------- */
 pages.guide = () => myPage('이용 가이드', `<p class="muted mpdesc">핀맵 사용 방법을 언제든 다시 확인해 보세요.</p>
   <section class="mgroup" aria-label="다시 보기 안내">
-    ${myRow('howto','📲','저장하는 방법 다시 보기')}
-    ${myRow('intro','👋','온보딩 다시 보기')}
+    ${[['howto','저장하는 방법 다시 보기'],['intro','온보딩 다시 보기']].map(([act,label]) => `<button class="mrow mrow-noicon" data-action="${act}"><span class="mrlabel">${label}</span>${icon('chevron')}</button>`).join('')}
   </section>`);
 
 /* ---------- 저장하는 방법 (온보딩 2번째 화면 내용만 · 다음 단계로 넘어가지 않아요) ---------- */
@@ -414,8 +438,10 @@ pages.howtopage = function(){
 /* ---------- 계정 관리 (2026-11-10): 프로필 · 개인정보(연락처, 생년월일) 보기, 맨 아래 로그아웃 | 회원 탈퇴 ---------- */
 // 사진 · 이름은 마이 프로필 카드에서 바로 바꿔요. 연락처 · 생년월일은 프로토타입 예시 값이에요.
 const ACCOUNT_EXAMPLE = {email:'seoyeon@example.com', phone:'010-0000-0000', birth:'2002년 3월 14일'};
-pages.account = () => myPage('계정 관리', `<h2 class="account-sub">프로필</h2>
-  <section class="account-identity account-card" aria-label="프로필"><span class="account-avatar">${avatarHtml()}</span><span><b>${esc(settings.nickname || '이름 설정')}</b><small>핀맵 프로필</small></span><button type="button" class="account-edit iconbtn" data-page="profile" aria-label="프로필 편집">${icon('chevright')}</button></section>
+// 2026-11-30: 마이 프로필에서 들어오면 뒤로 가기는 마이, 설정 > 계정 관리에서 들어오면 설정으로.
+let accountBack = 'settingspage';
+// 2026-12-01 사용자 요청: 계정 관리 레이아웃 다듬기 — 가운데 정렬 프로필 카드 + 한 줄씩 나눈 개인정보 카드.
+pages.account = () => myPage('계정 관리', `<section class="account-hero account-card" aria-label="프로필"><span class="account-avatar">${avatarHtml()}</span><b class="account-name">${esc(settings.nickname || '이름 설정')}</b><small>핀맵 프로필</small><button type="button" class="myv2-pill account-hero-edit" data-page="profile">프로필 편집</button></section>
   <h2 class="account-sub">개인정보</h2>
   <dl class="account-card account-info">
     <div><dt>이메일</dt><dd>${esc(PM_ENV.requiresAuth ? (window.PinmapAccountIdentity?.email || '확인 중') : (settings.contactEmail || ACCOUNT_EXAMPLE.email))}</dd></div>
@@ -425,7 +451,7 @@ pages.account = () => myPage('계정 관리', `<h2 class="account-sub">프로필
   ${PM_ENV.requiresAuth ? '' : '<p class="account-note">프로토타입 예시 정보예요.</p>'}
   <nav class="account-exit" aria-label="로그아웃 및 회원 탈퇴">
     <button type="button" data-action="logoutask">로그아웃</button><span aria-hidden="true">|</span><button type="button" data-action="leaveask">회원 탈퇴</button>
-  </nav>`, 'accountpage', 'settingspage');
+  </nav>`, 'accountpage', accountBack);
 /* ---------- 항목별 초기화: 저장 콘텐츠와 코스는 보존 ---------- */
 const RESET_OPTIONS = {
   keywords: {label:'키워드 초기화', description:'선택한 관심 키워드만 해제해요. 저장한 카테고리와 콘텐츠는 유지돼요.'},
@@ -442,7 +468,6 @@ function partialResetState(key, currentSettings, currentPreferences){
   switch (key) {
     case 'keywords': next.preferences = []; break;
     case 'notifications': Object.assign(next.settings, {push:false, notiDeadline:false, notiNearby:false, notiReminder:false}); break;
-    case 'saving': next.settings.aiDefault = false; break;
     default: throw new Error('알 수 없는 초기화 항목');
   }
   return next;
@@ -474,6 +499,30 @@ function confirmPop(title, desc, okAction, okLabel = '확인', cancelLabel = '�
   $('#sheet').setAttribute('aria-labelledby','confirm-title');
   $('#sheet').setAttribute('aria-describedby','confirm-desc');
 }
+// 2026-11-30: 아이콘이 있는 안내 팝업(예: 위치 권한). 취소(회색 · 왼쪽) / 이동(검정 · 오른쪽). Figma 'Dialog / 권한 요청'.
+// 2026-12-01 사용자 요청: 원(r 10.5)은 그대로, 느낌표만 약 80%로(막대 7.9~12.9·굵기 1.9, 점 r 1.1, 가운데 12 유지).
+const POP_ICON_ALERT = '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10.5" fill="currentColor"/><path d="M12 7.9v5" fill="none" stroke="var(--color-surface)" stroke-width="1.9" stroke-linecap="round"/><circle cx="12" cy="15.95" r="1.1" fill="var(--color-surface)"/></svg>';
+function iconPop({title, desc, okAction, okLabel = '확인', cancelLabel = '취소'}){
+  modal('', `<div class="cfpop has-icon"><span class="cfpop-icon" aria-hidden="true">${POP_ICON_ALERT}</span><b id="confirm-title">${title}</b><p id="confirm-desc">${desc}</p>
+    <div class="cfpopbtns"><button class="cfok" data-action="close">${cancelLabel}</button><button class="cfkeep" data-action="${okAction}">${okLabel}</button></div></div>`);
+  $('#sheet').classList.add('confirmpop');
+  $('#sheet').setAttribute('aria-labelledby','confirm-title');
+  $('#sheet').setAttribute('aria-describedby','confirm-desc');
+}
+window.locationPermissionPop = () => iconPop({title:'위치 권한을 허용해 주세요.', desc:'현재 위치를 보려면 위치 접근을 허용해 주세요.<br>정확한 위치로 주변 저장 장소를 찾아드려요.', okAction:'locationpermset', okLabel:'설정으로 이동'});
+actions.locationpermset = () => { $('#sheet').close(); go('myaddresses'); };
+/* 2026-12-01 실패·제약 안내는 토스트 대신 'Dialog / 아이콘 안내'. onOk가 있으면 오른쪽 버튼이 그 동작(다시 시도·위치 직접 설정)을 해요.
+   cancelLabel을 비우면 확인 버튼 하나만 보여요. */
+let noticeOk = null;
+window.pmNotice = ({title, desc, okLabel = '확인', cancelLabel = '닫기', onOk = null}) => {
+  noticeOk = onOk;
+  modal('', `<div class="cfpop has-icon"><span class="cfpop-icon" aria-hidden="true">${POP_ICON_ALERT}</span><b id="confirm-title">${title}</b><p id="confirm-desc">${desc}</p>
+    <div class="cfpopbtns${cancelLabel ? '' : ' is-single'}">${cancelLabel ? `<button class="cfok" data-action="close">${cancelLabel}</button>` : ''}<button class="cfkeep" data-action="noticeok">${okLabel}</button></div></div>`);
+  $('#sheet').classList.add('confirmpop');
+  $('#sheet').setAttribute('aria-labelledby','confirm-title');
+  $('#sheet').setAttribute('aria-describedby','confirm-desc');
+};
+actions.noticeok = () => { const fn = noticeOk; noticeOk = null; $('#sheet').close(); if (typeof fn === 'function') setTimeout(fn, 0); };
 $('#sheet').addEventListener('close', () => { if($('#sheet').open)return; $('#sheet').classList.remove('confirmpop'); $('#sheet').removeAttribute('aria-labelledby'); $('#sheet').removeAttribute('aria-describedby'); });
 Object.assign(actions, {
   logoutask: () => confirmPop('로그아웃할까요?', '다시 로그인하면 저장한 콘텐츠를 그대로 볼 수 있어요.', 'logoutyes', '로그아웃', '취소'),
@@ -490,8 +539,9 @@ actions.intro = () => openOnboardingPreview();
 document.addEventListener('click', e => {
   if (page !== 'my' || detailId) return;
   const card = e.target.closest('.myprofile');
+  if (card) accountBack = 'my';
   if (!card || e.target.closest('.myprofile-photo,.myprofile-go,input,button,form')) return;
-  go('account');
+  accountBack = 'my'; go('account');
 });
 
 /* ---------- 2026-11-10 캘린더로 내보내기: 마감 일정만 한 번에 .ics 파일로 (Google · Apple 캘린더에서 가져오기). 양방향 동기화는 다음 단계 ---------- */

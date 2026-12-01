@@ -130,7 +130,11 @@ if (PM_ENV.requiresAuth) (() => {
         user = null; window.PinmapAccountIdentity = null;
         window.top.location.replace(new URL('auth.html?screen=welcome&deleted=1', location.href).href);
       }, '탈퇴 처리 중');
-    } catch (error) { toast(error.message || '탈퇴를 완료하지 못했어요. 다시 시도해 주세요.'); }
+    } catch (error) {
+      const msg = error.message || '탈퇴를 완료하지 못했어요. 다시 시도해 주세요.';
+      if (window.pmNotice) window.pmNotice({title:'탈퇴를 완료하지 못했어요.', desc:/탈퇴를 완료하지 못했어요/.test(msg) ? '잠시 뒤 다시 시도해 주세요.' : msg, okLabel:'다시 시도', onOk:() => actions.leaveask()});
+      else toast(msg);
+    }
   };
   async function verify() {
     if (resolving) return; resolving = true;

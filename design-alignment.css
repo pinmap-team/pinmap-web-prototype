@@ -1803,27 +1803,27 @@ html body :is(button,a,[role="button"],[role="menuitem"]):focus-visible:not(:dis
 
 .dt-failure-label .icon{width:16px;height:16px;flex:none}
 /* Collection sort grows from its own trigger as one liquid menu surface. */
-.cfpage :is(.cf-folder-toolbar,.cf-tools) .pm-choice-collection-sort{isolation:isolate}
-.cfpage :is(.cf-folder-toolbar,.cf-tools) .pm-choice-collection-sort.is-open{z-index:20}
-.cfpage :is(.cf-folder-toolbar,.cf-tools) .pm-choice-collection-sort::before{content:"";position:absolute;z-index:0;top:0;left:0;width:100%;height:44px;opacity:0;pointer-events:none;border:1px solid color-mix(in srgb,var(--color-surface) 70%,var(--color-disabled));border-radius:22px;background:linear-gradient(145deg,color-mix(in srgb,var(--color-surface) 94%,transparent),color-mix(in srgb,var(--color-surface) 72%,transparent) 58%,color-mix(in srgb,var(--color-surface) 82%,transparent));-webkit-backdrop-filter:blur(22px) saturate(1.45);backdrop-filter:blur(22px) saturate(1.45);box-shadow:inset 0 1px 0 color-mix(in srgb,var(--color-surface) 88%,transparent),var(--shadow-sm);transition:opacity .18s ease,width .42s cubic-bezier(.22,1,.36,1),height .42s cubic-bezier(.22,1,.36,1),border-radius .42s cubic-bezier(.22,1,.36,1),box-shadow .42s cubic-bezier(.22,1,.36,1)}
-.cfpage :is(.cf-folder-toolbar,.cf-tools) .pm-choice-collection-sort.is-open::before{width:var(--sort-menu-width,224px);height:var(--sort-menu-height,320px);opacity:1;border-radius:20px;box-shadow:inset 0 1px 0 color-mix(in srgb,var(--color-surface) 88%,transparent),var(--shadow-md)}
-.cfpage :is(.cf-folder-toolbar,.cf-tools) .pm-choice-collection-sort.opens-up::before{top:auto;bottom:0}
-.cfpage :is(.cf-folder-toolbar,.cf-tools) .pm-choice-collection-sort .pm-choice-trigger{position:relative;z-index:1;min-height:44px;padding-inline:0!important;border:0;background:transparent!important;color:var(--color-secondary)!important}
-.cfpage :is(.cf-folder-toolbar,.cf-tools) .pm-choice-collection-sort.is-open .pm-choice-trigger{opacity:0;pointer-events:none}
-.cfpage :is(.cf-folder-toolbar,.cf-tools) .pm-choice-collection-sort .pm-choice-trigger>.icon:last-child{color:var(--color-secondary)}
-.cfpage :is(.cf-folder-toolbar,.cf-tools) .pm-choice-collection-sort .pm-choice-trigger:active{scale:.96}
-.cfpage :is(.cf-folder-toolbar,.cf-tools) .pm-choice-collection-sort .pm-choice-trigger:focus-visible{outline:2px solid var(--color-border);outline-offset:-4px}
-.cfpage :is(.cf-folder-toolbar,.cf-tools) .pm-choice-collection-sort .pm-choice-options{top:0;left:0;right:auto;width:max-content;min-width:0;max-width:calc(100vw - 2 * var(--space-xl));border:0!important;background:transparent!important;box-shadow:none!important;animation:none!important;overflow-y:auto}
-.cfpage :is(.cf-folder-toolbar,.cf-tools) .pm-choice-collection-sort.opens-up .pm-choice-options{top:auto;bottom:0}
-.cfpage :is(.cf-folder-toolbar,.cf-tools) .pm-choice-collection-sort.is-open .pm-choice-options{animation:cf-sort-items .2s .16s both!important}
-.cfpage :is(.cf-folder-toolbar,.cf-tools) .pm-choice-collection-sort .pm-choice-options>button{color:var(--color-on-surface)!important;font:var(--type-label-md)!important;font-weight:var(--weight-regular)!important}
-.cfpage :is(.cf-folder-toolbar,.cf-tools) .pm-choice-collection-sort .pm-choice-options>button[aria-pressed="true"]{position:relative;margin-bottom:var(--space-lg)}
-.cfpage :is(.cf-folder-toolbar,.cf-tools) .pm-choice-collection-sort .pm-choice-options>button[aria-pressed="true"]::after{content:"";position:absolute;left:0;right:0;bottom:calc(-1 * var(--space-md));height:1px;background:var(--color-disabled)}
-.cfpage :is(.cf-folder-toolbar,.cf-tools) .pm-choice-collection-sort .pm-choice-options>button:is(:hover,:focus-visible,[aria-pressed="true"]){background:color-mix(in srgb,var(--color-neutral) 76%,transparent)!important;color:var(--color-on-surface)!important;font-weight:var(--weight-regular)!important}
-.cfpage :is(.cf-folder-toolbar,.cf-tools) .pm-choice-collection-sort .pm-choice-options>button>.icon:last-child{color:var(--color-on-surface)}
+:is(.cfpage :is(.cf-folder-toolbar,.cf-tools),.favpage .fav-toolbar) .pm-choice-collection-sort{isolation:isolate}
+:is(.cfpage :is(.cf-folder-toolbar,.cf-tools),.favpage .fav-toolbar) .pm-choice-collection-sort.is-open{z-index:20}
+:is(.cfpage :is(.cf-folder-toolbar,.cf-tools),.favpage .fav-toolbar) .pm-choice-collection-sort::before{content:"";position:absolute;z-index:0;top:0;left:0;width:100%;height:44px;opacity:0;pointer-events:none;border:1px solid color-mix(in srgb,var(--color-surface) 70%,var(--color-disabled));border-radius:22px;background:linear-gradient(145deg,color-mix(in srgb,var(--color-surface) 94%,transparent),color-mix(in srgb,var(--color-surface) 72%,transparent) 58%,color-mix(in srgb,var(--color-surface) 82%,transparent));-webkit-backdrop-filter:blur(22px) saturate(1.45);backdrop-filter:blur(22px) saturate(1.45);box-shadow:inset 0 1px 0 color-mix(in srgb,var(--color-surface) 88%,transparent),var(--shadow-sm);transition:opacity .18s ease,width .42s cubic-bezier(.22,1,.36,1),height .42s cubic-bezier(.22,1,.36,1),border-radius .42s cubic-bezier(.22,1,.36,1),box-shadow .42s cubic-bezier(.22,1,.36,1)}
+:is(.cfpage :is(.cf-folder-toolbar,.cf-tools),.favpage .fav-toolbar) .pm-choice-collection-sort.is-open::before{width:var(--sort-menu-width,224px);height:var(--sort-menu-height,320px);opacity:1;border-radius:20px;box-shadow:inset 0 1px 0 color-mix(in srgb,var(--color-surface) 88%,transparent),var(--shadow-md)}
+:is(.cfpage :is(.cf-folder-toolbar,.cf-tools),.favpage .fav-toolbar) .pm-choice-collection-sort.opens-up::before{top:auto;bottom:0}
+:is(.cfpage :is(.cf-folder-toolbar,.cf-tools),.favpage .fav-toolbar) .pm-choice-collection-sort .pm-choice-trigger{position:relative;z-index:1;min-height:44px;padding-inline:0!important;border:0;background:transparent!important;color:var(--color-secondary)!important}
+:is(.cfpage :is(.cf-folder-toolbar,.cf-tools),.favpage .fav-toolbar) .pm-choice-collection-sort.is-open .pm-choice-trigger{opacity:0;pointer-events:none}
+:is(.cfpage :is(.cf-folder-toolbar,.cf-tools),.favpage .fav-toolbar) .pm-choice-collection-sort .pm-choice-trigger>.icon:last-child{color:var(--color-secondary)}
+:is(.cfpage :is(.cf-folder-toolbar,.cf-tools),.favpage .fav-toolbar) .pm-choice-collection-sort .pm-choice-trigger:active{scale:.96}
+:is(.cfpage :is(.cf-folder-toolbar,.cf-tools),.favpage .fav-toolbar) .pm-choice-collection-sort .pm-choice-trigger:focus-visible{outline:2px solid var(--color-border);outline-offset:-4px}
+:is(.cfpage :is(.cf-folder-toolbar,.cf-tools),.favpage .fav-toolbar) .pm-choice-collection-sort .pm-choice-options{top:0;left:0;right:auto;width:max-content;min-width:0;max-width:calc(100vw - 2 * var(--space-xl));border:0!important;background:transparent!important;box-shadow:none!important;animation:none!important;overflow-y:auto}
+:is(.cfpage :is(.cf-folder-toolbar,.cf-tools),.favpage .fav-toolbar) .pm-choice-collection-sort.opens-up .pm-choice-options{top:auto;bottom:0}
+:is(.cfpage :is(.cf-folder-toolbar,.cf-tools),.favpage .fav-toolbar) .pm-choice-collection-sort.is-open .pm-choice-options{animation:cf-sort-items .2s .16s both!important}
+:is(.cfpage :is(.cf-folder-toolbar,.cf-tools),.favpage .fav-toolbar) .pm-choice-collection-sort .pm-choice-options>button{color:var(--color-on-surface)!important;font:var(--type-label-md)!important;font-weight:var(--weight-regular)!important}
+:is(.cfpage :is(.cf-folder-toolbar,.cf-tools),.favpage .fav-toolbar) .pm-choice-collection-sort .pm-choice-options>button[aria-pressed="true"]{position:relative;margin-bottom:var(--space-lg)}
+:is(.cfpage :is(.cf-folder-toolbar,.cf-tools),.favpage .fav-toolbar) .pm-choice-collection-sort .pm-choice-options>button[aria-pressed="true"]::after{content:"";position:absolute;left:0;right:0;bottom:calc(-1 * var(--space-md));height:1px;background:var(--color-disabled)}
+:is(.cfpage :is(.cf-folder-toolbar,.cf-tools),.favpage .fav-toolbar) .pm-choice-collection-sort .pm-choice-options>button:is(:hover,:focus-visible,[aria-pressed="true"]){background:color-mix(in srgb,var(--color-neutral) 76%,transparent)!important;color:var(--color-on-surface)!important;font-weight:var(--weight-regular)!important}
+:is(.cfpage :is(.cf-folder-toolbar,.cf-tools),.favpage .fav-toolbar) .pm-choice-collection-sort .pm-choice-options>button>.icon:last-child{color:var(--color-on-surface)}
 @keyframes cf-sort-items{from{opacity:0;transform:translateY(-6px)}to{opacity:1;transform:none}}
-@supports not ((backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px))){.cfpage :is(.cf-folder-toolbar,.cf-tools) .pm-choice-collection-sort::before{background:var(--color-surface)}}
-@media(prefers-reduced-motion:reduce){.cfpage :is(.cf-folder-toolbar,.cf-tools) .pm-choice-collection-sort::before{transition:none}.cfpage :is(.cf-folder-toolbar,.cf-tools) .pm-choice-collection-sort.is-open .pm-choice-options{animation:none!important}}
+@supports not ((backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px))){:is(.cfpage :is(.cf-folder-toolbar,.cf-tools),.favpage .fav-toolbar) .pm-choice-collection-sort::before{background:var(--color-surface)}}
+@media(prefers-reduced-motion:reduce){:is(.cfpage :is(.cf-folder-toolbar,.cf-tools),.favpage .fav-toolbar) .pm-choice-collection-sort::before{transition:none}:is(.cfpage :is(.cf-folder-toolbar,.cf-tools),.favpage .fav-toolbar) .pm-choice-collection-sort.is-open .pm-choice-options{animation:none!important}}
 
 /* 2026-11-23 온보딩: 제목 위 여백 2배(16→32px), 1/2 '다음' 버튼 화면 맨 아래, 2/2 선택지 세로 스크롤 · 아이콘과 문구 한 줄 */
 #onboarding .ob-screen:is(.step2,.step3) .ob-title{margin-top:calc(var(--space-2xl) - var(--space-md))!important}
@@ -3300,7 +3300,8 @@ html body .lm-drawn-map .lm-header .lm-categories .lm-category-art{width:18px!im
 html body .lm-drawn-map .lm-header .lm-categories .lm-category-art :is(svg,img.pm-category-icon){width:18px!important;height:18px!important}
 /* 지도 목록 탭: Figma 'Icon / pin'·'Icon / route' 선 아이콘(선택돼도 채우지 않음) */
 html body .lm-drawn-map .lm-drawn-tabs button svg.lm-tab-icon,html body .lm-drawn-map .lm-drawn-tabs button[aria-selected="true"] svg.lm-tab-icon{width:20px!important;height:20px!important;fill:none!important;stroke:currentColor!important;color:inherit!important}
-html body .lm-drawn-map .lm-drawn-tabs button svg.lm-tab-icon path{fill:none!important;stroke:currentColor!important;stroke-width:1.7px!important;stroke-linecap:round;stroke-linejoin:round}
+html body .lm-drawn-map .lm-drawn-tabs button svg.lm-tab-icon path.lm-tab-line{fill:none!important;stroke:currentColor!important;stroke-width:1.7px!important;stroke-linecap:round;stroke-linejoin:round}
+html body .lm-drawn-map .lm-drawn-tabs button svg.lm-tab-icon path.lm-tab-fill{fill:currentColor!important;stroke:none!important}
 /* 2026-11-27 최소 글자 14px 재점검: 지도 묶음 마커 숫자(+N)와 가상 키보드 위 '자동 완성'도 14px */
 html body .lm-drawn-map .lm-drawn-cluster-disc{font-size:14px!important;line-height:1!important}
 html body .pm-keyboard-tools{font-size:14px!important}
@@ -3633,3 +3634,331 @@ html body .course-ai-error[hidden]{display:none}
 
 
 .dt-photo .dt-gallery-loading{position:absolute;bottom:var(--space-2xl);left:50%;transform:translateX(-50%);z-index:2;padding:var(--space-xs) var(--space-md);border-radius:var(--rounded-lg);background:rgba(17,17,17,.55);color:#fff;font:var(--type-body-sm);white-space:nowrap;pointer-events:none}
+/* 2026-11-30 즐겨찾기 정렬 메뉴가 왼쪽 화면 밖으로 잘리던 문제: 메뉴를 버튼 왼쪽 끝에 맞춰 오른쪽으로 펼침 */
+html body .favpage .fav-toolbar .pm-choice{position:relative;z-index:5}
+html body .favpage .fav-toolbar .pm-choice.is-open{z-index:20}
+html body .favpage .fav-toolbar .pm-choice-options{left:0!important;right:auto!important;max-width:calc(100vw - 48px)}
+/* 2026-11-30: 즐겨찾기 정렬도 컬렉션처럼 평소엔 글자+꺾쇠만, 누르면 흰 박스가 버튼에서 펼쳐져요. */
+html body .favpage .fav-toolbar .libsort{margin-right:auto;font:var(--type-label-md);color:var(--color-secondary)}
+html body .favpage .fav-toolbar .pm-choice-collection-sort .pm-choice-trigger{font:var(--type-label-md);font-weight:var(--weight-regular)}
+html body .favpage .fav-group+.fav-group{margin-top:var(--space-xl)}
+/* 2026-11-30 마이: '무료 분석' 박스를 누르면 요금제 및 결제(이전 '요금제 및 결제' 줄 삭제) */
+html body .main:has(.myprofile) .my-quota[role="button"]{cursor:pointer;transition:background-color .15s,transform .15s}
+@media(hover:hover){html body .main:has(.myprofile) .my-quota[role="button"]:hover{background:color-mix(in srgb,var(--color-surface) 88%,var(--color-on-surface) 4%)}}
+html body .main:has(.myprofile) .my-quota[role="button"]:active{transform:scale(.99)}
+html body .main:has(.myprofile) .my-quota[role="button"]:focus-visible{outline:2px solid var(--color-on-surface);outline-offset:2px}
+/* 2026-11-30 지도 목록 탭: 아이콘(그림 실제 폭 기준) + 글자 묶음을 각 칸 정가운데에, 그림과 글자 사이 7px로 두 탭 같게 */
+html body .lm-drawn-map .lm-drawn-tabs button.t-tab{gap:0!important;justify-content:center!important}
+html body .lm-drawn-map .lm-drawn-tabs button svg.lm-place-tab-icon{margin:0 3.8px 0 -3.2px!important}
+html body .lm-drawn-map .lm-drawn-tabs button svg.lm-course-tab-icon{margin:0 5.2px 0 -1.8px!important}
+html body .lm-drawn-map .lm-drawn-tabs button.t-tab>span{transform:translateY(.5px)}
+/* 2026-11-30 마이·즐겨찾기·세부 페이지 여백 통일: 좌우 24px, 제목 아래 내용 시작 112px(첫 블록 바깥 여백 0), 첫 줄 글자는 줄 안쪽 여백만큼(≈128px) */
+html body .mypage>:is(.mgroup,.mycard,.faq-panel-card,.fav-toolbar,.calendar-week-settings,.mpdesc,.account-sub,.billing-plan):first-of-type{margin-top:0!important}
+html body .mypage .mgroup{padding-top:0!important}
+html body .mypage .faq-panel-card{padding-top:0!important}
+html body .favpage .fav-toolbar{margin-top:0!important}
+html body .mypage>.mgroup+.mgroup{margin-top:var(--space-lg)!important}
+
+/* 2026-11-30: 고정 아이콘(Figma 'Icon / pushpin · 고정', '고정 해제'). 사용자 요청으로 다시 칠(면) 아이콘 — 선 1.7 둥근 외곽을 채운 모양. */
+.cf-pin-icon::before{-webkit-mask-image:url('img/pushpin.svg');mask-image:url('img/pushpin.svg')}
+.cf-pin-icon.is-unpin::before{-webkit-mask-image:url('img/pushpin-off.svg');mask-image:url('img/pushpin-off.svg')}
+.cf-pin-icon.is-unpin::after{content:none}
+.cf-meta .cf-pinmark .cf-pin-icon::before{-webkit-mask-image:url('img/pushpin-16.svg');mask-image:url('img/pushpin-16.svg')}
+/* 저장 정보 수정의 '카테고리' 이름표는 격자 아이콘 대신 카테고리 '전체' 아이콘을 써요. */
+.eslabel .pm-category-icon{width:19px;height:19px;flex:none}
+
+/* 2026-11-30: 오른쪽 위 버튼 아이콘(홈 알림·컬렉션 검색) 선 굵기를 마이 설정(톱니바퀴)과 같은 1.7px로 통일. */
+html body :is(.topbar .bellbtn,.cf-header-search,.lm-search-open-icon) svg.icon :is(path,circle,rect,line,polyline,polygon,ellipse){stroke-width:1.7px!important}
+
+/* 2026-11-30: 마이 프로필 사진 뱃지 아이콘은 16px 전용 그림(Figma 'Icon / image / 16', 둥근 테두리)을 선 1.1px로. 24px 그림을 줄여 쓰던 때보다 덜 빽빽하고 덜 두꺼워 보여요. */
+html body .main .account-photo-edit svg.icon.icon-16 :is(path,circle,rect,line){stroke-width:1.1px!important;stroke-linecap:round;stroke-linejoin:round}
+
+/* 2026-11-30 마이 레이아웃 개편(참고 이미지): 흰 카드 하나에 프로필 → 사용량 → 회색 숫자 상자 → 아이콘 4칸, 그 아래 접히는 2열 메뉴. 색·글꼴·간격은 기존 토큰만 사용. */
+html body .myv2{display:flex;flex-direction:column;gap:var(--space-md)}
+html body .myv2-top,html body .myv2-group{padding:var(--space-xl) var(--space-xl) var(--space-lg);border-radius:var(--rounded-lg);background:var(--color-surface)}
+html body .myv2-profile{display:flex;align-items:center;gap:var(--space-md);min-height:56px;margin:0;padding:0;background:transparent}
+html body .myv2-profile .myprofile-name{flex:1;min-width:0;min-height:0}
+html body .myv2-profile .myprofile-name b{font:var(--type-headline-md);color:var(--color-on-surface)}
+html body .myv2-pill{flex:none;min-height:36px;padding:0 var(--space-lg);border:0;border-radius:999px;background:var(--color-neutral);color:var(--color-on-surface);font:var(--type-body-sm);font-weight:var(--weight-semibold);cursor:pointer;transition:background-color .15s ease,scale .15s ease}
+html body .myv2-pill:hover{background:var(--color-disabled)}
+html body .myv2-pill:active{scale:.96}
+html body .myv2-pill:focus-visible{outline:2px solid var(--color-border);outline-offset:2px}
+html body .myv2 .myv2-quota.my-quota{margin:var(--space-xl) 0 0!important;padding:0!important;border:0!important;border-radius:0!important;background:transparent!important;box-shadow:none!important;cursor:pointer}
+html body .myv2-quota-label{margin:0;font:var(--type-body-sm);color:var(--color-secondary)}
+html body .myv2-quota-value{margin:var(--space-xs) 0 0;font:var(--type-body-md);color:var(--color-on-surface)}
+html body .myv2-quota-value strong{font:var(--type-headline-md)}
+html body .myv2 .myv2-track{height:8px;margin-top:var(--space-md);border-radius:999px;background:var(--color-disabled)}
+html body .myv2 .myv2-track span{background:var(--gradient-accent-strong);transition:clip-path .3s ease}
+html body .myv2-quota-scale{display:flex;justify-content:space-between;margin-top:var(--space-sm);font:var(--type-body-sm);color:var(--color-secondary)}
+html body .myv2-quota-note{margin:var(--space-xs) 0 0;font:var(--type-body-sm);color:var(--color-secondary)}
+html body .myv2-quota:focus-visible{outline:2px solid var(--color-border);outline-offset:4px;border-radius:var(--rounded-sm)}
+html body .myv2-stats{display:grid;grid-template-columns:1fr 1fr;margin-top:var(--space-xl);padding:var(--space-lg) 0;border-radius:var(--rounded-lg);background:var(--color-neutral)}
+html body .myv2-stat{display:flex;flex-direction:column;align-items:flex-start;gap:var(--space-xs);min-height:44px;padding:0 var(--space-xl);border:0;background:transparent;color:var(--color-on-surface);text-align:left;cursor:pointer}
+html body .myv2-stat+.myv2-stat{border-left:1px solid var(--color-disabled)}
+html body .myv2-stat small{font:var(--type-body-sm);color:var(--color-secondary)}
+html body .myv2-stat b{font:var(--type-label-md)}
+html body .myv2-stat:active{opacity:.7}
+html body .myv2-stat:focus-visible{outline:2px solid var(--color-border);outline-offset:-2px;border-radius:var(--rounded-md)}
+html body .myv2-quick{display:grid;grid-template-columns:repeat(2,1fr);margin-top:var(--space-lg)}
+html body .myv2-quick-item{position:relative;display:flex;flex-direction:column;align-items:center;gap:var(--space-sm);min-height:72px;padding:var(--space-md) 0 var(--space-xs);border:0;background:transparent;color:var(--color-on-surface);font:var(--type-body-sm);cursor:pointer;transition:scale .15s ease}
+html body .myv2-quick-item+.myv2-quick-item::before{content:"";position:absolute;left:0;top:50%;width:1px;height:28px;transform:translateY(-50%);background:var(--color-disabled)}
+html body .myv2-quick-item:active{scale:.94}
+html body .myv2-quick-item:focus-visible{outline:2px solid var(--color-border);outline-offset:-2px;border-radius:var(--rounded-md)}
+html body .myv2-quick-ico{display:grid;place-items:center;width:24px;height:24px}
+html body .myv2-quick-ico svg{width:24px!important;height:24px!important}
+html body .main:has(.myprofile) .myv2-quick-ico svg.icon :is(path,circle,rect,line){stroke-width:1.7px!important}
+html body .myv2-group-head{display:flex;align-items:center;justify-content:space-between;width:100%;min-height:44px;padding:0;border:0;background:transparent;color:var(--color-on-surface);cursor:pointer}
+html body .myv2-group-head h2{margin:0;font:var(--type-body-md);font-weight:var(--weight-bold)}
+html body .myv2-group-head .icon{width:20px;height:20px;color:var(--color-secondary);transform:rotate(180deg);transition:transform .25s ease}
+html body .myv2-group.is-closed .myv2-group-head .icon{transform:none}
+html body .myv2-links{display:grid;grid-template-columns:1fr 1fr;column-gap:var(--space-lg);margin-top:var(--space-sm);overflow:hidden;transition:grid-template-rows .25s ease}
+html body .myv2-group.is-closed .myv2-links{display:none}
+html body .myv2-link{min-height:48px;padding:0;border:0;background:transparent;color:var(--color-on-surface);font:var(--type-body-md);text-align:left;cursor:pointer}
+html body .myv2-link:hover{color:var(--color-secondary)}
+html body .myv2-link:focus-visible{outline:2px solid var(--color-border);outline-offset:2px;border-radius:var(--rounded-sm)}
+@media(prefers-reduced-motion:reduce){html body .myv2 *{transition:none!important}}
+
+/* 2026-11-30 설정 묶음(제안 A): 저장 / 다시 발견 / 앱 / 계정. 소제목은 보조 글자색, 묶음 사이 간격. 오른쪽 값은 한 줄 말줄임. */
+html body .settingslist .setgroup+.setgroup{margin-top:var(--space-xl)!important}
+html body .settingslist .setgroup-title{margin:0 0 var(--space-xs);font:var(--type-body-sm);font-weight:var(--weight-semibold);color:var(--color-secondary)}
+html body .settingslist .mrow .mrval{max-width:44%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;margin-left:auto}
+
+/* 2026-11-30: 즐겨찾기 행의 별 아이콘과 순서 바꾸기(drag) 아이콘의 가로 중심을 같은 세로줄에 맞춰요(오른쪽에서 26px). */
+html body .favpage .fav-group-list .fav-row .fav-drag{right:10px}
+
+/* 2026-11-30 아이콘 안내 팝업(위치 권한 등): 기존 확인 팝업(cfpop)에 위쪽 원형 아이콘만 더해요. 원 52px(neutral), 아이콘 28px(on-surface). */
+html body .cfpop.has-icon .cfpop-icon{display:grid;place-items:center;width:52px;height:52px;margin:var(--space-xs) auto var(--space-lg);border-radius:50%;background:var(--color-neutral);color:var(--color-on-surface)}
+html body .cfpop.has-icon .cfpop-icon svg{display:block;width:28px;height:28px}
+html:not([data-theme="dark"]) body .cfpop.has-icon .cfpop-icon{background:var(--color-surface);box-shadow:var(--shadow-sm)}
+
+/* 2026-11-30 캘린더 상단 카테고리 칩 정리: 예전 아이콘에 맞춰 둔 개별 위치·크기 보정을 끄고(아이콘을 새로 그려 이미 24칸 가운데 정렬), 아이콘 20px · 글자 줄높이 20px로 세로 가운데. */
+html body .calcats .calcat{height:36px;min-height:36px;gap:6px;padding:0 var(--space-md) 0 10px;align-items:center;line-height:1}
+html body .calcats .calcat img.pm-category-icon{transform:translateY(-1.1px)!important;width:20px!important;height:20px!important}
+html body .calcats .calcat span{display:block;font:var(--type-label-md);line-height:20px;transform:translateY(-.5px)}
+
+/* 2026-12-01 마이 다듬기: 회색 숫자 상자 삭제, 막대 8→12px, 바로가기 글자 600, 도움말 제목 600·카드 위아래 여백 같게·메뉴 1열, 프로필 편집 칩 가운데 정렬. */
+html body .myv2 .myv2-track{height:12px}
+html body .myv2-quick{margin-top:var(--space-xl)}
+html body .myv2-quick-item{font-weight:var(--weight-semibold)}
+html body .myv2-group{padding:var(--space-md) var(--space-xl)}
+html body .myv2-group-head{min-height:48px}
+html body .myv2-group-head h2{font-weight:var(--weight-semibold)}
+html body .myv2-links{grid-template-columns:1fr;margin-top:0;padding-bottom:var(--space-xs)}
+html body .myv2-link{min-height:48px;display:flex;align-items:center}
+html body .myv2-pill{display:inline-flex;align-items:center;justify-content:center;height:36px;line-height:1}
+/* 2026-12-01 즐겨찾기: 카드 안 카테고리 글자 삭제, 묶음 제목을 카드 왼쪽 끝에 맞춤, 순서 바꾸기 아이콘은 한 단계 밝은 icon-muted. */
+html body .favpage .fav-drag{color:var(--color-icon-muted)}
+/* 2026-12-01 프로필 사진 바꾸기 아이콘: 칠(면) 아이콘, 기존(on-surface)보다 한 단계 연하게(primary-pressed). */
+html body svg.icon.icon-fill{fill:currentColor!important;stroke:none!important}
+html body svg.icon.icon-fill :is(path,circle,rect){fill:currentColor!important;stroke:none!important;stroke-width:0!important}
+html body .account-photo-edit svg.icon.icon-fill{color:var(--color-primary-pressed)}
+html[data-theme="dark"] body .account-photo-edit svg.icon.icon-fill{color:var(--color-secondary)}
+html body .pfchange{background:var(--color-primary-pressed)}
+html body .pfchange svg.icon.icon-fill{width:18px!important;height:18px!important;color:var(--color-neutral)}
+/* 2026-12-01 위치 권한 팝업: 아이콘 뒤 원 배경을 없애고 아이콘 자체를 52px로. */
+html body .cfpop.has-icon .cfpop-icon,html:not([data-theme="dark"]) body .cfpop.has-icon .cfpop-icon{background:transparent!important;box-shadow:none!important;width:52px;height:52px}
+html body .cfpop.has-icon .cfpop-icon svg{width:52px;height:52px}
+/* 2026-12-01 Empty State · Text Only(Figma): 저장한 코스 없음 등. */
+html body .pm-empty-text{display:flex;flex-direction:column;align-items:center;gap:var(--space-sm);padding:var(--space-2xl) 0;text-align:center}
+html body .pm-empty-text .pm-empty-ico{display:grid;place-items:center;width:32px;height:32px;margin-bottom:var(--space-xs);color:var(--color-secondary)}
+html body .pm-empty-text .pm-empty-ico svg{width:32px!important;height:32px!important}
+html body .pm-empty-text b{font:var(--type-label-md);color:var(--color-on-surface)}
+html body .pm-empty-text p{margin:0;font:var(--type-body-sm);color:var(--color-secondary)}
+/* 2026-12-01 계정 관리: 가운데 프로필 카드 + 개인정보 행 카드(왼쪽 이름 · 오른쪽 값, 사이 구분선). */
+html body .accountpage .account-hero{display:flex;flex-direction:column;align-items:center;gap:var(--space-xs);margin:0 0 var(--space-xl)!important;padding:var(--space-xl) var(--space-xl) var(--space-lg)!important;border-radius:var(--rounded-lg);background:var(--color-surface);text-align:center}
+html body .accountpage .account-hero .account-avatar{width:72px;height:72px;margin-bottom:var(--space-sm)}
+html body .accountpage .account-hero .account-avatar :is(img,.pavatar){width:72px!important;height:72px!important}
+html body .accountpage .account-hero .account-name{font:var(--type-headline-md);color:var(--color-on-surface)}
+html body .accountpage .account-hero small{font:var(--type-body-sm);color:var(--color-secondary)}
+html body .accountpage .account-hero .account-hero-edit{margin-top:var(--space-md)}
+html body .accountpage .account-sub{margin:0 0 var(--space-sm) var(--space-xs)!important;font:var(--type-body-sm);font-weight:var(--weight-semibold);color:var(--color-secondary)}
+html body .accountpage .account-info{margin:0!important;padding:0 var(--space-xl)!important;border-radius:var(--rounded-lg);background:var(--color-surface)}
+html body .accountpage .account-info>div{display:flex;align-items:center;justify-content:space-between;gap:var(--space-lg);min-height:56px;margin:0!important;padding:0!important}
+html body .accountpage .account-info>div+div{border-top:1px solid var(--color-disabled)}
+html body .accountpage .account-info dt{margin:0;font:var(--type-body-sm);color:var(--color-secondary)}
+html body .accountpage .account-info dd{margin:0;font:var(--type-body-md);color:var(--color-on-surface);text-align:right;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+html body .accountpage .account-note{margin:var(--space-sm) var(--space-xs) 0!important;font:var(--type-body-sm);color:var(--color-secondary)}
+html body .accountpage .account-exit{margin-top:var(--space-2xl)!important}
+/* 2026-12-01 홈 마감 임박 띠배너 D-day 칩: 글자 가로·세로 가운데(고정 높이 24 + flex 가운데 + 줄높이 1). */
+html body .strip-item b{display:inline-flex;align-items:center;justify-content:center;height:24px;min-width:40px;padding:2px var(--space-sm) 0!important;line-height:1;box-sizing:border-box;font:var(--type-body-sm);font-weight:var(--weight-semibold);line-height:1}
+html body .favpage .fav-group-title{margin:0!important;padding:0!important}
+/* 2026-12-01 지도 탭 '근처 장소' 선택 아이콘: 기본 핀과 같은 외곽(선 1.7)을 채우고, 가운데 흰 원이 기본 아이콘의 흰 원과 같은 크기로 보이게 구멍을 조금 키움. */
+html body path.lm-tab-solid{fill:currentColor!important;stroke:currentColor!important;stroke-width:1.7px!important;stroke-linejoin:round;fill-rule:evenodd}
+/* 2026-12-01 지도 카테고리 칩: 아이콘 18→20px(작게 줄어 선이 뭉개지던 문제), 카테고리 아이콘은 비율대로 줄어드는 선(Figma와 같은 굵기 비율). */
+html body .lm-drawn-map .lm-header .lm-categories .lm-category-art{width:20px!important;height:20px!important}
+html body .lm-drawn-map .lm-header .lm-categories .lm-category-art :is(svg,img.pm-category-icon){width:20px!important;height:20px!important}
+html body .lm-drawn-map .lm-header .lm-categories .prefchip.selected img.pm-category-icon{filter:none}
+/* 2026-12-01 카테고리 칩(지도·홈) 글자 세로 가운데: 한글 글자 몸이 줄 상자보다 0.7px 위에 뜨는 것을 보정. */
+html body :is(.lm-categories,.homecategories .hc-row) .prefchip>b{display:block;transform:translateY(.5px)}
+
+/* ===== 2026-12-01 글자 체계 정리: 크기 5(29·23·17·15·14) · 굵기 3(400·600·700) · 색 5(기본·보조·진한 바탕 위·사진 위·오류) ===== */
+/* 17/700 → title(17/600) */
+html body :is(.calcell.hasdue>span,.billing-account>b,.dtai-title,.dtai-keyline){font-weight:var(--weight-semibold)!important}
+/* 14/700 → caption(14/600) */
+html body .lm-drawn-map :is(.lm-drawn-place-address,.lm-drawn-marker-label,.lm-drawn-place-heading strong),html body .favpage .lm-drawn-place-heading strong{font-weight:var(--weight-semibold)!important}
+/* 19/600(지도 목록 탭) → title(17/600) */
+html body .lm-drawn-tabs .t-tab span{font:var(--type-title)!important}
+/* 27(홈 로고 글자) → headline-lg(29/700) */
+html body .homebrand .homebrand-name{font:var(--type-headline-lg)!important;letter-spacing:-.5px}
+/* 남아 있던 14px 미만 글자(가짜 키보드 도구줄)는 14px로 */
+html body :is(.pm-keyboard-tools,.pm-keyboard-bottom button){font-size:14px!important}
+/* 글자 색: 칩 기본 글자 #737373 → 보조, 지도 목록 #282828·#2E2E2E → 기본/보조, #6B6B70·#858B95·#555 → 보조 */
+html body .lm-drawn-map .lm-header .lm-categories .prefchip:not(.selected){color:var(--text-secondary)!important}
+html body .homecategories .prefchip:not(:hover):not(:active):not(:focus-visible){color:var(--text-secondary)!important}
+/* 지도 목록 시트·마커는 라이트·다크 모두 밝은 바탕이라 라이트 기본/보조색(#333 · #6C6C6C)으로 고정 */
+html body .lm-drawn-map :is(.lm-drawn-marker-label,.lm-drawn-place-heading strong,.lm-drawn-place-address){color:#333333!important}
+html body .lm-drawn-map :is(.lm-drawn-place-heading small,.lm-drawn-place-description,.lm-drawn-empty p,.lm-drawn-list-empty){color:#6C6C6C!important}
+html body :is(.dtai-tag,.dtai-body){color:var(--text-secondary)!important}
+html body .dtsum .dtai-body,html body section.dtsum p.dtai-body{color:var(--text-secondary)!important}
+/* 지도 목록 시트는 라이트·다크 모두 밝은 시트라 탭 글자는 라이트 기본색(#333)으로 고정 */
+html body .lm-drawn-tabs .t-tab span{color:#333333}
+html body .accountpage .account-hero .account-hero-edit{background:var(--color-surface)}
+
+/* 저장한 코스 페이지는 라이트·다크 모두 밝은 바탕이라 빈 화면 글자도 라이트 색으로 고정 */
+html body .coursepage .pm-empty-text b{color:#333333}
+html body .coursepage .pm-empty-text :is(p,.pm-empty-ico){color:#6C6C6C}
+html[data-theme="dark"] body .coursepage .cx-head :is(h1,button,.cx-back,.cx-new-inline){color:#333333}
+
+/* 2026-12-01 홈 메인 카드 '관심 맞춤' 칩: 카드 왼쪽 위, 사진 위 반투명 검정 유리 + 흰 caption 글자. 칩이 있으면 카테고리 글자는 칩 아래로. */
+html body .mainpick .pick .pick-fit{position:absolute;left:18px;top:var(--space-md);z-index:3;display:inline-flex;align-items:center;gap:4px;height:28px;padding:0 10px 0 8px;border-radius:999px;background:rgba(17,17,17,.42);-webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px);color:var(--text-on-image);font:var(--type-caption);line-height:1;cursor:pointer;pointer-events:auto}
+html body .mainpick .pick .pick-fit svg.icon{width:16px!important;height:16px!important;color:var(--text-on-image)}
+html body .mainpick .pick .pick-fit svg.icon :is(path,circle,line){stroke:currentColor!important;stroke-width:1.7px!important}
+html body .mainpick .pick .pick-fit>span{transform:translateY(.5px)}
+html body .mainpick .pick.has-fit .pickword{top:calc(var(--space-md) + 28px + var(--space-sm))}
+html body .mainpick .pick .pick-fit:active{scale:.95}
+/* 관심 맞춤 시트 */
+html body .fitsheet{display:flex;flex-direction:column;gap:var(--space-lg);padding-bottom:var(--space-sm)}
+html body .fitsheet-desc{margin:0;font:var(--type-body);color:var(--text-secondary)}
+html body .fitsheet-chips{display:flex;flex-wrap:wrap;gap:var(--space-sm)}
+html body .fitsheet-chip{display:inline-flex;align-items:center;gap:4px;height:32px;padding:0 12px;border-radius:999px;background:var(--color-neutral);color:var(--text-primary);font:var(--type-label-md)}
+html body .fitsheet-chip .pm-home-category-art{display:grid;place-items:center;width:20px;height:20px}
+html body .fitsheet-chip .pm-chip-fill{display:block;width:20px;height:20px;background-color:currentColor;-webkit-mask:var(--pm-chip-icon) center/20px 20px no-repeat;mask:var(--pm-chip-icon) center/20px 20px no-repeat}
+html body .fitsheet-chip>b{display:block;transform:translateY(.5px);font:inherit}
+html body .fitsheet-btns{display:flex;gap:var(--space-sm)}
+html body .fitsheet-btns>button{flex:1;min-height:50px}
+html body .fitsheet .cfok{color:var(--color-on-surface)}
+/* 2026-12-01 아이콘 안내 다이얼로그 버튼 하나일 때 */
+html body .cfpopbtns.is-single .cfkeep{flex:1}
+/* 관심 맞춤 칩 별은 채운 ✦, 시트 키워드 칩은 회색 면 */
+html body .mainpick .pick .pick-fit svg.icon :is(path,circle,line){fill:currentColor!important;stroke-width:1.2px!important;stroke-linejoin:round}
+html body .fitsheet-chip{background:var(--color-disabled)}
+
+/* 2026-12-01 카테고리 칩 정렬 재조정 (실제 Pretendard Variable로 잉크 측정):
+   글자 잉크 중심이 0.2~0.3px 아래 → 글자 이동 .5px → .25px.
+   아이콘은 20px 칸 안에 여백이 있어 왼쪽 시각 여백이 1~1.6px 더 넓음 → 지도 11.6/12.4px, 홈 11.5/12.5px로 좌우 시각 여백을 맞춤. */
+html body :is(.lm-categories,.homecategories .hc-row) .prefchip>b{transform:translateY(.25px)!important}
+html body .lm-drawn-map .lm-header .lm-categories .prefchip,html body .live-map .lm-header .lm-categories .prefchip{padding-left:11.6px!important;padding-right:12.4px!important}
+html body .homecategories .hc-row .prefchip{padding-left:11.5px!important;padding-right:12.5px!important}
+html body .fitsheet-chip{padding-left:11.5px;padding-right:12.5px}
+html body .fitsheet-chip>b{transform:translateY(.25px)}
+/* 2026-12-01 사용자 요청: '관심 맞춤' 칩을 카드 오른쪽 위로. 카테고리 글자는 원래 자리(왼쪽 위)로 돌리고, 칩과 세로 가운데를 맞춤. */
+html body .mainpick .pick .pick-fit{left:auto;right:18px;top:calc(var(--space-md) + var(--space-xs) / 2 + 1.5px)}
+html body .mainpick .pick.has-fit .pickword{top:calc(var(--space-md) + var(--space-xs) / 2);right:96px}
+
+/* 2026-12-01 사용자 요청: 지도·홈 카테고리 칩 안 아이콘의 위아래 여백 통일.
+   20px 칸 안 아이콘 잉크 높이를 16px로 맞추고(칩 32px → 위아래 8px), 잉크 중심을 칸 가운데로. 너비가 20.6px를 넘으면 너비 기준(운동 아이콘만 예외).
+   측정: 각 SVG를 20px로 그려 잉크 범위를 잰 값. transform과 겹치지 않게 scale/translate 속성 사용. */
+html body .lm-categories img[src*="category/activity-"],html body :is(.homecategories,.fitsheet) .pm-chip-fill[style*="/activity-chip-fill"]{scale:0.970;translate:0 -0.00px}
+html body .lm-categories img[src*="category/all-"],html body :is(.homecategories,.fitsheet) .pm-chip-fill[style*="/all-chip-fill"]{scale:1.015;translate:0 0.00px}
+html body .lm-categories img[src*="category/beauty-"],html body :is(.homecategories,.fitsheet) .pm-chip-fill[style*="/beauty-chip-fill"]{scale:0.908;translate:0 -0.28px}
+html body .lm-categories img[src*="category/cafe-"],html body :is(.homecategories,.fitsheet) .pm-chip-fill[style*="/cafe-chip-fill"]{scale:0.93;translate:0 0.40px} /* 2026-12-01 사용자 요청으로 축소(잉크 16→14.5px) */
+html body .lm-categories img[src*="category/career-"],html body :is(.homecategories,.fitsheet) .pm-chip-fill[style*="/career-chip-fill"]{scale:0.970;translate:0 -0.00px}
+html body .lm-categories img[src*="category/creative-"],html body :is(.homecategories,.fitsheet) .pm-chip-fill[style*="/creative-chip-fill"]{scale:1.000;translate:0 -0.12px}
+html body .lm-categories img[src*="category/exhibition-"],html body :is(.homecategories,.fitsheet) .pm-chip-fill[style*="/exhibition-chip-fill"]{scale:1;translate:0 0} /* 2026-12-01 사용자 요청으로 축소(가로 19.9→16.5px, 원래 크기) */
+html body .lm-categories img[src*="category/family-"],html body :is(.homecategories,.fitsheet) .pm-chip-fill[style*="/family-chip-fill"]{scale:0.970;translate:0 -0.00px}
+html body .lm-categories img[src*="category/fashion-"],html body :is(.homecategories,.fitsheet) .pm-chip-fill[style*="/fashion-chip-fill"]{scale:1.015;translate:0 0.00px}
+html body .lm-categories img[src*="category/festival-"],html body :is(.homecategories,.fitsheet) .pm-chip-fill[style*="/festival-chip-fill"]{scale:1.015;translate:0 0.00px}
+html body .lm-categories img[src*="category/finance-"],html body :is(.homecategories,.fitsheet) .pm-chip-fill[style*="/finance-chip-fill"]{scale:0.970;translate:0 -0.00px}
+html body .lm-categories img[src*="category/fitness-"],html body :is(.homecategories,.fitsheet) .pm-chip-fill[style*="/fitness-chip-fill"]{scale:1.129;translate:0 -0.00px}
+html body .lm-categories img[src*="category/food-"],html body :is(.homecategories,.fitsheet) .pm-chip-fill[style*="/food-chip-fill"]{scale:1;translate:0 0} /* 2026-12-01 선 1.2로 바꾼 뒤 잉크 높이 16px → 보정 없음 */
+html body .lm-categories img[src*="category/humor-"],html body :is(.homecategories,.fitsheet) .pm-chip-fill[style*="/humor-chip-fill"]{scale:0.970;translate:0 -0.00px}
+html body .lm-categories img[src*="category/interior-"],html body :is(.homecategories,.fitsheet) .pm-chip-fill[style*="/interior-chip-fill"]{scale:0.970;translate:0 -0.00px}
+html body .lm-categories img[src*="category/learning-"],html body :is(.homecategories,.fitsheet) .pm-chip-fill[style*="/learning-chip-fill"]{scale:0.992;translate:0 -0.18px}
+html body .lm-categories img[src*="category/life-"],html body :is(.homecategories,.fitsheet) .pm-chip-fill[style*="/life-chip-fill"]{scale:0.928;translate:0 -0.00px}
+html body .lm-categories img[src*="category/media-"],html body :is(.homecategories,.fitsheet) .pm-chip-fill[style*="/media-chip-fill"]{scale:0.970;translate:0 -0.00px}
+html body .lm-categories img[src*="category/nature-"],html body :is(.homecategories,.fitsheet) .pm-chip-fill[style*="/nature-chip-fill"]{scale:0.970;translate:0 -0.00px}
+html body .lm-categories img[src*="category/other-"],html body :is(.homecategories,.fitsheet) .pm-chip-fill[style*="/other-chip-fill"]{scale:1.143;translate:0 -0.00px}
+html body .lm-categories img[src*="category/pets-"],html body :is(.homecategories,.fitsheet) .pm-chip-fill[style*="/pets-chip-fill"]{scale:0.977;translate:0 -0.19px}
+html body .lm-categories img[src*="category/recipe-"],html body :is(.homecategories,.fitsheet) .pm-chip-fill[style*="/recipe-chip-fill"]{scale:0.928;translate:0 -0.00px}
+html body .lm-categories img[src*="category/stay-"],html body :is(.homecategories,.fitsheet) .pm-chip-fill[style*="/stay-chip-fill"]{scale:0.94;translate:0 -0.06px} /* 2026-12-01 사용자 요청으로 조금 축소(잉크 16→14.7px) */
+html body .lm-categories img[src*="category/tech-"],html body :is(.homecategories,.fitsheet) .pm-chip-fill[style*="/tech-chip-fill"]{scale:0.877;translate:0 -0.00px}
+html body .lm-categories img[src*="category/travel-"],html body :is(.homecategories,.fitsheet) .pm-chip-fill[style*="/travel-chip-fill"]{scale:0.985;translate:0 -0.00px}
+/* 2026-12-01 사용자 요청: 홈 마감 임박 D-day 칩 글자 가운데 정렬.
+   실제 Pretendard로 재 보니 글자 잉크가 1px 아래(위 8 / 아래 5.9) → 위 패딩 2px 제거.
+   'D'의 곧은 세로획 때문에 왼쪽이 좁아 보여 왼쪽 8.5 / 오른쪽 7.5px로 0.5px 오른쪽 보정(칩 너비는 그대로). */
+html body .strip-item b{padding:0 7.5px 0 8.5px!important}
+
+/* 2026-12-01 약관·정책 팝업: 핸드폰 화면을 거의 채우는 카드(위 상태바 + 12px, 좌우·아래 12px). 머리(제목 + 닫기)는 고정, 본문만 스크롤. */
+html body #sheet.legalpop{position:fixed;inset:calc(var(--status,0px) + 12px) 12px 12px 12px;width:auto;max-width:456px;height:auto;max-height:none;margin:auto;padding:0;border-radius:var(--rounded-xl,24px);display:flex;flex-direction:column;overflow:hidden;background:var(--color-neutral)!important;-webkit-backdrop-filter:none;backdrop-filter:none;transform:none;animation:none}
+html body #sheet.legalpop .handle{display:none}
+html body #sheet.legalpop .dialoghead{flex:none;display:flex;align-items:center;justify-content:space-between;gap:var(--space-sm);margin:0;padding:var(--space-lg) var(--space-md) var(--space-sm) var(--space-xl);background:var(--color-neutral)}
+html body #sheet.legalpop .dialoghead h2{margin:0;font:var(--type-headline-md);color:var(--text-primary)}
+html body #sheet.legalpop .legalpop-body{flex:1;min-height:0;overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;padding:0 var(--space-md) var(--space-xl);font:var(--type-body);color:var(--text-primary)}
+html body #sheet.legalpop .legalpop-body>p{margin:0 var(--space-sm) var(--space-md);font:var(--type-body-sm);color:var(--text-secondary)}
+html body #sheet.legalpop .legalpop-body section{margin:0 0 var(--space-sm);padding:var(--space-lg);border-radius:var(--rounded-lg);background:var(--color-surface)}
+html body #sheet.legalpop .legalpop-body h2{margin:0 0 var(--space-sm);font:var(--type-title);color:var(--text-primary)}
+html body #sheet.legalpop .legalpop-body h3{margin:var(--space-md) 0 var(--space-xs);font:var(--type-caption);color:var(--text-primary)}
+html body #sheet.legalpop .legalpop-body section p,html body #sheet.legalpop .legalpop-body li{margin:0 0 var(--space-sm);font:var(--type-body);line-height:1.6;color:var(--text-secondary)}
+html body #sheet.legalpop .legalpop-body section p:last-child{margin-bottom:0}
+html body #sheet.legalpop .legalpop-body ul,html body #sheet.legalpop .legalpop-body ol{margin:0 0 var(--space-sm);padding-left:1.2em}
+html body #sheet.legalpop .legalpop-body a{color:var(--text-primary);text-decoration:underline;text-underline-offset:2px}
+html body #sheet.legalpop .legalpop-body :is(table){width:100%;border-collapse:collapse;font:var(--type-body-sm)}
+html body #sheet.legalpop .legalpop-body :is(th,td){padding:6px 4px;border-bottom:1px solid var(--color-outline,rgba(0,0,0,.08));text-align:left;vertical-align:top}
+html body #sheet.legalpop::backdrop{background:rgba(0,0,0,.4)}
+html body #sheet.legalpop .legalpop-body{word-break:keep-all;overflow-wrap:break-word}
+/* 2026-12-01 사용자 요청: 지도 하단 시트 '근처 장소' 탭 핀 아이콘 크게(20 → 22px). 자리 크기는 그대로(margin -1), 선은 화면에서 1.7px로 유지. */
+html body .lm-drawn-map .lm-drawn-tabs button svg.lm-tab-icon.lm-place-tab-icon,html body .lm-drawn-map .lm-drawn-tabs button[aria-selected] svg.lm-tab-icon.lm-place-tab-icon{width:22px!important;height:22px!important;margin:-1px!important}
+html body .lm-drawn-map .lm-drawn-tabs button svg.lm-tab-icon.lm-place-tab-icon path.lm-tab-line{stroke-width:1.55px!important}
+html body .lm-drawn-map .lm-drawn-tabs button svg.lm-tab-icon.lm-place-tab-icon path.lm-tab-solid{stroke-width:1.55px!important}
+/* 2026-12-01 사용자 요청: 약관 팝업 위아래 여백을 같게(둘 다 상태바 높이 + 12px). */
+html body #sheet.legalpop{inset:calc(var(--status,0px) + 12px) 12px calc(var(--status,0px) + 12px) 12px}
+/* 2026-12-01 사용자 요청: 즐겨찾기 드래그 손잡이(Icon / drag) 더 연하게. 라이트 #737373 → #B4B4B4, 다크 #A3A3A3 → #6C6C6C(배경 쪽으로 한 단계). */
+html body .favpage .fav-drag{color:#B4B4B4}
+html[data-theme="dark"] body .favpage .fav-drag,[data-theme="dark"] .favpage .fav-drag{color:#6C6C6C}
+/* 2026-12-01 사용자 요청: 저장한 코스가 없을 때 안내(아이콘·문구)를 화면 세로 가운데에. 페이지(화면 높이)를 기준으로 가운데 정렬. */
+html body .coursepage.course-list-page:has(.lm-drawn-course-list > .pm-empty-text){position:relative}
+html body .coursepage.course-list-page .lm-drawn-course-list > .pm-empty-text{position:absolute;left:var(--gutter,24px);right:var(--gutter,24px);top:50%;transform:translateY(-50%);padding:0}
+/* 2026-12-01 사용자 요청: 즐겨찾기 카드 설명·제목 줄바꿈을 단어 단위로(한국어 낱말 중간에서 끊지 않음). */
+html body .favpage .fav-row :is(p,small,span,b,strong,h3){word-break:keep-all;overflow-wrap:break-word}
+/* 2026-12-01 사용자 요청: 홈 알림 · 컬렉션 돋보기 · 마이 설정(오른쪽 위) 아이콘 크기·선 굵기·색 통일.
+   실제 그려진 크기 기준 알림 15×17 / 돋보기 20×20 / 설정 20×20 → 알림을 1.176배(높이 20)로 키우고 선은 화면에서 1.7px 유지.
+   세 아이콘 모두 선 1.7px · 색 on-surface, 가운데(356, 59.5)에 맞춤. */
+html body .bellbtn:not(.mysetbtn) svg.icon{scale:1.176;transform-origin:center}
+html body .bellbtn:not(.mysetbtn) svg.icon :is(path,circle,line,rect){stroke-width:1.445px!important}
+html body .mysetbtn svg.icon{translate:0 0}
+html body .cf-header-search .lm-search-open-icon svg.icon{translate:.5px 0}
+html body :is(.bellbtn,.cf-header-search) svg.icon{color:var(--color-on-surface)}
+html body :is(.bellbtn,.cf-header-search) svg.icon :is(path,circle,line,rect){stroke:currentColor}
+html body .main>.topbar .bellbtn:not(.mysetbtn) .t-badge{translate:1.5px -1.5px} /* 커진 종과 겹치지 않게 */
+/* 2026-12-01 사용자 요청: 마이 '즐겨찾기'·'내 코스' 아이콘과 글자 조금씩 크게. 아이콘 24 → 27px(선은 화면에서 1.7px 유지), 글자 14 → 15px(type-body). */
+html body .myv2-quick-ico{width:27px;height:27px}
+html body .myv2-quick-ico svg{width:27px!important;height:27px!important}
+html body .main:has(.myprofile) .myv2-quick-ico svg.icon :is(path,circle,rect,line){stroke-width:1.511px!important}
+html body .myv2-quick-item{font:var(--type-body);font-weight:var(--weight-semibold)}
+html body .myv2-quick-item+.myv2-quick-item::before{height:32px}
+/* 2026-12-01 Figma 'Map tab / 코스 · route' State=Selected 반영: 선택된 코스 아이콘의 길 선 굵기 1.7 → 2(양 끝 점은 채움 그대로). */
+html body .lm-drawn-map .lm-drawn-tabs button svg.lm-tab-icon.lm-course-tab-icon.is-active path.lm-tab-line{stroke-width:2px!important}
+/* 2026-12-01 사용자 요청: 지도 시트 '근처 장소' · '코스' 탭 정렬 정리.
+   아이콘 잉크와 글자 사이 6px, 아이콘+글자 묶음(잉크 기준)을 탭 가운데에. 핀(22px 칸)은 좌우 여백 4.3px, 코스(20px 칸)는 1.8px라 칸별로 보정. */
+html body .lm-drawn-map .lm-drawn-tabs button svg.lm-tab-icon.lm-place-tab-icon,html body .lm-drawn-map .lm-drawn-tabs button[aria-selected] svg.lm-tab-icon.lm-place-tab-icon{margin:-1px 1.7px -1px -2.8px!important}
+html body .lm-drawn-map .lm-drawn-tabs button svg.lm-tab-icon.lm-course-tab-icon,html body .lm-drawn-map .lm-drawn-tabs button[aria-selected] svg.lm-tab-icon.lm-course-tab-icon{margin:0 4.2px 0 -1.8px!important}
+/* 2026-12-01 사용자 요청: 홈 카테고리 칩 '공연' 아이콘 조금 위로(0.8px). 지도 칩은 그대로. */
+html body .homecategories .pm-chip-fill[style*="/festival-chip-fill"]{translate:0 -0.8px}
+/* 2026-12-01 사용자 요청: + 메뉴(ZIP·링크·캡처) 원 안 아이콘 정리.
+   세 아이콘 모두 원 가운데(오차 0)지만 실제 그려진 크기가 폴더 18.3×16.8 / 링크 17×17.3 / 이미지 16.8×14.8로 달라 들쭉날쭉해 보였어요.
+   눈에 보이는 크기를 비슷하게(폴더 0.96배 · 링크 1.05배 · 이미지 1.1배) 맞추고, 선은 화면에서 같은 굵기로 유지. */
+html body #home-add-menu .t-goo-item[data-action="zipimport"] svg.icon{scale:.96}
+html body #home-add-menu .t-goo-item[data-action="zipimport"] svg.icon :is(path,circle,rect,line){stroke-width:1.77px}
+html body #home-add-menu .t-goo-item[data-action="linkimport"] svg.icon{scale:1.05}
+html body #home-add-menu .t-goo-item[data-action="linkimport"] svg.icon :is(path,circle,rect,line){stroke-width:1.62px}
+html body #home-add-menu .t-goo-item[data-action="screenshotimport"] svg.icon{scale:1.1}
+html body #home-add-menu .t-goo-item[data-action="screenshotimport"] svg.icon :is(path,circle,rect,line){stroke-width:1.55px}
+/* 2026-12-01 사용자 요청: 지도 시트 탭 아이콘↔글자 간격 6 → 12px(잉크 기준). 묶음은 탭 가로·세로 가운데. */
+html body .lm-drawn-map .lm-drawn-tabs button svg.lm-tab-icon.lm-place-tab-icon,html body .lm-drawn-map .lm-drawn-tabs button[aria-selected] svg.lm-tab-icon.lm-place-tab-icon{margin:-1px 7.7px -1px 1.2px!important}
+html body .lm-drawn-map .lm-drawn-tabs button svg.lm-tab-icon.lm-course-tab-icon,html body .lm-drawn-map .lm-drawn-tabs button[aria-selected] svg.lm-tab-icon.lm-course-tab-icon{margin:0 9.7px 0 1.2px!important}
+/* 2026-12-01 사용자 요청: 지도 카테고리 칩 '전체' 아이콘 조금 작게(16 → 14.5px). 홈은 그대로. */
+html body .lm-categories img[src*="category/all-"]{scale:.92}
+/* 2026-12-01 사용자 요청: 홈 카테고리 칩 '공부' 아이콘 아주 조금 작게(16 → 15.2px). 지도는 그대로. */
+html body .homecategories .pm-chip-fill[style*="/learning-chip-fill"]{scale:.942;translate:0 -0.17px}
+/* 2026-12-01 사용자 요청: 마이 '프로필 편집' 글자를 아주 조금(1px) 아래로. 버튼 크기는 그대로. */
+html body .myv2-profile .myv2-pill{padding-top:2px;box-sizing:border-box}

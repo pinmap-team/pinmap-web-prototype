@@ -32,15 +32,24 @@ actions.striphide = () => {
 };
 
 /* ---------- 메인 최근 저장 카드 (크게 · 좌우로 넘기기) ---------- */
+// 2026-12-01: 관심 키워드에 맞는 저장을 먼저 보여주고(최근 순서 유지), 해당 카드에 '관심 맞춤' 칩을 얹어요.
+function homeInterestIds(){
+  return [...new Set((preferences || []).map(v => PinmapCategories.get(v)?.id).filter(Boolean))];
+}
 function homePicks(){
-  return items.slice(0,8).map(x => ({x,id:null}));
+  const ids = new Set(typeof homeInterestIds === 'function' && typeof PinmapCategories !== 'undefined' ? homeInterestIds() : []);
+  const list = items.slice();
+  if (ids.size) list.sort((a, b) => (ids.has(PinmapCategories.of(b).id) ? 1 : 0) - (ids.has(PinmapCategories.of(a).id) ? 1 : 0));
+  return list.slice(0,8).map(x => ({x,id:null}));
 }
 function pickCard({x, id}, i, total = 1){
   // 저장된 콘텐츠의 카테고리를 보여줘요.
   const tag = PinmapCategories.of(x).label;
+  const fit = homeInterestIds().includes(PinmapCategories.of(x).id);
   const desc = (x.desc || '').trim().replace(/[.。]+$/, '');
-  return `<button class="pick" data-detail="${x.id}" data-i="${i}">
+  return `<button class="pick${fit ? ' has-fit' : ''}" data-detail="${x.id}" data-i="${i}">
     <span class="pickimg">${libThumb(x)}</span>
+    ${fit ? `<span class="pick-fit" data-pickfit>${icon('spark')}<span>관심</span></span>` : ''}
     <span class="pickword" aria-hidden="true">${esc(tag)}</span>
     <span class="picktext"><b>${esc(x.title)}</b>${desc ? `<small>${esc(desc)}</small>` : ''}</span>
     ${total > 1 ? `<span class="pickdots" aria-hidden="true">${Array.from({length:total}, (_, j) => `<i class="${j === i ? 'on' : ''}"></i>`).join('')}</span>` : ''}
@@ -973,3 +982,20 @@ document.addEventListener('click', e => { if (e.target.closest('#notipanel [data
 document.addEventListener('keydown', e => { if (e.key === 'Escape' && document.getElementById('notipanel')) closeNotiPanel(); });
 // 2026-11-27: iOS Safari에서도 누르는 동안(:active) 카테고리 버튼 민트가 보이도록 터치 리스너를 둬요.
 document.addEventListener('touchstart',()=>{},{passive:true});
+
+/* 2026-12-01 '관심 맞춤' 칩: 누르면 아래 시트에 지금 반영 중인 관심 키워드와 '바꾸기' 버튼. */
+function interestFitSheet(){
+  const cats = homeInterestIds().map(id => PinmapCategories.get(id)).filter(Boolean);
+  modal('관심 맞춤으로 보여드려요', `<div class="fitsheet">
+    <p class="fitsheet-desc">고른 관심 키워드에 맞는 저장을 홈에서 먼저 보여드려요.</p>
+    <div class="fitsheet-chips" role="list">${cats.map(c => `<span class="prefchip fitsheet-chip" role="listitem"><span class="pm-home-category-art" aria-hidden="true"><span class="pm-chip-fill" style="--pm-chip-icon:url('img/category/${c.id}-chip-fill.svg')"></span></span><b>${esc(c.label.split('·')[0])}</b></span>`).join('')}</div>
+    <div class="cfpopbtns fitsheet-btns"><button class="cfok" data-action="close">닫기</button><button class="cfkeep" data-action="fitchange">바꾸기</button></div>
+  </div>`);
+}
+actions.fitchange = () => { $('#sheet').close(); go('interestset'); };
+document.addEventListener('click', e => {
+  const chip = e.target.closest?.('[data-pickfit]');
+  if (!chip) return;
+  e.preventDefault(); e.stopImmediatePropagation();
+  interestFitSheet();
+}, true);

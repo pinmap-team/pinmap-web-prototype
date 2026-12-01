@@ -265,7 +265,7 @@ actions.dtshare = async () => {
   catch { toast('이 브라우저에서는 공유할 수 없어요.'); }
 };
 paths.trash = 'M4 7h16 M10 11v6 M14 11v6 M6 7l1 13h10l1-13 M9 7V4h6v3';
-paths.walk = 'M13 4.5a1.5 1.5 0 1 1-3 0 1.5 1.5 0 0 1 3 0 M9 21l2-6 2 2v4 M8 11l2-3 3 1 2 3 2 1 M11 15l1-5';
+paths.walk = (typeof FIGMA_ICON_PATHS !== 'undefined' && FIGMA_ICON_PATHS.walk) || paths.walk;
 
 // 상세 상단은 게시물 즐겨찾기, 추출 장소 목록은 장소 즐겨찾기예요.
 actions.fav = () => {
@@ -296,7 +296,7 @@ function editSheet(){
   modal('', `<form id="editform" class="esform">
     <div class="eshead"><span class="esicon" aria-hidden="true">${icon('bookmark')}</span><div><h2>저장 정보 수정</h2></div><button type="button" class="esclose" data-action="close" aria-label="닫기">${icon('close')}</button></div>
     <div class="esbody">
-      <div class="esfield">${label('grid','카테고리')}
+      <div class="esfield">${label('all','카테고리')}
         <input type="hidden" name="type" id="es-type" value="${esc(x.type)}">
         <span class="esselect"><select name="folder" id="es-folder" aria-label="카테고리 및 폴더 선택">${cfCategories().map(f=>`<option value="category:${esc(f.id)}" data-icon="${esc(f.icon)}" ${currentFolder==='category:'+f.id?'selected':''}>${esc(f.id)}</option>`).join('')}${cfCustom().length?`<optgroup label="내가 만든 폴더">${cfCustom().map(name=>`<option value="custom:${esc(name)}" data-icon="folder" ${currentFolder==='custom:'+name?'selected':''}>${esc(name)}</option>`).join('')}</optgroup>`:''}<option value="new:" data-icon="folderplus">새 폴더 만들기</option></select></span>
       </div>
@@ -319,7 +319,6 @@ function editSheet(){
   esCounts();
 }
 actions.edit = editSheet;
-paths.grid = 'M4 4h6v6H4z M14 4h6v6h-6z M4 14h6v6H4z M14 14h6v6h-6z';
 paths.text = 'M5 6V4h14v2 M12 4v16 M9 20h6';
 const esCounts = () => document.querySelectorAll('.esform .escount').forEach(c => {
   const el = document.getElementById(c.dataset.for); if (el) c.textContent = `${el.value.length}/${el.maxLength}`;

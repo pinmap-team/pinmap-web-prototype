@@ -76,6 +76,8 @@ let dueDismissed = false; // 마감 임박 배너를 닫으면 이번 방문 동
 let unreadCount = () => 0; // my.js가 알림 개수 계산을 연결합니다
 let lastBellUnreadCount = 0;
 let pendingBellBadgeOpen = null;
+// 2026-11-30 마이 오른쪽 위: 알림 대신 설정(톱니바퀴) 버튼 → 설정 페이지
+function myTopSettingsButton(){ return `<button type="button" class="bellbtn mysetbtn" data-page="settingspage" aria-label="설정">${icon('settings')}</button>`; }
 function notificationBell(){
   const count = unreadCount();
   const entering = count > lastBellUnreadCount && count > 0;
@@ -181,7 +183,7 @@ function render(){
   page=PinmapScreenPolicy.resolve(page,pages);
   const content=detailId?detail():(pages[page] || unavailableScreen)();
   pendingBellBadgeOpen = null;
-  $('#app').innerHTML=`<div class="layout"><aside class="rail"><a href="#" class="brand" data-page="home"><b class="brandmark">${icon('bookmark')}</b><span>핀맵</span></a><button class="filled" data-action="save">${icon('plus')}<span>새로 저장</span></button><div class="railfoot">저장을 다시, 일상으로.<button data-action="intro">사용 방법 알아보기</button><span>Prototype 03</span></div></aside><main class="main"><header class="topbar"><span class="breadcrumb">핀맵 / ${detailId?'콘텐츠 상세':pageName[page]}</span>${page==='my'&&!detailId?'<h1 class="toptitle">마이</h1>':`<a href="#" class="brand mobilebrand" data-page="home"><b class="brandmark">${icon('bookmark')}</b>핀맵</a>`}<div class="topactions">${(page === 'home' || page === 'my') && !detailId ? notificationBell() : ''}</div></header>${content}<footer class="footer"><span>핀맵, 저장을 다시, 일상으로.</span><span>예시 데이터로 체험하는 프로토타입</span></footer></main></div>`;
+  $('#app').innerHTML=`<div class="layout"><aside class="rail"><a href="#" class="brand" data-page="home"><b class="brandmark">${icon('bookmark')}</b><span>핀맵</span></a><button class="filled" data-action="save">${icon('plus')}<span>새로 저장</span></button><div class="railfoot">저장을 다시, 일상으로.<button data-action="intro">사용 방법 알아보기</button><span>Prototype 03</span></div></aside><main class="main"><header class="topbar"><span class="breadcrumb">핀맵 / ${detailId?'콘텐츠 상세':pageName[page]}</span>${page==='my'&&!detailId?'<h1 class="toptitle">마이</h1>':`<a href="#" class="brand mobilebrand" data-page="home"><b class="brandmark">${icon('bookmark')}</b>핀맵</a>`}<div class="topactions">${page === 'home' && !detailId ? notificationBell() : page === 'my' && !detailId ? myTopSettingsButton() : ''}</div></header>${content}<footer class="footer"><span>핀맵, 저장을 다시, 일상으로.</span><span>예시 데이터로 체험하는 프로토타입</span></footer></main></div>`;
   const badge = $('.main>.topbar .bellbtn .t-badge');
   if (badge && pendingBellBadgeOpen !== null) {
     const open = pendingBellBadgeOpen;
@@ -280,7 +282,7 @@ document.addEventListener('submit',async e=>{
     const x={id:Date.now(),title,type,category:shortType(type),source:sample?'YouTube':u.hostname.replace(/^www\./,''),ago:'방금',savedAt:new Date().toISOString(),desc:PM_ENV.development?'':'새롭게 담아둔 나의 취향',memo:f.memo.value,art:typeOf(type).art,collection:f.collection.value,url:u.href,sample,aiClassified:ai};
     if(typeOf(type).place)x.pending=true;
     items.unshift(x);afterChange();$('#sheet').close();page='library';openDetail(x.id);window.PinmapSaveFx?.(ai?shortType(type):'');
-    toast(ai?`저장했어요. AI가 ‘${type}’로 분류했어요.`:'저장했어요. 필요할 때 다시 꺼내 보세요.');
+    toast(ai?`저장했어요. 핀맵이 ‘${type}’로 분류했어요.`:'저장했어요. 필요할 때 다시 꺼내 보세요.');
   } else if(e.target.id==='editform'){
     e.preventDefault();const data=new FormData(e.target),x=items.find(x=>x.id===detailId);
     if(!x)return;
@@ -333,6 +335,7 @@ document.addEventListener('submit',async e=>{
     }catch(error){
       const node=document.getElementById('es-save-error');
       if(node)node.textContent=error.message||'저장하지 못했어요. 다시 시도해 주세요.';
+      else if(window.pmNotice){const form=e.target;window.pmNotice({title:'저장하지 못했어요.',desc:error.message&&!/저장하지 못했어요/.test(error.message)?error.message:'잠시 뒤 다시 시도해 주세요.',okLabel:'다시 시도',onOk:()=>{if(form.isConnected)form.requestSubmit();}});}
       else toast(error.message||'저장하지 못했어요. 다시 시도해 주세요.');
     }
   }

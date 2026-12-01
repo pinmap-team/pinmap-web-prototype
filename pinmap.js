@@ -66,7 +66,11 @@ function persist() {
   if(PM_ENV.requiresAuth)return globalThis.PinmapAccountState?.persist() ?? Promise.resolve(false);
   if(PM_ENV.development)return;
   try { localStorage.setItem(STORAGE, JSON.stringify({items,preferences,onboardDone,settings})); }
-  catch { toast('브라우저 저장 공간을 쓸 수 없어서 지금 화면에서만 보관해요.'); }
+  catch {
+    if (persist.warned) return; persist.warned = true;
+    if (window.pmNotice) window.pmNotice({title:'지금 화면에서만 보관돼요.', desc:'브라우저 저장 공간을 쓸 수 없어요.<br>창을 닫으면 방금 저장한 내용이 사라질 수 있어요.', okLabel:'확인', cancelLabel:''});
+    else toast('브라우저 저장 공간을 쓸 수 없어서 지금 화면에서만 보관해요.');
+  }
 }
 afterChange = persist;
 
@@ -246,7 +250,7 @@ function onboardScreen() {
     <div class="ob-options ob-groupcards" role="group" aria-label="관심사, 활용 목적">
       ${OB_GROUPS.map(([title, ids], i) => { const on = ids.every(id => onboardDraft.includes(id)); return `<button class="ob-option ob-groupcard ${on?'on':''}" role="checkbox" aria-checked="${on}" data-ob-group="${i}"><span class="ob-emoji" aria-hidden="true">${PinmapCategories.icon(ids[0],on)}</span><span class="ob-grouptext"><span class="ob-label">${title}</span><small>${obGroupDesc(ids)}</small></span></button>`; }).join('')}
     </div>
-    <div class="ob-actions"><button class="ob-action-back" data-ob="back">이전</button><button class="filled ob-next" data-ob="next">${onboardPreview ? '종료하기' : '시작하기'}</button></div>`;
+    <div class="ob-actions"><button class="filled ob-next" data-ob="next">${onboardPreview ? '종료하기' : '시작하기'}</button></div>`;
   // 마지막 화면: 문구 없이, 저장 카드에서 핀맵으로 점이 하나씩 채워지며 이어지는 애니메이션
   return '';
 }
@@ -277,7 +281,7 @@ function drawOnboarding() {
   if (!el) return;
   el.innerHTML = `<div class="ob-screen step${onboardStep+1}${onboardPreview ? ' ob-preview' : ''}">
     <div class="ob-top">
-      <div class="ob-topleft"><span class="ob-count" role="group" aria-label="${onboardStep}단계, 전체 2단계"><b>${onboardStep}</b> / 2</span></div>
+      <div class="ob-topleft"></div>
       ${onboardPreview ? '<button class="ob-skip" data-ob="exit">종료하기</button>' : '<button class="ob-skip" data-ob="skip">건너뛰기</button>'}
     </div>
     ${onboardScreen()}
@@ -294,7 +298,8 @@ function openOnboarding(step = 1) {
   onboardFinishing = false;
   onboardFull = step === 1; onboardPreview = false;
   onboardDraft = onboardFull ? [] : [...preferences];
-  onboardStep = step;
+  // 2026-11-30 사용자 요청: '마음에 드는 콘텐츠를 발견했나요?'(1단계) 화면을 없애고 관심사 고르기 한 화면만 보여줘요.
+  onboardStep = 2;
   if ($('#sheet').open) $('#sheet').close();
   let el = $('#onboarding');
   if (!el) {

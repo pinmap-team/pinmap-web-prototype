@@ -1,5 +1,6 @@
-<svg width="24" height="24" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
-<path d="M 6.545 6.545 H 4.727 C 4.225 6.545 3.818 6.952 3.818 7.455 V 16.55 C 3.818 17.05 4.225 17.45 4.727 17.45 H 6.545 C 7.048 17.45 7.455 17.05 7.455 16.55 V 7.455 C 7.455 6.952 7.048 6.545 6.545 6.545Z" fill="#000" stroke-width="1.7" vector-effect="non-scaling-stroke" stroke-linecap="round" stroke-linejoin="round" stroke="#000"/>
-<path d="M 19.27 6.545 H 17.45 C 16.95 6.545 16.55 6.952 16.55 7.455 V 16.55 C 16.55 17.05 16.95 17.45 17.45 17.45 H 19.27 C 19.77 17.45 20.18 17.05 20.18 16.55 V 7.455 C 20.18 6.952 19.77 6.545 19.27 6.545Z" fill="#000" stroke-width="1.7" vector-effect="non-scaling-stroke" stroke-linecap="round" stroke-linejoin="round" stroke="#000"/>
-<path d="M 7.455 12 H 16.55 M 2 9.273 V 14.73 M 22 9.273 V 14.73" stroke-width="1.7" vector-effect="non-scaling-stroke" stroke-linecap="round" stroke-linejoin="round" stroke="#000"/>
+<svg width="96" height="96" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+<path d="M 6.5456,6.546 L 4.7274,6.546 C 4.2254,6.546 3.8184,6.953 3.8184,7.455 L 3.8184,16.545 C 3.8184,17.047 4.2254,17.454 4.7274,17.454 L 6.5456,17.454 C 7.0477,17.454 7.4547,17.047 7.4547,16.545 L 7.4547,7.455 C 7.4547,6.953 7.0477,6.546 6.5456,6.546" fill="#000" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" stroke="#000"/>
+<path d="M 19.2727,6.546 L 17.4545,6.546 C 16.9524,6.546 16.5454,6.953 16.5454,7.455 L 16.5454,16.545 C 16.5454,17.047 16.9524,17.454 17.4545,17.454 L 19.2727,17.454 C 19.7747,17.454 20.1817,17.047 20.1817,16.545 L 20.1817,7.455 C 20.1817,6.953 19.7747,6.546 19.2727,6.546" fill="#000" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" stroke="#000"/>
+<path d="M 7.4545,10.6 L 16.5453,10.6 M 7.4545,13.4 L 16.5453,13.4 M 2,9.273 L 2,14.727 M 21.9998,9.273 L 21.9998,14.727" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" stroke="#000"/>
+<path data-bar="1" d="M 7.4545,10.6 L 16.5453,10.6 L 16.5453,13.4 L 7.4545,13.4 Z" fill="#000" stroke="#000" stroke-width="1.7" stroke-linejoin="round"/>
 </svg>

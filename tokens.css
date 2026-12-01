@@ -21,6 +21,12 @@
   --type-body-md:400 17px/25px var(--font-family);
   --type-label-md:600 15px/21px var(--font-family);
   --type-body-sm:400 14px/20px var(--font-family);
+  /* 2026-12-01 글자 체계 정리(사용자 요청): 크기 5단계(29·23·17·15·14) × 굵기 3단계(400·600·700, 700은 제목만). 스타일 8개 = 위 5개 + 아래 3개. */
+  --type-title:600 17px/25px var(--font-family);
+  --type-body:400 15px/21px var(--font-family);
+  --type-caption:600 14px/20px var(--font-family);
+  /* 글자 색 5가지: 기본 · 보조 · 진한 바탕 위 · 사진 위 · 오류 (기존 색 토큰을 가리키는 이름만 추가, 새 색 없음) */
+  --text-primary:var(--color-on-surface);--text-secondary:var(--color-secondary);--text-on-primary:var(--color-neutral);--text-on-image:#FFFFFF;--text-error:var(--color-error);
   /* 2026-11-04 사용자 승인으로 추가: 글자 굵기 3단계. 크기·줄높이는 위 5단계 그대로 두고 굵기만 바꿀 때 쓴다. */
   --weight-regular:400;--weight-semibold:600;--weight-bold:700;
   --space-xs:4px;--space-sm:8px;--space-md:12px;--space-lg:16px;--space-xl:24px;--space-2xl:32px;

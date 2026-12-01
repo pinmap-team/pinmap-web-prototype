@@ -183,7 +183,7 @@ document.addEventListener('click', e => {
     e.stopPropagation();
     const id = Number(ok.dataset.delconfirm), x = items.find(i => i.id === id);
     if (PM_ENV.requiresAuth) {
-      if (!window.PinmapAccountContent) {toast('계정 연결을 확인하고 있어요. 다시 시도해 주세요.'); return;}
+      if (!window.PinmapAccountContent) {window.pmNotice ? window.pmNotice({title:'계정 연결을 확인하고 있어요.', desc:'잠시 뒤 다시 시도해 주세요.', okLabel:'다시 시도', onOk:()=>unsaveSheet(id)}) : toast('계정 연결을 확인하고 있어요. 다시 시도해 주세요.'); return;}
       if (ok.disabled) return;
       ok.disabled = true;
       ok.textContent = '삭제 중…';

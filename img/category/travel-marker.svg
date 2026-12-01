@@ -1,4 +1,4 @@
 <svg overflow="visible" width="24" height="24" viewBox="0.00 0.00 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
-<path d="M3 5L9 3L15 5L21 3V19L15 21L9 19L3 21V5Z" fill="#F4F4F4" stroke-width="1.7" vector-effect="non-scaling-stroke" stroke-linecap="round" stroke-linejoin="round" stroke="#F4F4F4"/>
-<path d="M9 3V19M15 5V21" stroke-width="1.7" vector-effect="non-scaling-stroke" stroke-linecap="round" stroke-linejoin="round" stroke="#2A2A2A"/>
+<path d="M 3,5.721 C 3,5.29 3.275,4.908 3.684,4.772 L 8.684,3.105 C 8.889,3.037 9.111,3.037 9.316,3.105 L 14.684,4.895 C 14.889,4.963 15.111,4.963 15.316,4.895 L 19.684,3.439 C 20.331,3.223 21,3.705 21,4.387 L 21,18.279 C 21,18.71 20.725,19.092 20.316,19.228 L 15.316,20.895 C 15.111,20.963 14.889,20.963 14.684,20.895 L 9.316,19.105 C 9.111,19.037 8.889,19.037 8.684,19.105 L 4.316,20.561 C 3.669,20.777 3,20.295 3,19.613 L 3,5.721" fill="#F4F4F4" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" stroke="#F4F4F4" vector-effect="non-scaling-stroke"/>
+<path d="M 9,3 L 9,19 M 15,5 L 15,21" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" stroke="#2A2A2A" vector-effect="non-scaling-stroke"/>
 </svg>

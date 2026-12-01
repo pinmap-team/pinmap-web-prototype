@@ -1,8 +1,8 @@
-<svg width="24" height="24" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+<svg width="96" height="96" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
 <defs><mask id="k" maskUnits="userSpaceOnUse" x="0" y="0" width="24" height="24"><rect width="24" height="24" fill="#fff"/>
-<path d="M8 9H8.01M16 9H16.01M7 14C7 15.3261 7.52678 16.5979 8.46447 17.5355C9.40215 18.4732 10.6739 19 12 19C13.3261 19 14.5979 18.4732 15.5355 17.5355C16.4732 16.5979 17 15.3261 17 14" stroke-width="1.7" vector-effect="non-scaling-stroke" stroke-linecap="round" stroke-linejoin="round" stroke="#000"/>
+<path d="M 8,9 L 8.01,9 M 16,9 L 16.01,9 M 7,14 C 7,15.326 7.527,16.598 8.464,17.535 C 9.402,18.473 10.674,19 12,19 C 13.326,19 14.598,18.473 15.535,17.535 C 16.473,16.598 17,15.326 17,14" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" stroke="#000"/>
 </mask></defs>
 <g mask="url(#k)">
-<path d="M12 21C16.9706 21 21 16.9706 21 12C21 7.02944 16.9706 3 12 3C7.02944 3 3 7.02944 3 12C3 16.9706 7.02944 21 12 21Z" fill="#000" stroke-width="1.7" vector-effect="non-scaling-stroke" stroke-linecap="round" stroke-linejoin="round" stroke="#000"/>
+<path d="M 12,21 C 16.971,21 21,16.971 21,12 C 21,7.029 16.971,3 12,3 C 7.029,3 3,7.029 3,12 C 3,16.971 7.029,21 12,21" fill="#000" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" stroke="#000"/>
 </g>
 </svg>
