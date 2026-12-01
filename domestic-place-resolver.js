@@ -26,6 +26,13 @@
         location.coordinate_source='naver_local_search';
         location.provider='naver_local_search';
       } else if(status==='matched') status='unavailable';
+      else if(result.cleared&&item.mapLocations?.[index]===location){
+        location.coordinates=null;
+        delete location.address;
+        location.coordinate_source='naver_unresolved';
+        location.provider='naver_unresolved';
+        for(const key of Object.keys(location))if(/^google(?:_|[A-Z])|^place_id$/i.test(key))delete location[key];
+      }
     } catch { status='unavailable'; }
     if(status==='conflict'&&attempt===0){jobs.push({item,index,location,name,attempt:1});return;}
     states.set(location,status);
