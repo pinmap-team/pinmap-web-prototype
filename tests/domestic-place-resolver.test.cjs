@@ -41,6 +41,19 @@ test('unmatched and foreign records keep their original coordinates',async()=>{
   assert.equal(foreign.coordinate_source,'google_places');
 });
 
+test('cleared Google data disappears immediately from the active map record',async()=>{
+  const {window,events}=setup(async()=>({ok:true,json:async()=>({status:'not_found',cleared:true})}));
+  const domestic={name:'동명 장소',address:'old address',coordinates:{lat:37.55,lng:126.92},coordinate_source:'google_places',google_place_id:'old-id'};
+  window.PinmapDomesticPlaces.resolve([{id:1,backendId:'00000000-0000-4000-8000-000000000001',mapLocations:[domestic]}]);
+  await new Promise(setImmediate);
+  assert.equal(domestic.name,'동명 장소');
+  assert.equal(domestic.coordinates,null);
+  assert.equal(domestic.address,undefined);
+  assert.equal(domestic.google_place_id,undefined);
+  assert.equal(domestic.coordinate_source,'naver_unresolved');
+  assert.equal(events[0].status,'not_found');
+});
+
 test('two places in one saved post are replaced in sequence so neither update overwrites the other',async()=>{
   let active=0,maxActive=0;
   const {window}=setup(async(url,options)=>{
