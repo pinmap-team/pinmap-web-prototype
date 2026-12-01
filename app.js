@@ -21,7 +21,7 @@ const paths = {
   question:'M9 9a3 3 0 1 1 5.1 2.1c-1.6 1-2.1 1.7-2.1 3.4 M12 18h.01 M22 12a10 10 0 1 1-20 0 10 10 0 0 1 20 0'
 };
 // 2026-11-27: Figma 원본 아이콘(figma-icons.js)을 먼저 쓰고, 없으면 기존 paths. '전체'는 Figma 카테고리 파일.
-const icon = n => (n==='all'||n==='allBold') ? `<img class="pm-category-icon" src="img/category/all-${n==='allBold'?'active':'inactive'}.svg?v=20261127d" width="24" height="24" alt="" aria-hidden="true">` : `<svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="${figmaIconPath(n)||paths[n]||paths.bookmark}"/></svg>`;
+const icon = n => (n==='all'||n==='allBold') ? `<img class="pm-category-icon" src="img/category/all-${n==='allBold'?'active':'inactive'}.svg?v=20261127d" width="24" height="24" alt="" aria-hidden="true">` : (typeof FIGMA_FILL_ICONS!=='undefined'&&FIGMA_FILL_ICONS.has(n)&&figmaIconPath(n)) ? `<svg class="icon pm-fill-icon" viewBox="0 0 24 24" aria-hidden="true"><path class="pm-fill-path" d="${figmaIconPath(n)}"/></svg>` : `<svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="${figmaIconPath(n)||paths[n]||paths.bookmark}"/></svg>`;
 // Keep the original pointed map star as the shared favorite shape.
 // The old function name stays for existing callers across map, detail, collections, and My.
 const likeHeartIcon = () => `<svg class="icon lm-like-heart pm-star t-like-heart" xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path class="pm-star-line" d="${FIGMA_ICON_PATHS.favStar}" fill="none" stroke="currentColor"/><path class="pm-star-fill" d="${FIGMA_ICON_PATHS.favStarFill}" fill="currentColor" stroke="currentColor"/></svg>`;

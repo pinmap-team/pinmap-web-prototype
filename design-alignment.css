@@ -3747,7 +3747,7 @@ html body .mypage .faq-panel-card{padding-top:0!important}
 html body .favpage .fav-toolbar{margin-top:0!important}
 html body .mypage>.mgroup+.mgroup{margin-top:var(--space-lg)!important}
 
-/* 2026-11-30: 고정 아이콘(Figma 'Icon / pushpin · 고정', '고정 해제'). 사용자 요청으로 다시 칠(면) 아이콘 — 선 1.7 둥근 외곽을 채운 모양. */
+/* 2026-12-01: 고정 아이콘 새 칠 압정 모양(머리 얇게). 2026-11-30: 고정 아이콘(Figma 'Icon / pushpin · 고정', '고정 해제'). 사용자 요청으로 다시 칠(면) 아이콘 — 선 1.7 둥근 외곽을 채운 모양. */
 .cf-pin-icon::before{-webkit-mask-image:url('img/pushpin.svg');mask-image:url('img/pushpin.svg')}
 .cf-pin-icon.is-unpin::before{-webkit-mask-image:url('img/pushpin-off.svg');mask-image:url('img/pushpin-off.svg')}
 .cf-pin-icon.is-unpin::after{content:none}
@@ -4069,3 +4069,6 @@ html body .lm-categories img[src*="category/fitness-"],html body :is(.homecatego
 /* 2026-12-01 사용자 요청: 홈·지도 카테고리 칩 '콘텐츠' 아이콘 조금 더 작게. */
 html body .lm-categories img[src*="category/media-"]{scale:.9}
 html body .homecategories .pm-chip-fill[style*="/media-chip-fill"]{scale:.82}
+
+/* 2026-12-01: 칠 아이콘(Figma 'Icon / plane' 등)은 선 대신 currentColor로 채워요. */
+html body svg.icon.pm-fill-icon path.pm-fill-path{fill:currentColor!important;stroke:none!important;stroke-width:0!important}

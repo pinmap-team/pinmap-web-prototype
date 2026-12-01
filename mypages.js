@@ -437,7 +437,7 @@ document.addEventListener('click', e => {
 /* ---------- 이용 가이드 ---------- */
 pages.guide = () => myPage('이용 가이드', `<p class="muted mpdesc">핀맵 사용 방법을 언제든 다시 확인해 보세요.</p>
   <section class="mgroup" aria-label="다시 보기 안내">
-    ${[['howto','저장하는 방법 다시 보기'],['intro','온보딩 다시 보기']].map(([act,label]) => `<button class="mrow mrow-noicon" data-action="${act}"><span class="mrlabel">${label}</span>${icon('chevron')}</button>`).join('')}
+    ${myRow('howto','📲','저장하는 방법 다시 보기')}${myRow('intro','👋','온보딩 다시 보기')}
   </section>`);
 
 /* ---------- 저장하는 방법 (온보딩 2번째 화면 내용만 · 다음 단계로 넘어가지 않아요) ---------- */
