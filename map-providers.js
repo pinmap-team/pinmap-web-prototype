@@ -116,6 +116,7 @@
     host.dataset.mapProvider = 'loading';
     let nativeMap = null, activeProvider = '', disposed = false, naverAuthObserver = null;
     let config = null, selectedPlace = null, requestId = 0, naverFailed = false;
+    let manualProvider = '', automaticProvider = '';
 
     function showError(message) {
       if (disposed) return;
@@ -213,7 +214,10 @@
     async function refreshProvider() {
       if (!config || disposed) return;
       const id = ++requestId;
-      const target = needsGoogle(userControlled ? map.getCenter() : selectedPlace || map.getCenter()) ? 'google' : 'naver';
+      const regionProvider = needsGoogle(userControlled ? map.getCenter() : selectedPlace || map.getCenter()) ? 'google' : 'naver';
+      if (automaticProvider && automaticProvider !== regionProvider) manualProvider = '';
+      automaticProvider = regionProvider;
+      const target = manualProvider || regionProvider;
       const hasNaver = config.available?.naver && config.naverClientId && !naverFailed;
       const hasGoogle = config.available?.google && config.googleBrowserKey;
       const clearWrongMap = () => {
@@ -250,7 +254,17 @@
 
     return {
       get current() { return activeProvider || 'loading'; },
-      setPreferredProvider() { return {error:'지도 위치에 따라 국내는 네이버, 해외는 구글 지도로 표시해요.'}; },
+      setPreferredProvider(provider) {
+        if (!['google','naver'].includes(provider)) return {error:'지도 종류를 확인해 주세요.'};
+        if (!config) return {error:'지도를 연결한 뒤 다시 눌러 주세요.'};
+        if (provider === 'naver' && (!config.available?.naver || !config.naverClientId || naverFailed))
+          return {error:'네이버 지도 연결을 확인해 주세요.'};
+        if (provider === 'google' && (!config.available?.google || !config.googleBrowserKey))
+          return {error:'구글 지도 연결을 확인해 주세요.'};
+        manualProvider = provider;
+        refreshProvider();
+        return {current:provider};
+      },
       selectPlace(place) { selectedPlace = place || null; refreshProvider(); },
       setPlaces() {},
       setLocation() {}

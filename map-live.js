@@ -90,23 +90,36 @@
       <details class="lm-map-credits"><summary aria-label="지도 출처 보기" title="지도 출처 보기">${icon('info')}</summary><div class="lm-map-credits-panel"><strong>지도 출처</strong><p data-map-credit>지도 연결 중</p></div></details>
       <div class="lm-status" role="status" hidden></div>
       <div class="lm-search-results" id="lm-search-results" role="status" aria-live="polite" hidden></div>
+      <div class="lm-provider-tabs t-tabs" role="tablist" aria-label="지도 종류"><span class="lm-provider-tabs-pill t-tabs-pill" aria-hidden="true"></span><button type="button" class="t-tab" role="tab" data-lm="map-provider" data-provider="naver" aria-selected="${window.PinmapMapProviders.isKoreanCoordinate({lat:center[0],lng:center[1]})}">네이버</button><button type="button" class="t-tab" role="tab" data-lm="map-provider" data-provider="google" aria-selected="${!window.PinmapMapProviders.isKoreanCoordinate({lat:center[0],lng:center[1]})}">구글</button></div>
       <div class="lm-drawn-actions"><button type="button" class="lm-drawn-favorites lm-heart-motion t-like${favoritesOnly?' is-active':''}" data-lm="favorite-filter" data-liked="${favoritesOnly}" aria-label="즐겨찾기 장소만 보기" aria-pressed="${favoritesOnly}" ${panelTab==='courses'?'hidden':''}><span class="lm-heart-glyph t-like-icon">${likeHeartIcon()}</span></button>${round('현재 위치로 이동','target')}</div>
       <div class="lm-list-scrim" data-lm="close-list" hidden></div><section class="lm-list-sheet" id="lm-list-sheet" role="dialog" aria-label="저장한 장소 목록" hidden></section>
       <section class="lm-selected-host" id="lm-selected-place" aria-label="이 근방 저장된 장소"></section></section>`;
   }
   function status(message) { const el = $('#app .lm-status'); if (el) { el.textContent = message; el.hidden = !/못|실패|입력|확인|검색하고/.test(message); } }
+  function syncProviderTabs(provider,animate=true){
+    const bar=$('#app .lm-provider-tabs'),pill=bar?.querySelector('.lm-provider-tabs-pill');
+    const active=bar?.querySelector(`[data-provider="${provider}"]`);
+    if(!pill||!active)return;
+    bar.querySelectorAll('.t-tab').forEach(tab=>tab.setAttribute('aria-selected',String(tab===active)));
+    if(!animate||!pill.dataset.ready)pill.style.transition='none';
+    pill.style.transform=`translateX(${active.offsetLeft}px)`;
+    pill.style.width=`${active.offsetWidth}px`;
+    if(!animate||!pill.dataset.ready){void pill.offsetWidth;pill.style.removeProperty('transition');pill.dataset.ready='true';}
+  }
+  window.addEventListener('resize',()=>syncProviderTabs(mapProviderController?.current||mapRegion(),false));
   function updateMapState(state) {
     const notice=$('#app .lm-status');
     const credit=$('#app [data-map-credit]');
+    if(['google','naver'].includes(state.current))syncProviderTabs(state.current);
     if(credit&&['google','naver'].includes(state.current))credit.textContent=`지도 © ${state.current==='naver'?'NAVER':'Google'}`;
     if(state.error&&notice){notice.textContent=state.error;notice.hidden=false;}
     else if(notice && /^(구글 지도|네이버 지도|지도 설정|지도 연결)/.test(notice.textContent)){
       notice.textContent='';
       notice.hidden=true;
     }
-    syncMarkerVisibility(state.current);
+    syncMarkerVisibility();
   }
-  function syncMarkerVisibility(provider=mapProviderController?.current) {
+  function syncMarkerVisibility(provider=mapRegion()) {
     if(!pinLayer||!liveMap)return;
     clusterMarkers.forEach(marker=>pinLayer.removeLayer(marker));
     clusterMarkers=[];
@@ -605,6 +618,7 @@
     liveMap.on('zoomend',()=>{selectionZoomPending=false;});
     activeRegion=mapRegion();
     mapProviderController=window.attachPinmapBasemap(liveMap,updateMapState);
+    requestAnimationFrame(()=>syncProviderTabs(mapRegion(),false));
     courseRouteLayer=L.layerGroup().addTo(liveMap);
     pinLayer = L.layerGroup().addTo(liveMap); markers(); drawLocation();
     window.PinmapDomesticPlaces?.resolve(items);
@@ -790,6 +804,11 @@
     switch(button.dataset.lm){
       case 'show-places':switchPanelTab('places');break;
       case 'show-courses':switchPanelTab('courses');break;
+      case 'map-provider':{
+        const result=mapProviderController?.setPreferredProvider(button.dataset.provider);
+        if(result?.error)toast(result.error);
+        break;
+      }
       case 'open-course':selectedCourseId=button.dataset.courseId;window.PinmapCourses?.open?.(selectedCourseId);break;
       case 'favorite-filter':{
         favoritesOnly=!favoritesOnly;
