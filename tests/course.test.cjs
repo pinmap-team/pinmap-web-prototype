@@ -99,7 +99,7 @@ function app(seed = {}, development = false) {
 
 test('new course stays a draft until Save; reload and editing update the existing entry', async () => {
   const a = app();
-  assert.match(a.html('courses'), /아직 저장한 코스가 없어요/);
+  assert.match(a.html('courses'), /예정된 코스가 없어요.*코스 추가하기.*지난 코스/s);
   await a.click('data-course-new');
   assert.equal(a.context.page, 'course');
   await a.click('data-course-save');
@@ -211,7 +211,7 @@ test('disconnected initial mode neither loads nor overwrites stored development 
   const payload=JSON.stringify([{id:'stored-dev',title:'Stored course',date:'2026-10-28',days:[[{id:1,time:'10:00'}]]}]);
   const originalDraft=JSON.stringify({title:'Existing draft'});
   const current=app({'pinmap.dev.courses.v1':payload,'pinmap.dev.course-draft.v1':originalDraft},true);
-  assert(current.html('courses').includes('아직 저장한 코스가 없어요'));
+  assert(current.html('courses').includes('예정된 코스가 없어요.'));
   assert(!current.html('courses').includes('Stored course'));
   await current.click('data-course-new');
   assert.equal(current.context.page,'course');
