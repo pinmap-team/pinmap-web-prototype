@@ -118,9 +118,20 @@
       notice.textContent='';
       notice.hidden=true;
     }
-    syncMarkerVisibility();
+    if(['google','naver'].includes(state.current)){
+      if(activeVisibleProvider!==state.current){
+        activeVisibleProvider=state.current;
+        if(liveMap&&pinLayer){
+          markers();
+          showResults();
+          renderCourseRoute();
+          if(listOpen)renderList();
+        }
+      }else syncMarkerVisibility();
+    }else syncMarkerVisibility();
   }
-  function syncMarkerVisibility(provider=mapRegion()) {
+  let activeVisibleProvider='';
+  function syncMarkerVisibility(provider=visibleProvider()) {
     if(!pinLayer||!liveMap)return;
     clusterMarkers.forEach(marker=>pinLayer.removeLayer(marker));
     clusterMarkers=[];
@@ -174,11 +185,12 @@
     return list.filter(x => category === 'all' || (x.categoryId || PinmapCategories.get(x.kind)?.id) === category);
   }
   const mapRegion=()=>window.PinmapMapProviders.isKoreanCoordinate(liveMap?.getCenter()||{lat:center[0],lng:center[1]})?'naver':'google';
-  const placeOnRegion=place=>window.PinmapMapProviders.placeProvider(place)===mapRegion();
+  const visibleProvider=()=>['google','naver'].includes(mapProviderController?.current)?mapProviderController.current:mapRegion();
+  const placeOnRegion=place=>window.PinmapMapProviders.placeProvider(place)===visibleProvider();
   function visiblePlaces() {
     return providerPlaces().filter(x => placeOnRegion(x)&&(!favoritesOnly || x.favorite));
   }
-  const searchResultPlaces=()=>searchResults?.filter(place=>window.PinmapMapProviders.placeProvider(place)&&(!favoritesOnly||place.favorite))||[];
+  const searchResultPlaces=()=>searchResults?.filter(place=>placeOnRegion(place)&&(!favoritesOnly||place.favorite))||[];
   function syncProviderPlaces() {
     const bounds=liveMap?.getBounds().pad(1);
     const list=visiblePlaces();

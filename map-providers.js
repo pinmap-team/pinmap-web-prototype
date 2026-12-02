@@ -94,6 +94,7 @@
       || (lat>=37.1&&lat<=37.4&&lng>=131.7&&lng<=132); // Dokdo
   };
   const needsGoogle = place => Boolean(place && !isKoreanCoordinate({lat:place.lat,lng:place.lng}));
+  const koreanAddress = address => /^(?:대한민국\s+)?(?:서울(?:특별시)?|부산(?:광역시)?|대구(?:광역시)?|인천(?:광역시)?|광주(?:광역시)?|대전(?:광역시)?|울산(?:광역시)?|세종(?:특별자치시)?|경기(?:도)?|강원(?:특별자치도|도)?|충청[남북]도|충[남북]|전라[남북]도|전북(?:특별자치도)?|전남|경상[남북]도|경[남북]|제주(?:특별자치도|도)?)(?:\s|$)/u.test(String(address||'').trim());
   // Google-only coordinates found inside Korea must be checked with Naver
   // before a badge can be placed on either country's map.
   const placeProvider = place => {
@@ -101,6 +102,7 @@
     const domestic=isKoreanCoordinate({lat:place.lat,lng:place.lng});
     const country=String(place.countryCode||place.country_code||'').toUpperCase();
     if(country&&((country==='KR')!==domestic))return null;
+    if(koreanAddress(place.address)&&!domestic)return null;
     if(domestic&&/^google_places$/i.test(place.coordinateSource||place.coordinate_source||place.provider||''))return null;
     return domestic?'naver':'google';
   };
