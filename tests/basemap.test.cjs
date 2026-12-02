@@ -129,6 +129,12 @@ test('conflicting country metadata and coordinates never place one badge on both
   assert.equal(route.placeProvider({lat:35.68,lng:139.69,countryCode:'JP'}),'google');
 });
 
+test('a Korean address with conflicting foreign Google coordinates is hidden',()=>{
+  const route=setup(config).window.PinmapMapProviders;
+  assert.equal(route.placeProvider({lat:35.68,lng:139.69,address:'서울 마포구',coordinateSource:'google_places'}),null);
+  assert.equal(route.placeProvider({lat:35.68,lng:139.69,address:'Tokyo, Japan',coordinateSource:'google_places'}),'google');
+});
+
 test('native maps follow the Leaflet center without changing pin coordinates',async()=>{
   const app=setup(config);
   app.window.PinmapMapProviders.attach(app.map);
