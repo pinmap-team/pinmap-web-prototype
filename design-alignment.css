@@ -793,7 +793,7 @@ body.auth-body{display:grid;grid-template-columns:minmax(0,1fr);grid-template-ro
 }
 @keyframes auth-hero-ground{0%,8%,46%,72%,84%,100%{transform:scale(1);opacity:.16}28%{transform:scale(.64);opacity:.06}60%{transform:scale(.82);opacity:.1}}
 @media(prefers-reduced-motion:reduce){.auth-hero-symbol,.auth-hero-shadow{animation:none}}
-.pm-course-add{display:flex;align-items:center;justify-content:center;gap:var(--space-sm);width:100%;min-height:48px;border:1px solid var(--color-border);border-radius:var(--rounded-md);background:var(--color-surface);color:var(--color-on-surface);font:var(--type-label-md);cursor:pointer}
+.pm-course-add{display:flex;align-items:center;justify-content:center;gap:var(--space-sm);width:100%;min-height:48px;border:1px solid var(--color-primary);border-radius:var(--rounded-md);background:var(--color-primary);color:var(--color-surface);font:var(--type-label-md);cursor:pointer}
 .pm-course-add .icon{width:19px;height:19px;stroke-width:1.7}
 .pm-course-add:focus-visible{outline:2px solid var(--color-primary);outline-offset:2px}
 .cf-folder-divider{height:1px;margin:var(--space-xl) var(--space-lg) 0;background:var(--color-border)}
@@ -808,25 +808,20 @@ body.auth-body{display:grid;grid-template-columns:minmax(0,1fr);grid-template-ro
 
 /* Detail cards: one thin mint edge and one continuous list surface. */
 html body .dt.dt-photo .dtsheet>.dtsum{position:relative;isolation:isolate}
-html body .dt.dt-photo .dtsheet>.dtsum::before{content:"";position:absolute;inset:0;border:1px solid transparent;border-radius:inherit;background:var(--gradient-accent-strong) border-box;-webkit-mask:linear-gradient(#000 0 0) padding-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask:linear-gradient(#000 0 0) padding-box,linear-gradient(#000 0 0);mask-composite:exclude;pointer-events:none}
+html body .dt.dt-photo .dtsheet>.dtsum::before{content:"";position:absolute;inset:0;border:2px solid transparent;border-radius:inherit;background:var(--gradient-accent-strong) border-box;-webkit-mask:linear-gradient(#000 0 0) padding-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask:linear-gradient(#000 0 0) padding-box,linear-gradient(#000 0 0);mask-composite:exclude;pointer-events:none}
 html body .dt.dt-photo .dt-extraction ul{display:block;overflow:hidden;border-radius:var(--rounded-md);background:var(--color-neutral)}
 html body .dt.dt-photo .dt-extraction li{border-radius:0;background:transparent}
-html body .dt.dt-photo .dt-extraction li+li{border-top:1px solid var(--color-border)}
-.dt-purchase{display:grid;gap:var(--space-md);margin-top:var(--space-lg);padding:var(--space-lg);border:1px solid var(--color-border);border-radius:var(--rounded-md);background:var(--color-neutral)}
-.dt-purchase-head{display:flex;align-items:center;gap:var(--space-md)}
-.dt-purchase-head>div{display:grid;gap:2px;min-width:0}
-.dt-purchase-head strong{font:var(--type-label-md)}
-.dt-purchase-head small{font:var(--type-body-sm);color:var(--color-secondary)}
-.dt-purchase-icon{display:grid;place-items:center;flex:none;width:40px;height:40px;border-radius:var(--rounded-md);background:var(--color-accent)}
-.dt-purchase-icon .icon{width:21px;height:21px;stroke-width:1.7}
-.dt-purchase-link{display:flex;align-items:center;justify-content:center;gap:var(--space-sm);min-height:44px;border-radius:var(--rounded-md);background:var(--color-primary);color:var(--color-surface);font:var(--type-label-md);text-decoration:none}
-.dt-purchase-link .icon{width:18px;height:18px}
-.dt-purchase-form{display:grid;gap:var(--space-sm)}
-.dt-purchase-form label{font:var(--type-label-md)}
-.dt-purchase-form>div{display:flex;gap:var(--space-sm)}
-.dt-purchase-form input{flex:1;min-width:0;min-height:44px;padding:0 var(--space-md);border:1px solid var(--color-border);border-radius:var(--rounded-md);background:var(--color-surface);color:var(--color-on-surface);font:var(--type-body-sm)}
-.dt-purchase-form button{min-height:44px;padding:0 var(--space-md);border:0;border-radius:var(--rounded-md);background:var(--color-primary);color:var(--color-surface);font:var(--type-label-md)}
-.dt-purchase-error{margin:0;color:var(--color-error);font:var(--type-body-sm)}
+html body .dt.dt-photo .dt-extraction li+li{position:relative;border-top:0}
+html body .dt.dt-photo .dt-extraction li+li::before{content:"";position:absolute;top:0;left:var(--space-lg);right:var(--space-lg);height:1px;background:var(--color-disabled);pointer-events:none}
+html body .dt-products .dt-extraction-product{display:flex;align-items:center;gap:var(--space-md);min-height:72px}
+.dt-product-symbol{display:grid;place-items:center;flex:none;width:40px;height:40px;border-radius:var(--rounded-md);background:var(--color-accent)}
+.dt-product-symbol .icon{width:21px;height:21px;stroke-width:1.7}
+.dt-product-copy{display:grid;gap:var(--space-xs);flex:1;min-width:0}
+.dt-product-copy strong{font:var(--type-label-md);overflow-wrap:anywhere}
+.dt-product-copy small{font:var(--type-body-sm);color:var(--color-secondary)}
+.dt-product-link{display:inline-flex;align-items:center;justify-content:center;gap:var(--space-xs);flex:none;min-height:44px;padding:0 var(--space-sm);border-radius:var(--rounded-md);background:var(--color-surface);color:var(--color-on-surface);font:var(--type-body-sm);text-decoration:none}
+.dt-product-link .icon{width:16px;height:16px}
+.dt-product-link:focus-visible{outline:2px solid var(--color-primary);outline-offset:2px}
 
 .auth-panel{position:relative;flex-shrink:0;padding:var(--space-2xl) var(--space-xl) max(var(--space-xl),env(safe-area-inset-bottom));border-radius:var(--rounded-lg) var(--rounded-lg) 0 0;background:var(--color-surface);color:var(--color-on-surface)}
 .auth-shell[data-screen="welcome"] .auth-panel{padding:var(--space-2xl) var(--space-xl) calc(var(--space-2xl) + env(safe-area-inset-bottom))}
@@ -1455,7 +1450,7 @@ html body .mypage .cal-week-options .calendar-week-option{
 .connectionpage .accoff{color:var(--color-on-surface)!important}
 .live-map .lm-map-credits{left:60px}
 /* Photo text uses a black scrim in both text zones; imagery remains visible in the center. */
-.mainpick .pick:not(.pick-placeholder) .pickimg::after{background:linear-gradient(180deg,rgba(0,0,0,.64) 0%,rgba(0,0,0,.64) 25%,transparent 45%,rgba(0,0,0,.64) 60%,rgba(0,0,0,.64) 100%)!important}
+.mainpick .pick:not(.pick-placeholder) .pickimg::after{background:linear-gradient(180deg,rgba(0,0,0,.64) 0%,rgba(0,0,0,.64) 25%,rgba(0,0,0,.2) 42%,rgba(0,0,0,.75) 62%,rgba(0,0,0,.9) 100%)!important}
 .mainpick .pick:not(.pick-placeholder) .pickword{color:#fff;opacity:1}
 
 /* All application-owned loading indicators share geometry, speed and easing. */

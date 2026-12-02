@@ -206,7 +206,7 @@
 .mainpick .pick{position:absolute!important;top:6px;left:50%;width:var(--pw);height:360px;margin:0 0 0 calc(var(--pw) / -2)!important;flex:none!important;transition:none!important;will-change:transform,opacity;backface-visibility:hidden}
 .mainpick img{-webkit-user-drag:none;pointer-events:none}
 /* 카드 아래로 갈수록 어두워지는 그라데이션 + 흰 글씨 (둥근 상자 · 바로가기 아이콘 없이) */
-.pick .pickimg::after{background:linear-gradient(180deg,rgba(0,0,0,.24) 0,rgba(0,0,0,0) 24%,rgba(0,0,0,.18) 42%,rgba(0,0,0,.50) 66%,rgba(0,0,0,.82) 100%)!important}
+.pick .pickimg::after{background:linear-gradient(180deg,rgba(0,0,0,.24) 0,rgba(0,0,0,0) 20%,rgba(0,0,0,.26) 38%,rgba(0,0,0,.68) 62%,rgba(0,0,0,.9) 100%)!important}
 .pick .pickpanel{display:none!important}
 .picktext{position:absolute;left:20px;right:20px;bottom:42px;display:block;color:#fff;text-align:left;text-shadow:0 1px 8px rgba(0,0,0,.25)}
 .picktext b{display:block;font:var(--type-headline-md);letter-spacing:-.4px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}

@@ -17,12 +17,14 @@ function dtEventDate(value){
   const [year,month,day] = value.split('-').map(Number), date = new Date(year,month-1,day);
   return date.getFullYear() === year && date.getMonth() === month-1 && date.getDate() === day ? value.replaceAll('-', '.') : '';
 }
-function dtPurchaseUrl(value){
-  try { const url=new URL(String(value||''));return ['https:','http:'].includes(url.protocol)?url.href:''; } catch { return ''; }
-}
 function dtPurchaseInfo(x){
-  const saved=dtPurchaseUrl(settings.purchaseLinks?.[String(x.backendId||x.id)]||x.purchaseUrl||x.productUrl);
-  return `<div class="dt-purchase" data-dt-purchase><div class="dt-purchase-head"><span class="dt-purchase-icon">${icon('bag')}</span><div><strong>구매 링크</strong><small>${saved?'상품 페이지로 이동해 가격과 재고를 확인하세요.':'상품을 구매할 수 있는 주소를 연결하세요.'}</small></div></div>${saved?`<a class="dt-purchase-link" href="${esc(saved)}" target="_blank" rel="noopener noreferrer">${icon('link')}구매 페이지 열기</a>`:''}<form class="dt-purchase-form" data-dt-purchase-form><label for="dt-purchase-url">${saved?'구매 링크 변경':'구매 링크 추가'}</label><div><input id="dt-purchase-url" name="url" type="url" inputmode="url" autocomplete="url" placeholder="https://" value="${esc(saved)}" required><button type="submit">저장</button></div><p class="dt-purchase-error" role="alert" hidden>http 또는 https로 시작하는 주소를 입력해 주세요.</p></form></div>`;
+  const products=Array.isArray(x.purchaseProducts)?x.purchaseProducts:[];
+  if(!products.length)return '';
+  return `<section class="dtsec dt-extraction dt-products"><h2>게시물에서 찾은 구매 정보</h2><ul>${products.map(product=>{
+    const name=String(product.name||'상품 정보').trim(),price=String(product.price||'').trim();
+    let url='';try{const parsed=new URL(product.url);if(['https:','http:'].includes(parsed.protocol)&&!parsed.username&&!parsed.password)url=parsed.href;}catch{}
+    return `<li class="dt-extraction-product"><span class="dt-product-symbol" aria-hidden="true">${icon('bag')}</span><span class="dt-product-copy"><strong>${esc(name)}</strong>${price?`<small>참고 가격 ${esc(price)}</small>`:''}</span>${url?`<a class="dt-product-link" href="${esc(url)}" target="_blank" rel="noopener noreferrer" aria-label="${esc(name)} 구매 페이지 열기">${icon('link')}구매 페이지</a>`:''}</li>`;
+  }).join('')}</ul><p class="dthint">가격과 재고는 구매 페이지에서 확인해 주세요.</p></section>`;
 }
 function dtEventInfo(events){
   if(!Array.isArray(events)||!events.length)return '';
@@ -102,9 +104,7 @@ detail = function(){
   // 유형별 정보
   let info = '';
   if (x.period) info += `<section class="dtsec"><h2>운영 기간</h2><div class="dtrow">${icon('calendar')}<span>${esc(x.period)}</span>${x.deadline ? `<b class="dtdue">마감 ${esc(x.deadline)}</b>` : ''}</div></section>`;
-  // 2026-11-10 가격을 크게(headline-md), 안내는 body-md. '예시 가격' → '참고 가격'
-  if (x.type === '쇼핑') { const amount = String(x.price || '').replace(/,\s*(예시|참고) 가격$/, '').trim();
-    info += `<section class="dtsec dtbuy"><h2>구매 정보</h2>${amount ? `<p class="dtprice"><span class="sr">참고 가격 </span>${esc(amount)}</p>` : '<p class="dtprice none">가격 정보 없음</p>'}<p class="dtpricehint">${x.shop ? `${esc(x.shop)}에서 본 참고 가격이에요.` : '판매처 정보가 없어요.'}<br>가격과 재고는 원본에서 한 번 더 확인해 주세요.</p>${dtPurchaseInfo(x)}</section>`; }
+  info += dtPurchaseInfo(x);
   if (x.type === '레시피') info += `<section class="dtsec"><h2>간단 정보</h2><div class="dtrow dtrecipe">${icon('clock')}<span>${esc(x.recipe || '정보 없음')}</span></div><p class="dthint">자세한 조리법은 원본 콘텐츠에서 확인해요.</p></section>`;
   if (x.deleted) info += `<section class="dtsec"><h2>원본 콘텐츠</h2><div class="dtgone"><b>삭제된 게시물이에요.</b><p>원본을 열 수 없지만 ${t.place ? '장소 정보와 ' : ''}내 메모는 그대로 남아 있어요.</p></div></section>`;
 
@@ -153,16 +153,6 @@ detail = function(){
 };
 
 document.addEventListener('scroll',event=>{if(event.target?.classList?.contains('dt-gallery-track'))dtGallerySync(event.target);},true);
-document.addEventListener('submit',event=>{
-  const form=event.target.closest?.('[data-dt-purchase-form]');if(!form)return;
-  event.preventDefault();
-  const x=items.find(item=>item.id===detailId),url=dtPurchaseUrl(new FormData(form).get('url'));
-  if(!x)return;
-  if(!url){form.querySelector('.dt-purchase-error').hidden=false;return;}
-  settings.purchaseLinks={...(settings.purchaseLinks||{}),[String(x.backendId||x.id)]:url};afterChange();
-  const box=form.closest('[data-dt-purchase]');box.outerHTML=dtPurchaseInfo(x);
-  toast('구매 링크를 저장했어요.');
-});
 document.addEventListener('keydown',event=>{
   const track=event.target.closest?.('.dt-gallery-track');if(!track||!['ArrowLeft','ArrowRight'].includes(event.key))return;
   event.preventDefault();dtGalleryMove(track,event.key==='ArrowRight'?1:-1);
