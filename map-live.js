@@ -19,9 +19,17 @@
   let locationBusy = false;
   // A neutral city view remains until permission yields a real GPS fix.
   let center = [37.5445,127.044], zoom = 15, category = 'all';
+  // Keep the world tall enough to cover the visible map at every viewport size.
   const worldView={center:[0,0],zoom:0};
   let lastDomesticView={center:[...center],zoom};
   let pendingProviderView='';
+  let manualMapView=false;
+  const worldFloor=height=>Math.max(0,Math.ceil(Math.log2((Math.max(1,height)+24)/256)*10)/10);
+  function updateWorldFloor(){
+    if(!liveMap)return;
+    worldView.zoom=worldFloor(liveMap.getSize().y);
+    liveMap.setMinZoom(worldView.zoom);
+  }
   let searchResults = null, searchQuery = '';
   const savedCoords = PM_ENV.development ? [] : [
     {id:1, lat:37.5461, lng:127.0434, kind:'cafe', image:'img/cafe.jpg'},
@@ -110,7 +118,7 @@
     pill.style.height=`${active.offsetHeight}px`;
     if(!animate||!pill.dataset.ready){void pill.offsetWidth;pill.style.removeProperty('transition');pill.dataset.ready='true';}
   }
-  window.addEventListener('resize',()=>syncProviderTabs(mapProviderController?.current||mapRegion(),false));
+  window.addEventListener('resize',()=>{updateWorldFloor();syncProviderTabs(mapProviderController?.current||mapRegion(),false);});
   function updateMapState(state) {
     const notice=$('#app .lm-status');
     const credit=$('#app [data-map-credit]');
@@ -625,9 +633,12 @@
   function mount(followLocation=true) {
     if (!window.L) { status('지도 라이브러리를 불러오지 못했어요.'); return; }
     liveMap = L.map('live-map-canvas',{
-      zoomControl:false, zoomAnimation:true, markerZoomAnimation:true,minZoom:0,
+      zoomControl:false, zoomAnimation:true, markerZoomAnimation:true,minZoom:0,zoomSnap:.1,zoomDelta:.5,
+      maxBounds:[[-85.05112878,-540],[85.05112878,540]],maxBoundsViscosity:1,
       wheelPxPerZoomLevel:100
     }).setView(center,zoom);
+    updateWorldFloor();
+    liveMap.on('resize',updateWorldFloor);
     const dismissPopupOnMapGesture=()=>{
       pendingDomesticFocus=null;
       if($('#lm-place-popup')?.hidden!==false&&!pendingPopupKey)return;
@@ -635,7 +646,7 @@
       syncMarkerVisibility();
       refreshSheetPlaces();
     };
-    liveMap.on('dragstart',dismissPopupOnMapGesture);
+    liveMap.on('dragstart',()=>{manualMapView=true;followNextFix=false;dismissPopupOnMapGesture();});
     liveMap.on('zoomstart',()=>{
       if(selectionZoomPending)return;
       dismissPopupOnMapGesture();
@@ -647,9 +658,9 @@
     courseRouteLayer=L.layerGroup().addTo(liveMap);
     pinLayer = L.layerGroup().addTo(liveMap); markers(); drawLocation();
     window.PinmapDomesticPlaces?.resolve(items);
-    locate({recenter:followLocation&&!mapLocationName&&!searchResults,automatic:true});
+    locate({recenter:followLocation&&!manualMapView&&!mapLocationName&&!searchResults,automatic:true});
     liveMap.on('moveend', () => { center=[liveMap.getCenter().lat,liveMap.getCenter().lng]; zoom=liveMap.getZoom(); const region=mapRegion();if(region==='naver'&&mapProviderController?.current==='naver')lastDomesticView={center:[...center],zoom};if(region!==activeRegion){activeRegion=region;markers();renderCourseRoute();showResults();}else{syncProviderPlaces();syncMarkerVisibility();if(searchOpen&&searchQuery&&!expandedKey)searchPlaces(searchQuery);else refreshSheetPlaces();} if($('#lm-place-popup')?.hidden===false)requestAnimationFrame(positionPlacePopup); });
-    requestAnimationFrame(() => liveMap?.invalidateSize());
+    requestAnimationFrame(() => {liveMap?.invalidateSize();updateWorldFloor();});
   }
   // Account pages can finish loading after the map opens. Rebuild its pins and
   // categories once the final set of saved places is available.
@@ -835,6 +846,12 @@
         pendingProviderView=provider;
         const result=mapProviderController?.setPreferredProvider(button.dataset.provider);
         if(result?.error){pendingProviderView='';toast(result.error);}
+        else {
+          manualMapView=true;
+          followNextFix=false;
+          const target=provider==='google'?worldView:lastDomesticView;
+          center=[...target.center];zoom=target.zoom;
+        }
         break;
       }
       case 'open-course':selectedCourseId=button.dataset.courseId;window.PinmapCourses?.open?.(selectedCourseId);break;
@@ -861,7 +878,7 @@
       case 'close-list':if(Date.now()<suppressSheetClickUntil)break;setList(false);break;
       case 'pin-cancel':setPinning(false);break;
       case 'pin-confirm':dropPin();break;
-      case 'locate':mapLocationName=null;locate();break;
+      case 'locate':manualMapView=false;mapLocationName=null;locate();break;
       case 'toggle-search':{
         searchOpen=!searchOpen;
         const row=$('#app .lm-search-row'),input=$('#lm-search input');
