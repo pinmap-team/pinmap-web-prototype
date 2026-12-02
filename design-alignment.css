@@ -57,7 +57,8 @@ button,input,select,textarea,svg text,.libpage,.live-map,#login-screen,.ob-phone
 .mainpick .pickword{top:calc(var(--space-md) + var(--space-xs) / 2)}
 
 /* Shared internal rhythm; carousel/photo/folder anchor geometry stays intact. */
-.cf-grid{column-gap:var(--space-xl);row-gap:var(--space-xl);padding-inline:var(--space-xs)}
+.cfpage{--cf-grid-inset:var(--space-xs)}
+.cfpage .cf-grid{column-gap:var(--space-xl);row-gap:var(--space-xl);padding-inline:var(--cf-grid-inset)}
 /* Preserve the folder geometry; clear upper glass and a readable solid base. */
 .cfpage .cf-folder:not(.cf-add) .cf-front{background:linear-gradient(180deg,color-mix(in srgb,var(--color-surface) 22%,transparent) 0%,color-mix(in srgb,var(--color-surface) 58%,transparent) 36%,color-mix(in srgb,var(--color-surface) 94%,transparent) 72%,var(--color-surface) 100%);-webkit-backdrop-filter:blur(6px) saturate(1.15);backdrop-filter:blur(6px) saturate(1.15)}
 .cfpage .cf-folder:not(.cf-add) .cf-photo{border:0;aspect-ratio:3/4;box-shadow:none;translate:0 0;transition:translate .3s cubic-bezier(.22,1,.36,1)}
@@ -796,7 +797,7 @@ body.auth-body{display:grid;grid-template-columns:minmax(0,1fr);grid-template-ro
 .pm-course-add{display:flex;align-items:center;justify-content:center;gap:var(--space-sm);width:100%;min-height:48px;border:1px solid var(--color-primary);border-radius:var(--rounded-md);background:var(--color-primary);color:var(--color-surface);font:var(--type-label-md);cursor:pointer}
 .pm-course-add .icon{width:19px;height:19px;stroke-width:1.7}
 .pm-course-add:focus-visible{outline:2px solid var(--color-primary);outline-offset:2px}
-.cf-folder-divider{height:1px;margin:var(--space-xl) var(--space-lg) 0;background:var(--color-border)}
+.cfpage .cf-folder-divider{height:1px;min-height:1px;margin:var(--space-xl) var(--cf-grid-inset) 0;border:0;background:var(--color-disabled);box-shadow:none;opacity:1}
 .cf-grid-manual{margin-top:var(--space-xl)}
 .cf-custom-icon{display:inline-flex;align-items:center;flex:none;color:var(--color-on-surface)}
 .cf-custom-icon .icon{width:18px;height:18px;stroke-width:1.7}
