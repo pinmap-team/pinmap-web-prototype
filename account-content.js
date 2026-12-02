@@ -66,7 +66,7 @@ function pinmapAccountItem(record, id) {
     contentKind:kind, status:text(record.status, 80),
     accessStatus:text(record.access_status || (['age_restricted','age_restriction'].includes(record.status)?record.status:''),80),
     analysisFailureCode:text(record.failure_code || record.error_code,80),
-    source:capture ? '캡처' : 'Instagram', savedAt, desc:text(record.ai_summary, 500),
+    source:capture ? '캡처' : 'Instagram', savedAt, desc:text(record.ai_summary, 500), summaryTitle:text(record.ai_summary_title, 80),
     searchSummary:text(record.ai_summary, 800), aiSummary:!!text(record.ai_summary),
     art:hasEvents ? 'exhibit' : places.length ? 'cafe' : ({travel:'sea',shopping:'bag',recipe:'food'}[aiCategory] || 'missing'), photo:cover || photos[0] || '', photos,
     url, memo:'', collection:'', aiClassified:classified,
