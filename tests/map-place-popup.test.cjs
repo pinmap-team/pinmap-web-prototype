@@ -51,8 +51,9 @@ test('opening a place card leaves the bottom sheet height alone', () => {
   assert.doesNotMatch(css,/\.lm-drawn-map:has\(\.lm-place-popup:not\(\[hidden\]\)\)[^{]*\{[^}]*--lm-drawn-sheet-height/);
   assert.doesNotMatch(css,/\.lm-drawn-map:has\(\.lm-place-popup:not\(\[hidden\]\)\)[^{]*\.lm-sheet[^{}]*\{[^}]*--lm-sheet-height/);
   assert.match(css,/\.lm-place-popup\{[^}]*left:50%;top:168px!important/);
+  assert.doesNotMatch(css,/\.lm-place-popup\{[^}]*filter:/,'a parent filter changes the glass backdrop composition');
   assert.match(css,/\.lm-place-popup::before\{[^}]*background:color-mix\([^}]*clip-path:var\(--lm-popup-glass-path/);
-  assert.match(css,/\.lm-place-popup-card\{[^}]*background:transparent;box-shadow:none/);
+  assert.match(css,/\.lm-place-popup-card\{[^}]*background:transparent;box-shadow:var\(--shadow-md\)/);
 });
 
 test('the popup follows the selected map badge without moving or duplicating it', () => {
