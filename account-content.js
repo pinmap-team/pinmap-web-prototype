@@ -70,6 +70,7 @@ function pinmapAccountItem(record, id) {
     searchSummary:text(record.ai_summary, 800), aiSummary:!!text(record.ai_summary),
     art:hasEvents ? 'exhibit' : places.length ? 'cafe' : ({travel:'sea',shopping:'bag',recipe:'food'}[aiCategory] || 'missing'), photo:cover || photos[0] || '', photos,
     url, memo:'', collection:'', aiClassified:classified,
+    purchaseUrl:/^https?:\/\//i.test(text(record.purchase_url,2048))?text(record.purchase_url,2048):'',
     authorUsername:text(record.author_username, 80), authorProfilePhoto:text(record.author_profile_data_url, 700000),
     extractionPlaces, extractedPlaceCount:extractionPlaces.length, events, extractionNotes:notes,
     mapLocations, address:text(first?.address), lat:first?.coordinates.lat, lng:first?.coordinates.lng,

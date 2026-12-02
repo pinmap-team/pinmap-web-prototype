@@ -69,7 +69,7 @@ function CollectionFolder({id, title, icon:ic, count, thumbnails = [], selected 
       <svg class="cf-shade" viewBox="0 0 100 80" preserveAspectRatio="none"><path d="${CF_EDGE}"/></svg>
       <span class="cf-front"></span>
       <svg class="cf-hi" viewBox="0 0 100 80" preserveAspectRatio="none"><path d="${CF_EDGE}"/></svg>
-      <span class="cf-meta">${pinned ? `<span class="cf-pinmark" aria-hidden="true">${cfPinMark16()}</span>` : ''}<span class="cf-title">${esc(title)}</span><span class="cf-count">${count}<span class="sr">개 저장된 폴더${pinned ? ', 상단 고정됨' : ''}</span></span></span>
+      <span class="cf-meta">${pinned ? `<span class="cf-pinmark" aria-hidden="true">${cfPinMark16()}</span>` : ''}${attr ? `<span class="cf-custom-icon" aria-hidden="true">${icon(ic)}</span>` : ''}<span class="cf-title">${esc(title)}</span><span class="cf-count">${count}<span class="sr">개 저장된 폴더${pinned ? ', 상단 고정됨' : ''}</span></span></span>
     </span>
   </button>`;
 }
@@ -83,6 +83,10 @@ const CF_DEFS = `<svg class="cf-defs" width="0" height="0" aria-hidden="true" fo
 /* ---------- 내가 만든 폴더 (모음과 같은 데이터: item.collection) ---------- */
 // 새 폴더 이름은 settings.customFolders에 저장돼요 (pinmap.js가 브라우저에 보관)
 const cfCustom = () => Array.isArray(settings.customFolders) ? settings.customFolders : [];
+const cfCustomIcon = name => {
+  const value=settings.customFolderIcons?.[name];
+  return ['folder',...CF_FOLDERS.map(folder=>folder.icon)].includes(value)?value:'folder';
+};
 /* 상단 고정 폴더: 'c:이름'(내가 만든 폴더) · 'k:카테고리'. 전체 폴더 뒤에 마지막으로 고정한 순서대로 놓아요. */
 const cfPinned = () => Array.isArray(settings.pinnedFolders) ? settings.pinnedFolders.filter(k => typeof k === 'string') : [];
 const cfFolderKey = f => (f.attr ? 'c:' : 'k:') + f.id;
@@ -210,12 +214,12 @@ const accountResultCards = function(){
   }
   // 전체: 카테고리 폴더 + 내가 만든 폴더
   const list = cfMatches();
-  // 내가 만든 폴더는 가장 최근 것부터 맨 앞(좌측 상단)에, 그 뒤로 카테고리 폴더
+  // AI 분류 폴더와 직접 만든 폴더는 각각의 그룹 안에서 정렬해요.
   const mine = q ? [] : cfCustom().map(n => {
     const inFolder = items.filter(x => x.collection === n);
-    return {id:n,title:n,icon:'folder',count:inFolder.length,thumbnails:cfThumbs(inFolder),attr:`data-collection="${esc(n)}"`};
+    return {id:n,title:n,icon:cfCustomIcon(n),count:inFolder.length,thumbnails:cfThumbs(inFolder),attr:`data-collection="${esc(n)}"`};
   });
-  // 새 폴더 추가 타일: 항상 맨 앞(좌측 상단) · 검색 중엔 숨겨요
+  // 새 폴더 추가 타일은 직접 만든 폴더 그룹의 마지막에 둬요.
   const addTile = q ? [] : [`<button type="button" class="cf-folder cf-add" data-action="newfolder" aria-label="새 폴더 만들기">
     <span class="cf-shell" aria-hidden="true">
       <span class="cf-back"><span class="cf-backshape"></span></span>
@@ -225,12 +229,12 @@ const accountResultCards = function(){
     </span>
   </button>`];
   const allFolder = q ? [] : [CollectionFolder({...CF_ALL_FOLDER,count:items.length,thumbnails:cfThumbs(items)})];
-  const ordered = cfOrderFolders([...mine.filter(f => f.count > 0), ...cfFolderData(list)]);
-  // 새 폴더 타일 뒤에는 전체 폴더를 먼저 놓고, 그다음 상단 고정 폴더를 마지막에 고정한 순서대로 놓아요.
-  const pins = q ? [] : cfPinned(), pinned = pins.map(k => ordered.find(f => cfFolderKey(f) === k)).filter(Boolean);
-  const rest = ordered.filter(f => !pinned.includes(f));
-  const folders = [...addTile, ...allFolder, ...pinned.map(f => CollectionFolder({...f, pinned:true})), ...rest.map(CollectionFolder)];
-  const grid = folders.length ? `<div class="cf-grid">${folders.join('')}</div>` : '';
+  const ai=cfOrderFolders(cfFolderData(list)),manual=cfOrderFolders(mine);
+  const pins=q?[]:cfPinned();
+  const grouped=folders=>[...folders.filter(f=>pins.includes(cfFolderKey(f))),...folders.filter(f=>!pins.includes(cfFolderKey(f)))].map(f=>CollectionFolder({...f,pinned:pins.includes(cfFolderKey(f))}));
+  const aiTiles=[...allFolder,...grouped(ai)];
+  const manualTiles=[...grouped(manual),...addTile];
+  const grid=aiTiles.length||manualTiles.length?`<div class="cf-grid">${aiTiles.join('')}</div>${!q?`<div class="cf-folder-divider" role="separator" aria-label="직접 추가한 컬렉션"></div><div class="cf-grid cf-grid-manual">${manualTiles.join('')}</div>`:''}`:'';
   if (!q) return cfFolderToolbar() + grid;
   if (!list.length) return cfEmpty('search', '찾는 콘텐츠가 없어요', '다른 키워드나 카테고리로 다시 찾아 보세요.', `<button class="tonal" data-action="resetfilter">전체 컬렉션 보기</button>`);
   return grid + cfCards(list, false, false);
@@ -548,7 +552,7 @@ function cfOpenFolderMenu(tile,point){
   const menu=document.createElement('div');
   menu.className='cf-goo-menu';menu.dataset.open='false';
   menu.style.left=`${rect.left}px`;menu.style.top=`${rect.top}px`;
-  menu.style.width=`${width}px`;menu.style.height=`${frontBottom+104}px`;
+  menu.style.width=`${width}px`;menu.style.height=`${frontBottom+(custom?176:104)}px`;
   menu.setAttribute('role','group');menu.setAttribute('aria-label',`‘${name}’ 폴더 메뉴`);
   menu.innerHTML=`<svg class="cf-goo-layer" viewBox="0 0 ${width} ${frontBottom+104}" aria-hidden="true" focusable="false">
     <defs><filter id="${id}" x="-70%" y="-70%" width="240%" height="240%" color-interpolation-filters="sRGB">
@@ -565,7 +569,8 @@ function cfOpenFolderMenu(tile,point){
       <circle class="cf-goo-blob cf-goo-right" cx="${centerX}" cy="${centerY}" r="27"/>
     </g></g></svg>
     <button type="button" class="cf-goo-action cf-goo-left" style="left:${centerX-27}px;top:${centerY-27}px" data-action="cfpintoggle" aria-label="${pinned?'상단 고정 해제':'상단에 고정'}" title="${pinned?'상단 고정 해제':'상단에 고정'}" tabindex="-1">${pinned?cfUnpinIcon():cfPinIcon('bold')}</button>
-    <button type="button" class="cf-goo-action cf-goo-right is-danger" style="left:${centerX-27}px;top:${centerY-27}px" data-action="cfmenudelete" aria-label="폴더 삭제" title="폴더 삭제" tabindex="-1">${icon('trash')}</button>`;
+    <button type="button" class="cf-goo-action cf-goo-right is-danger" style="left:${centerX-27}px;top:${centerY-27}px" data-action="cfmenudelete" aria-label="폴더 삭제" title="폴더 삭제" tabindex="-1">${icon('trash')}</button>
+    ${custom?`<button type="button" class="cf-goo-action cf-goo-icon" style="left:${centerX-27}px;top:${centerY-27}px" data-action="cfmenuicon" aria-label="폴더 아이콘 선택" title="폴더 아이콘 선택" tabindex="-1">${icon(cfCustomIcon(name))}</button>`:''}`;
   menu._folderTile=tile;menu._folderKey=key;menu._backdrop=backdrop;menu._focus=focus;
   tile._cfGooMenu=menu;cfHoldMenu=menu;cfHoldMenuTile=tile;
   document.body.append(backdrop,focus,menu);
@@ -593,6 +598,19 @@ actions.cfmenudelete = () => {
   cfCloseFolderMenu();
   setTimeout(()=>key.startsWith('c:') ? cfAskDeleteFolder(key.slice(2)) : cfAskDeleteCategory(key.slice(2)),matchMedia('(prefers-reduced-motion: reduce)').matches?0:260);
 };
+actions.cfmenuicon=()=>{
+  const key=cfMenuKey;cfMenuKey=null;if(!key?.startsWith('c:'))return;
+  const name=key.slice(2);cfCloseFolderMenu({immediate:true});
+  const choices=[{id:'folder',label:'폴더'},...CF_FOLDERS.map(folder=>({id:folder.icon,label:folder.id}))];
+  modal('폴더 아이콘',`<div class="cf-icon-picker" role="group" aria-label="${esc(name)} 폴더 아이콘">${choices.map(choice=>`<button type="button" data-cf-icon-choice="${esc(choice.id)}" data-cf-folder="${esc(name)}" aria-label="${esc(choice.label)}" aria-pressed="${cfCustomIcon(name)===choice.id}">${icon(choice.id)}<span>${esc(choice.label)}</span></button>`).join('')}</div>`);
+  $('#sheet').classList.add('cfsheet','cfcenter');
+};
+document.addEventListener('click',event=>{
+  const choice=event.target.closest('[data-cf-icon-choice]');if(!choice)return;
+  const name=choice.dataset.cfFolder,id=choice.dataset.cfIconChoice;
+  if(!cfCustom().includes(name)||!['folder',...CF_FOLDERS.map(folder=>folder.icon)].includes(id))return;
+  settings.customFolderIcons={...(settings.customFolderIcons||{}),[name]:id};afterChange();$('#sheet').close();render();
+},true);
 document.addEventListener('pointerdown',e=>{if(cfHoldMenu&&!cfHoldMenu.contains(e.target)&&!cfHoldMenuTile?.contains(e.target))cfCloseFolderMenu();},true);
 document.addEventListener('keydown',e=>{if(cfHoldMenu&&e.key==='Escape'){e.preventDefault();cfCloseFolderMenu({restoreFocus:true});}},true);
 document.addEventListener('scroll',()=>cfCloseFolderMenu(),{capture:true,passive:true});
