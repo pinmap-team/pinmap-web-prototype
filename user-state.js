@@ -4,7 +4,7 @@
   const PinmapPlaces=root.PinmapPlaces||(typeof require==='function'?require('./place-state.js'):null);
   const text=(v,n=200)=>typeof v==='string'?v.slice(0,n):'';
   const list=(v,n=100)=>[...new Set((Array.isArray(v)?v:[]).filter(x=>typeof x==='string').map(x=>text(x)).filter(Boolean))].slice(0,n);
-  const defaults={notiDeadline:false,notiNearby:false,notiReminder:false,aiDefault:false,push:false,locPerm:'none',readNoti:[],places:[],recentPlaces:[],placeLabels:{},placeDetails:{},selectedPlace:null,calendarWeekStart:'sunday',pinnedFolders:[],favOrder:[],favSort:'custom'};
+  const defaults={notiDeadline:false,notiNearby:false,notiReminder:false,aiDefault:false,push:false,locPerm:'none',readNoti:[],places:[],recentPlaces:[],placeLabels:{},placeDetails:{},selectedPlace:null,calendarWeekStart:'sunday',pinnedFolders:[],favOrder:[],favSort:'custom',customFolderIcons:{},purchaseLinks:{}};
   const homeWidgetIds=Object.freeze(['featured','deadlines','places','calendar','categories','recent','favorites','folders','photo-stack','deadline-stack']);
   const homeWidgetSlots=['featured','calendar','deadlines','categories','recent','end'];
   const normalizeHiddenHomeWidgets=value=>list(value).filter(id=>id!=='end'&&id!=='featured'&&homeWidgetSlots.includes(id));
@@ -43,6 +43,15 @@
     settings.favSort=['custom','recent','oldest','name'].includes(s.favSort)?s.favSort:'custom';
     settings.pinnedHomeWidgets=normalizeHomeWidgets(s.pinnedHomeWidgets);
     settings.hiddenHomeWidgets=normalizeHiddenHomeWidgets(s.hiddenHomeWidgets);
+    settings.customFolderIcons=Object.create(null);settings.purchaseLinks=Object.create(null);
+    if(s.customFolderIcons&&typeof s.customFolderIcons==='object'&&!Array.isArray(s.customFolderIcons))
+      for(const [name,id] of Object.entries(s.customFolderIcons).slice(0,100))
+        if(name.length<=20&&typeof id==='string'&&/^[a-z][a-z0-9-]{0,39}$/.test(id))settings.customFolderIcons[name]=id;
+    if(s.purchaseLinks&&typeof s.purchaseLinks==='object'&&!Array.isArray(s.purchaseLinks))
+      for(const [id,value] of Object.entries(s.purchaseLinks).slice(0,100)){
+        if(id.length>80||typeof value!=='string'||value.length>2048)continue;
+        try{const url=new URL(value);if(['https:','http:'].includes(url.protocol))settings.purchaseLinks[id]=url.href;}catch{}
+      }
     return {settings,preferences:list(v.preferences,24),appearance:['light','dark','system'].includes(v.appearance)?v.appearance:'system',onboardingDone:v.onboardingDone===true};
   }
   function encodeCourses(courses,items){

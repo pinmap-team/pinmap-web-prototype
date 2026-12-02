@@ -16,6 +16,13 @@ test('settings whitelist retains addresses and preferences without importing acc
  assert.equal(State.normalize({onboardingDone:true}).onboardingDone,true);
  assert.equal(State.normalize({onboardingDone:'true'}).onboardingDone,false);
 });
+test('custom collection icons and purchase links survive account settings without unsafe URLs',()=>{
+ const value=State.normalize({settings:{customFolderIcons:{여행:'travel',나쁜값:'<svg>'},purchaseLinks:{post:'https://shop.example/item?x=1',unsafe:'javascript:alert(1)'}}});
+ assert.equal(value.settings.customFolderIcons.여행,'travel');
+ assert.equal(value.settings.customFolderIcons.나쁜값,undefined);
+ assert.equal(value.settings.purchaseLinks.post,'https://shop.example/item?x=1');
+ assert.equal(value.settings.purchaseLinks.unsafe,undefined);
+});
 test('home widget placements validate order and migrate older pins to the end',()=>{
   assert.deepEqual(State.normalize({}).settings.pinnedHomeWidgets,[]);
   assert.deepEqual(State.normalize({settings:{homeWidgets:['featured','calendar']}}).settings.pinnedHomeWidgets,[]);
