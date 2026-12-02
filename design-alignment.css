@@ -57,7 +57,8 @@ button,input,select,textarea,svg text,.libpage,.live-map,#login-screen,.ob-phone
 .mainpick .pickword{top:calc(var(--space-md) + var(--space-xs) / 2)}
 
 /* Shared internal rhythm; carousel/photo/folder anchor geometry stays intact. */
-.cf-grid{column-gap:var(--space-xl);row-gap:var(--space-xl);padding-inline:var(--space-xs)}
+.cfpage{--cf-grid-inset:var(--space-xs)}
+.cfpage .cf-grid{column-gap:var(--space-xl);row-gap:var(--space-xl);padding-inline:var(--cf-grid-inset)}
 /* Preserve the folder geometry; clear upper glass and a readable solid base. */
 .cfpage .cf-folder:not(.cf-add) .cf-front{background:linear-gradient(180deg,color-mix(in srgb,var(--color-surface) 22%,transparent) 0%,color-mix(in srgb,var(--color-surface) 58%,transparent) 36%,color-mix(in srgb,var(--color-surface) 94%,transparent) 72%,var(--color-surface) 100%);-webkit-backdrop-filter:blur(6px) saturate(1.15);backdrop-filter:blur(6px) saturate(1.15)}
 .cfpage .cf-folder:not(.cf-add) .cf-photo{border:0;aspect-ratio:3/4;box-shadow:none;translate:0 0;transition:translate .3s cubic-bezier(.22,1,.36,1)}
@@ -796,7 +797,7 @@ body.auth-body{display:grid;grid-template-columns:minmax(0,1fr);grid-template-ro
 .pm-course-add{display:flex;align-items:center;justify-content:center;gap:var(--space-sm);width:100%;min-height:48px;border:1px solid var(--color-primary);border-radius:var(--rounded-md);background:var(--color-primary);color:var(--color-surface);font:var(--type-label-md);cursor:pointer}
 .pm-course-add .icon{width:19px;height:19px;stroke-width:1.7}
 .pm-course-add:focus-visible{outline:2px solid var(--color-primary);outline-offset:2px}
-.cf-folder-divider{height:1px;margin:var(--space-xl) var(--space-lg) 0;background:var(--color-border)}
+.cfpage .cf-folder-divider{height:1px;min-height:1px;margin:var(--space-xl) var(--cf-grid-inset) 0;border:0;background:var(--color-disabled);box-shadow:none;opacity:1}
 .cf-grid-manual{margin-top:var(--space-xl)}
 .cf-custom-icon{display:inline-flex;align-items:center;flex:none;color:var(--color-on-surface)}
 .cf-custom-icon .icon{width:18px;height:18px;stroke-width:1.7}
@@ -1519,7 +1520,7 @@ html,body{overscroll-behavior-y:contain}
 .cfpage .cf-itemback{position:absolute;inset:0;overflow:hidden}
 .cfpage .cf-itemback img{display:block;width:100%;height:100%;object-fit:cover;filter:blur(20px) brightness(.65);transform:scale(1.12)}
 .cfpage .cf-itemimg>img,.cfpage .cf-itemimg>svg{position:relative;width:100%;height:100%;object-fit:cover}
-.cfpage .cf-itemimg::after{background:linear-gradient(180deg,#0003 0%,transparent 28%,transparent 55%,#0002 70%,#000c 100%)}
+.cfpage .cf-itemimg::after{background:linear-gradient(180deg,rgba(0,0,0,.2) 0%,rgba(0,0,0,.18) 28%,rgba(0,0,0,.5) 55%,rgba(0,0,0,.75) 70%,rgba(0,0,0,.92) 100%)}
 .cfpage .cf-itembody{bottom:0;padding:0 var(--space-sm) var(--space-sm)}
 .cfpage .cf-itemtext h3{font:var(--type-body-md)!important;font-weight:var(--weight-semibold)!important;white-space:normal;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;line-clamp:2;overflow:hidden}
 .cfpage .cf-itemdesc{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;line-clamp:2;white-space:normal;overflow:hidden}
