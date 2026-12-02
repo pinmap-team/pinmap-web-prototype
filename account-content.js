@@ -32,6 +32,10 @@ function pinmapAccountItem(record, id) {
     ? record.content_kind : events.length && places.length ? 'mixed' : events.length ? 'event' : places.length ? 'place' : 'unknown';
   const hasEvents = events.length > 0 || kind === 'event' || kind === 'mixed';
   const classification = record.classification;
+  const purchaseProducts=(Array.isArray(classification?.products)?classification.products:[]).slice(0,3).map(product=>({
+    name:text(product?.name,80),price:text(product?.price,40),
+    url:/^https?:\/\//i.test(text(product?.url,250))?text(product.url,250):''
+  })).filter(product=>product.name||product.price);
   const categoryLabels = Object.fromEntries(PinmapCategories.all.flatMap(c=>[c.id,...c.aliases].map(id=>[id,c.label])));
   const keywords = classification?.source === 'gemini_keywords' && classification.status === 'classified' &&
     classification.category === 'keyword' && /^gemini-[A-Za-z0-9.-]+$/.test(classification.model || '')
@@ -70,7 +74,7 @@ function pinmapAccountItem(record, id) {
     searchSummary:text(record.ai_summary, 800), aiSummary:!!text(record.ai_summary),
     art:hasEvents ? 'exhibit' : places.length ? 'cafe' : ({travel:'sea',shopping:'bag',recipe:'food'}[aiCategory] || 'missing'), photo:cover || photos[0] || '', photos,
     url, memo:'', collection:'', aiClassified:classified,
-    purchaseUrl:/^https?:\/\//i.test(text(record.purchase_url,2048))?text(record.purchase_url,2048):'',
+    purchaseProducts,
     authorUsername:text(record.author_username, 80), authorProfilePhoto:text(record.author_profile_data_url, 700000),
     extractionPlaces, extractedPlaceCount:extractionPlaces.length, events, extractionNotes:notes,
     mapLocations, address:text(first?.address), lat:first?.coordinates.lat, lng:first?.coordinates.lng,
