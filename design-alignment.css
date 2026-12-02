@@ -1519,7 +1519,7 @@ html,body{overscroll-behavior-y:contain}
 .cfpage .cf-itemback{position:absolute;inset:0;overflow:hidden}
 .cfpage .cf-itemback img{display:block;width:100%;height:100%;object-fit:cover;filter:blur(20px) brightness(.65);transform:scale(1.12)}
 .cfpage .cf-itemimg>img,.cfpage .cf-itemimg>svg{position:relative;width:100%;height:100%;object-fit:cover}
-.cfpage .cf-itemimg::after{background:linear-gradient(180deg,#0003 0%,transparent 28%,transparent 55%,#0002 70%,#000c 100%)}
+.cfpage .cf-itemimg::after{background:linear-gradient(180deg,rgba(0,0,0,.2) 0%,rgba(0,0,0,.18) 28%,rgba(0,0,0,.5) 55%,rgba(0,0,0,.75) 70%,rgba(0,0,0,.92) 100%)}
 .cfpage .cf-itembody{bottom:0;padding:0 var(--space-sm) var(--space-sm)}
 .cfpage .cf-itemtext h3{font:var(--type-body-md)!important;font-weight:var(--weight-semibold)!important;white-space:normal;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;line-clamp:2;overflow:hidden}
 .cfpage .cf-itemdesc{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;line-clamp:2;white-space:normal;overflow:hidden}

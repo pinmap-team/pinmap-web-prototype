@@ -156,15 +156,11 @@ function cfSort(list){
 // 선택 모드: null이면 꺼짐, Set이면 선택한 콘텐츠 id
 let cfSel = null, cfSelKey = '';
 
-// 카드 아래 한 줄 정보: 동네 · 거리 · 저장 시점 (유형마다 다르게)
+// 표지 보조 정보: 가격·레시피·마감일. 장소와 거리는 표지에 표시하지 않습니다.
 function cfMetaLine(x){
   const parts = [];
   let ic = '';
-  if (isPlace(x)) {
-    ic = 'pin';
-    if (x.pending) { if (libArea(x)) parts.push(libArea(x)); }
-    else { if (libArea(x)) parts.push(libArea(x)); if (x.distance) parts.push(x.distance); }
-  } else if (x.type === '쇼핑') {
+  if (x.type === '쇼핑') {
     if (x.price) parts.push(x.price.replace(/, (예시|참고) 가격/, ''));
     if (x.shop) parts.push(x.shop);
   } else if (x.type === '레시피' && x.recipe) { ic = 'clock'; parts.push(x.recipe.split(', ')[0]); }
