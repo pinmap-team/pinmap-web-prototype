@@ -1449,8 +1449,7 @@ html body .mypage .cal-week-options .calendar-week-option{
 .strip-hide,.confirmpop .cfok{color:var(--color-on-surface)!important}
 .connectionpage .accoff{color:var(--color-on-surface)!important}
 .live-map .lm-map-credits{left:60px}
-/* Photo text uses a black scrim in both text zones; imagery remains visible in the center. */
-.mainpick .pick:not(.pick-placeholder) .pickimg::after{background:linear-gradient(180deg,rgba(0,0,0,.64) 0%,rgba(0,0,0,.64) 25%,rgba(0,0,0,.2) 42%,rgba(0,0,0,.75) 62%,rgba(0,0,0,.9) 100%)!important}
+/* Photo text remains white above the final card scrim. */
 .mainpick .pick:not(.pick-placeholder) .pickword{color:#fff;opacity:1}
 
 /* All application-owned loading indicators share geometry, speed and easing. */
@@ -1501,8 +1500,8 @@ html,body{overscroll-behavior-y:contain}
 .pm-save-status p,#sheet .esprogress p{margin:var(--space-sm) 0 0;font:var(--type-body-sm);color:var(--color-secondary)}
 @media(prefers-reduced-motion:reduce){.pm-save-meter>span{transition:none}}
 
-/* Readable labels with an open photographic middle, not an even dark veil. */
-.mainpick .pick:not(.pick-placeholder) .pickimg::after{background:linear-gradient(180deg,#0009 0%,#0004 18%,transparent 38%,transparent 53%,#0001 67%,#000b 100%)!important}
+/* Keep the photo visible while the deeper lower scrim protects both title lines. */
+.mainpick .pick:not(.pick-placeholder) .pickimg::after{background:linear-gradient(180deg,rgba(0,0,0,.64) 0%,rgba(0,0,0,.64) 25%,rgba(0,0,0,.2) 42%,rgba(0,0,0,.75) 62%,rgba(0,0,0,.9) 100%)!important}
 
 /* Date selection displays only that day's events. */
 .calw-days{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:var(--space-xs);margin:var(--space-md) 0}
