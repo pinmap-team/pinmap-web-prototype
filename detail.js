@@ -464,6 +464,9 @@ function dtSummaryBody(text){
 }
 function dtAiSummaryBody(item){
   const title=String(item.title||'저장한 콘텐츠').trim(), body=String(item.desc||'').trim();
+  const heading=String(item.summaryTitle||'').trim();
+  const normalize=value=>value.normalize('NFKC').toLowerCase().replace(/[^\p{L}\p{N}]/gu,'');
+  const keyline=heading&&normalize(heading)!==normalize(title)?`<strong class="dtai-keyline" title="${esc(heading)}">${esc(heading)}</strong>`:'';
   const keywords=[...(Array.isArray(item.keywords)?item.keywords:[]),item.category]
     .filter(value=>typeof value==='string').map(value=>value.normalize('NFKC').trim().replace(/\s+/g,' '))
     .filter(value=>value.length>=2&&value.length<=24&&!['분류보류','기타','미분류'].includes(value));
@@ -478,7 +481,7 @@ function dtAiSummaryBody(item){
     const value=typeof word==='string'?word.trim():'';
     if(value.length>=2&&value.length<=24&&!['기타','분류보류'].includes(value)&&!tags.includes(value))tags.push(value);
   }
-  return `<strong class="dtai-keyline" title="${esc(title)}">${esc(title)}</strong><p class="dtai-body" id="dtai-summary-text">${esc(body)}</p><button type="button" class="dtai-summary-toggle" data-dtai-summary-toggle aria-controls="dtai-summary-text" aria-expanded="false" hidden>더보기</button><div class="dtai-tags" aria-label="콘텐츠 키워드">${tags.map(tag=>`<span class="dtai-tag">${esc(tag)}</span>`).join('')}</div>`;
+  return `${keyline}<p class="dtai-body" id="dtai-summary-text">${esc(body)}</p><button type="button" class="dtai-summary-toggle" data-dtai-summary-toggle aria-controls="dtai-summary-text" aria-expanded="false" hidden>더보기</button><div class="dtai-tags" aria-label="콘텐츠 키워드">${tags.map(tag=>`<span class="dtai-tag">${esc(tag)}</span>`).join('')}</div>`;
 }
 function dtFitSummaries(){
   document.querySelectorAll('[data-dtai-summary]').forEach(box=>{
