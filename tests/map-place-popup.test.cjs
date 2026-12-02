@@ -53,7 +53,7 @@ test('opening a place card leaves the bottom sheet height alone', () => {
   assert.match(css,/\.lm-place-popup\{[^}]*left:50%;top:168px!important/);
   assert.doesNotMatch(css,/\.lm-place-popup\{[^}]*filter:/,'a parent filter changes the glass backdrop composition');
   assert.match(css,/\.lm-place-popup::before\{[^}]*background:color-mix\([^}]*clip-path:var\(--lm-popup-glass-path/);
-  assert.match(css,/\.lm-place-popup-card\{[^}]*background:transparent;box-shadow:var\(--shadow-md\)/);
+  assert.match(css,/\.lm-place-popup-card\{[^}]*background:transparent;box-shadow:none/);
 });
 
 test('the popup follows the selected map badge without moving or duplicating it', () => {
@@ -65,7 +65,7 @@ test('the popup follows the selected map badge without moving or duplicating it'
   const card={offsetWidth:350,offsetHeight:178};
   const styles={setProperty(name,value){this[name]=value;}};
   const popup={hidden:false,querySelector:()=>card,style:styles,dataset:{}};
-  const context=vm.createContext({liveMap:{getContainer:()=>({getBoundingClientRect:()=>({left:0,top:0,width:402})})},expandedKey:'place-1',markerEntries:new Map([['place-1',{marker:{getElement:()=>marker}}]]),$:()=>popup,placePopupGlassPath:(width,height,x,side)=>`${side}:${x}`});
+  const context=vm.createContext({liveMap:{getContainer:()=>({getBoundingClientRect:()=>({left:0,top:0,width:402})})},expandedKey:'place-1',markerEntries:new Map([['place-1',{marker:{getElement:()=>marker}}]]),$:()=>popup,setPopupGlassPath:(popup,path)=>popup.style.setProperty('--lm-popup-glass-path',path),placePopupGlassPath:(width,height,x,side)=>`${side}:${x}`});
   vm.runInContext(`${code}\nthis.positionPlacePopup=positionPlacePopup`,context);
   context.positionPlacePopup();
   assert.equal(styles.left,'183px');
