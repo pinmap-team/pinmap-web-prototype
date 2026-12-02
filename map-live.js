@@ -234,7 +234,7 @@
   }
   const placePopupContent=place=>`<svg class="lm-popup-shadow" aria-hidden="true"><defs><filter id="lm-popup-outer-shadow" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur in="SourceAlpha" stdDeviation="16"/><feOffset dy="10"/><feComposite in2="SourceAlpha" operator="out" result="outer"/><feFlood flood-color="black"/><feComposite in2="outer" operator="in"/></filter></defs><path/></svg><div class="lm-place-popup-card" role="dialog" aria-label="${safe(place.title)} 장소 정보">
     <button type="button" class="lm-place-popup-close" data-lm="close-place" aria-label="장소 창 닫기">${icon('close')}</button>
-    <div class="lm-place-popup-main"><img src="${safe(place.image||localPhoto(place.kind))}" alt=""><div class="lm-place-popup-copy"><strong>${safe(place.title)}</strong><span>${icon('bookmark')}${safe(place.category||'장소')} · ${safe(place.savedLabel||'저장한 장소')}</span><span>${icon('pin')}${safe(place.address||'주소 정보 없음')}</span></div></div>
+    <div class="lm-place-popup-main"><img src="${safe(place.image||localPhoto(place.kind))}" alt=""><div class="lm-place-popup-copy"><strong>${safe(place.title)}</strong><span>${icon('bookmark')}<span class="lm-place-popup-text">${safe(place.category||'장소')} · ${safe(place.savedLabel||'저장한 장소')}</span></span><span>${icon('pin')}<span class="lm-place-popup-text">${safe(place.address||'주소 정보 없음')}</span></span></div></div>
     <div class="lm-place-popup-actions"><button type="button" data-lm="open-place" data-place-key="${safe(placeKey(place))}">상세 보기</button><button type="button" data-lm="external-map" data-place-key="${safe(placeKey(place))}">${externalMapLabel(place)}</button></div>
   </div>`;
   function positionPlacePopup() {

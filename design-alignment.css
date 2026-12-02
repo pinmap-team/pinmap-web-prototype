@@ -3278,9 +3278,10 @@ html body .lm-drawn-map .lm-place-popup-close{position:absolute;top:9px;right:9p
 html body .lm-drawn-map .lm-place-popup-close svg{width:17px;height:17px}
 html body .lm-drawn-map .lm-place-popup-main{display:flex;align-items:center;gap:13px;min-width:0;padding-right:18px}
 html body .lm-drawn-map .lm-place-popup-main>img{flex:none;width:86px;height:86px;object-fit:cover;border-radius:15px;background:var(--color-neutral)}
-html body .lm-drawn-map .lm-place-popup-copy{display:flex;flex-direction:column;gap:5px;min-width:0}
+html body .lm-drawn-map .lm-place-popup-copy{display:flex;flex:1;flex-direction:column;gap:5px;min-width:0}
 html body .lm-drawn-map .lm-place-popup-copy strong{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font:700 17px/23px var(--font-family)}
-html body .lm-drawn-map .lm-place-popup-copy span{display:flex;align-items:center;gap:5px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--color-secondary);font:400 14px/20px var(--font-family)}
+html body .lm-drawn-map .lm-place-popup-copy>span{display:flex;align-items:center;gap:5px;min-width:0;overflow:hidden;white-space:nowrap;color:var(--color-secondary);font:400 14px/20px var(--font-family)}
+html body .lm-drawn-map .lm-place-popup-copy .lm-place-popup-text{display:block;flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 html body .lm-drawn-map .lm-place-popup-copy span svg{flex:none;width:16px;height:16px}
 html body .lm-drawn-map .lm-place-popup-actions{display:flex;gap:10px;margin-top:15px}
 html body .lm-drawn-map .lm-place-popup-actions button{flex:1;min-width:0;height:43px;padding:0 6px;border:1px solid var(--color-neutral);border-radius:22px;background:var(--color-surface);color:var(--color-on-surface);font:var(--type-body-sm);cursor:pointer}
