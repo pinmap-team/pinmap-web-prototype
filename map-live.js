@@ -19,6 +19,9 @@
   let locationBusy = false;
   // A neutral city view remains until permission yields a real GPS fix.
   let center = [37.5445,127.044], zoom = 15, category = 'all';
+  const worldView={center:[0,0],zoom:0};
+  let lastDomesticView={center:[...center],zoom};
+  let pendingProviderView='';
   let searchResults = null, searchQuery = '';
   const savedCoords = PM_ENV.development ? [] : [
     {id:1, lat:37.5461, lng:127.0434, kind:'cafe', image:'img/cafe.jpg'},
@@ -111,6 +114,7 @@
   function updateMapState(state) {
     const notice=$('#app .lm-status');
     const credit=$('#app [data-map-credit]');
+    if(state.error)pendingProviderView='';
     if(['google','naver'].includes(state.current))syncProviderTabs(state.current);
     if(credit&&['google','naver'].includes(state.current))credit.textContent=`지도 © ${state.current==='naver'?'NAVER':'Google'}`;
     if(state.error&&notice){notice.textContent=state.error;notice.hidden=false;}
@@ -129,6 +133,11 @@
         }
       }else syncMarkerVisibility();
     }else syncMarkerVisibility();
+    if(pendingProviderView===state.current&&liveMap){
+      pendingProviderView='';
+      const view=state.current==='google'?worldView:lastDomesticView;
+      liveMap.flyTo(view.center,view.zoom,{duration:state.current==='google'?1.2:.7});
+    }
   }
   let activeVisibleProvider='';
   function syncMarkerVisibility(provider=visibleProvider()) {
@@ -616,7 +625,7 @@
   function mount(followLocation=true) {
     if (!window.L) { status('지도 라이브러리를 불러오지 못했어요.'); return; }
     liveMap = L.map('live-map-canvas',{
-      zoomControl:false, zoomAnimation:true, markerZoomAnimation:true,
+      zoomControl:false, zoomAnimation:true, markerZoomAnimation:true,minZoom:0,
       wheelPxPerZoomLevel:100
     }).setView(center,zoom);
     const dismissPopupOnMapGesture=()=>{
@@ -639,7 +648,7 @@
     pinLayer = L.layerGroup().addTo(liveMap); markers(); drawLocation();
     window.PinmapDomesticPlaces?.resolve(items);
     locate({recenter:followLocation&&!mapLocationName&&!searchResults,automatic:true});
-    liveMap.on('moveend', () => { center=[liveMap.getCenter().lat,liveMap.getCenter().lng]; zoom=liveMap.getZoom(); const region=mapRegion();if(region!==activeRegion){activeRegion=region;markers();renderCourseRoute();showResults();}else{syncProviderPlaces();syncMarkerVisibility();if(searchOpen&&searchQuery&&!expandedKey)searchPlaces(searchQuery);else refreshSheetPlaces();} if($('#lm-place-popup')?.hidden===false)requestAnimationFrame(positionPlacePopup); });
+    liveMap.on('moveend', () => { center=[liveMap.getCenter().lat,liveMap.getCenter().lng]; zoom=liveMap.getZoom(); const region=mapRegion();if(region==='naver'&&mapProviderController?.current==='naver')lastDomesticView={center:[...center],zoom};if(region!==activeRegion){activeRegion=region;markers();renderCourseRoute();showResults();}else{syncProviderPlaces();syncMarkerVisibility();if(searchOpen&&searchQuery&&!expandedKey)searchPlaces(searchQuery);else refreshSheetPlaces();} if($('#lm-place-popup')?.hidden===false)requestAnimationFrame(positionPlacePopup); });
     requestAnimationFrame(() => liveMap?.invalidateSize());
   }
   // Account pages can finish loading after the map opens. Rebuild its pins and
@@ -821,8 +830,11 @@
       case 'show-places':switchPanelTab('places');break;
       case 'show-courses':switchPanelTab('courses');break;
       case 'map-provider':{
+        const provider=button.dataset.provider;
+        if(provider==='google'&&mapRegion()==='naver')lastDomesticView={center:[liveMap.getCenter().lat,liveMap.getCenter().lng],zoom:liveMap.getZoom()};
+        pendingProviderView=provider;
         const result=mapProviderController?.setPreferredProvider(button.dataset.provider);
-        if(result?.error)toast(result.error);
+        if(result?.error){pendingProviderView='';toast(result.error);}
         break;
       }
       case 'open-course':selectedCourseId=button.dataset.courseId;window.PinmapCourses?.open?.(selectedCourseId);break;

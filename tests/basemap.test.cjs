@@ -47,6 +47,7 @@ test('Korean map centers use Naver and foreign map centers use Google',async()=>
   await flush();
   assert.equal(foreign.host.dataset.mapProvider,'google');
   assert.equal(foreign.getNaverOptions(),undefined);
+  assert.equal(foreign.getGoogleOptions().minZoom,0,'Google permits the whole-world zoom level');
 });
 
 test('crossing the country boundary switches the live map in both directions',async()=>{

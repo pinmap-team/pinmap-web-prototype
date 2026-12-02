@@ -251,6 +251,7 @@
         })
         : new google.maps.Map(surface, {
           center: {lat: center.lat, lng: center.lng}, zoom: map.getZoom(),
+          minZoom: 0,
           renderingType: google.maps.RenderingType?.VECTOR,
           isFractionalZoomEnabled: true,
           disableDefaultUI: true, gestureHandling: 'none', clickableIcons: false,
