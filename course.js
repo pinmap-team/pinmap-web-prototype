@@ -133,9 +133,8 @@
   pages.courses=function(){
     const groups=PinmapMapCourseList.group(window.PinmapCourses.list());
     return `<section class="coursepage course-list-page lm-drawn-map">
-      <header class="cx-head"><button class="cx-back" data-page="my" aria-label="마이페이지로 돌아가기">${icon('back')}</button><h1>저장한 코스</h1></header>
+      <header class="cx-head"><button class="cx-back" data-page="my" aria-label="마이페이지로 돌아가기">${icon('back')}</button><h1>저장한 코스</h1><button type="button" class="course-ai-entry" data-course-ai-open>${icon('spark')}<span>AI 코스 추천</span></button></header>
       <div class="cx-body">
-        <button type="button" class="course-ai-entry" data-course-ai-open>${icon('spark')}<span><b>AI 코스 추천</b><small>저장한 장소로 방문 순서를 추천받아요</small></span>${icon('chevright')}</button>
         <div class="lm-drawn-course-list">${PinmapMapCourseList.section('앞으로 갈 코스',groups.upcoming,'예정된 코스가 없어요.',esc,{source:'saved'})}<button type="button" class="pm-course-add" data-course-new>${icon('plus')}<span>코스 추가하기</span></button>${PinmapMapCourseList.section('지난 코스',groups.past,'지난 코스가 없어요.',esc,{source:'saved'})}</div>
       </div></section>`;
   };
