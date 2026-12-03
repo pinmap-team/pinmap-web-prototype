@@ -479,25 +479,17 @@
     const stops=sameMapRegion(dayStops().map((stop,index)=>({place:findPlace(stop.id),index})).filter(({place})=>place));
     stops.forEach(({place,index})=>{const point=coordinates(place);if(!point)return;points.push({point,place,index})});
     // 사진 핀 아래로 이동 경로(방문 순서대로 잇는 선)와 장소 점을 그려요
-    let fixedPhotoLayout=null;
-    const photoIcon=(place,index)=>L.divIcon({className:'course-photo-marker is-clickable',html:photoPin(place,index,'md'),iconSize:[48,48],iconAnchor:[0,0]});
+    const photoIcon=(place,index,anchor=[24,24])=>L.divIcon({className:'course-photo-marker is-clickable',html:photoPin(place,index,'md'),iconSize:[48,48],iconAnchor:anchor});
     const pointPane=map.createPane('course-points');pointPane.style.zIndex='450';pointPane.style.pointerEvents='none';
-    const photoPane=map.createPane('course-photos',map.getContainer());photoPane.classList.add('course-fixed-photos');
     points.forEach(({point})=>L.circleMarker(point,{pane:'course-points',radius:7,weight:0,fillColor:'#000000',fillOpacity:.15,interactive:false,className:'course-point-halo'}).addTo(map));
     points.forEach(({point})=>L.circleMarker(point,{pane:'course-points',radius:3.5,weight:0,fillColor:'#333333',fillOpacity:1,interactive:false}).addTo(map));
-    const photos=points.map(({point,place,index})=>L.marker(point,{pane:'course-photos',keyboard:true,title:`${index+1}. ${place.title} 네이버 지도 검색`,alt:`${index+1}번째 ${place.title}`,riseOnHover:true,icon:photoIcon(place,index)}).on('click',event=>openStopMap(place,event.originalEvent?.target)).addTo(map));
+    const photos=points.map(({point,place,index})=>L.marker(point,{keyboard:true,title:`${index+1}. ${place.title} 네이버 지도 검색`,alt:`${index+1}번째 ${place.title}`,riseOnHover:true,icon:photoIcon(place,index)}).on('click',event=>openStopMap(place,event.originalEvent?.target)).addTo(map));
     function positionPhotos(){
       if(courseMap!==map)return;
-      const size=map.getSize();
-      if(!fixedPhotoLayout){
-        const pixels=points.map(p=>map.latLngToContainerPoint(p.point));
-        fixedPhotoLayout={size,positions:coursePhotoLayout(pixels,[pixels],size.x,size.y)};
-      }
+      const size=map.getSize(),pixels=points.map(p=>map.latLngToContainerPoint(p.point));
+      const layout=coursePhotoLayout(pixels,[pixels],size.x,size.y);
       photos.forEach((marker,i)=>{
-        const element=marker.getElement(),position=fixedPhotoLayout.positions[i];if(!element)return;
-        const x=Math.max(8,Math.min(size.x-56,position.x/fixedPhotoLayout.size.x*size.x));
-        const y=Math.max(8,Math.min(size.y-56,position.y/fixedPhotoLayout.size.y*size.y));
-        element.style.setProperty('--course-photo-x',`${x}px`);element.style.setProperty('--course-photo-y',`${y}px`);
+        marker.setIcon(photoIcon(points[i].place,points[i].index,[pixels[i].x-layout[i].x,pixels[i].y-layout[i].y]));
       });
     }
     map.on('resize',positionPhotos);

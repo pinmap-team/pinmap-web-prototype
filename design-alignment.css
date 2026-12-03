@@ -4217,8 +4217,6 @@ html body .cx-detail .course-map-pattern{background-color:var(--color-neutral)}
 html body .cx-detail .course-photo-pin,html body .cx-detail .course-photo-pin-img{border-radius:var(--rounded-sm)}
 html body .cx-detail .course-photo-pin{box-shadow:var(--shadow-md),0 3px 5px rgba(0,0,0,.28)}
 html body .cx-detail .course-point-halo{filter:none}
-html body .cx-detail .course-fixed-photos{position:absolute;inset:0;z-index:600;pointer-events:none}
-html body .cx-detail .course-fixed-photos .course-photo-marker{left:var(--course-photo-x,0px)!important;top:var(--course-photo-y,0px)!important;margin:0!important;transform:none!important;pointer-events:auto}
 html body .cx-detail .course-photo-pin-front{object-fit:cover}
 html body .cx-detail .cx-route-tip{display:flex;align-items:center;gap:var(--space-md);margin-top:var(--space-lg);padding:var(--space-md) var(--space-lg);border-radius:999px;background:var(--color-surface);box-shadow:0 2px 3px rgba(0,0,0,.06),0 8px 20px rgba(0,0,0,.035)}
 html body .cx-detail .cx-tip-symbol{display:grid;place-items:center;flex:none;width:28px;height:28px;border-radius:50%;background:radial-gradient(circle at 32% 24%,#fff 0%,#c6f5e1 15%,#83edc0 38%,#51dda1 65%,#28b37c 100%);box-shadow:inset -2px -3px 5px #249e7466,0 3px 7px #51dda155;color:var(--color-on-surface)}
@@ -4273,10 +4271,11 @@ html body .cx-detail .cx-cover-dots i.is-active{width:6px;height:6px;background:
 html body .cx-detail .cx-step-control{position:relative;z-index:2;display:grid;place-items:center;align-self:start;width:44px;height:44px;min-height:44px;margin:2px 0 0 -10px;padding:0;border:0;border-radius:50%;background:transparent;color:var(--color-surface);box-shadow:none;cursor:pointer}
 html body .cx-detail .cx-step-control .cx-num{display:block;width:24px;height:24px;margin:0;padding:0;text-align:center;text-indent:0;font:var(--type-body-sm);font-size:12px;font-weight:var(--weight-regular);line-height:24px;letter-spacing:0;font-variant-numeric:tabular-nums;background:var(--color-secondary);box-shadow:0 2px 4px rgba(0,0,0,.24),0 5px 9px rgba(0,0,0,.09),inset 0 1px 1px rgba(255,255,255,.15)}
 html body .cx-detail .cx-timeline::before,html body .cx-detail .cx-timeline::after{content:'';display:block;position:absolute;left:10.5px;top:0;bottom:auto;width:3px;height:var(--timeline-length,0px);border-radius:999px;background:var(--color-disabled);box-shadow:none;pointer-events:none}
+html body .cx-detail .cx-timeline::before{background:linear-gradient(to bottom,var(--color-secondary),var(--color-disabled));transform-origin:top;transform:translateY(calc(var(--timeline-progress,0) * 100%)) scaleY(calc(1 - var(--timeline-progress,0)))}
 html body .cx-detail .cx-timeline::after{background:var(--color-secondary);transform-origin:top;transform:scaleY(var(--timeline-progress,0))}
-html body .cx-detail .cx-timeline.is-progress-ready::after{transition:transform 250ms cubic-bezier(.22,1,.36,1)}
+html body .cx-detail .cx-timeline.is-progress-ready::before,html body .cx-detail .cx-timeline.is-progress-ready::after{transition:transform 250ms cubic-bezier(.22,1,.36,1)}
 html body .cx-detail .cx-timeline .course-row:is(.is-current,.is-past)::before,html body .cx-detail .cx-timeline .course-row:is(.is-current,.is-past)::after{display:none}
-@media(prefers-reduced-motion:reduce){html body .cx-detail .cx-timeline.is-progress-ready::after{transition:none}}
+@media(prefers-reduced-motion:reduce){html body .cx-detail .cx-timeline.is-progress-ready::before,html body .cx-detail .cx-timeline.is-progress-ready::after{transition:none}}
 html body .cx-detail:not(.is-editing) .cx-grip{display:none!important}
 html body .cx-detail .cx-cover:focus-visible,html body .cx-detail .cx-step-control:focus-visible{outline:2px solid var(--color-secondary);outline-offset:3px}
 

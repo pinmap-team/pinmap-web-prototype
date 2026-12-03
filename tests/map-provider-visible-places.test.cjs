@@ -26,5 +26,7 @@ test('manual Google map hides saved Korean places even while centered in Korea',
   assert.deepEqual(Array.from(context.visiblePlaces()),[places[2]]);
   assert.deepEqual(Array.from(context.searchResultPlaces()),[places[2]]);
   context.categoryOverview=true;
-  assert.deepEqual(Array.from(context.visiblePlaces()),[places[0],places[2]],'a category overview can show verified domestic and overseas places together');
+  assert.deepEqual(Array.from(context.visiblePlaces()),[places[2]],'Google category overview remains limited to Google places');
+  controller.current='naver';
+  assert.deepEqual(Array.from(context.visiblePlaces()),[places[0]],'Naver category overview excludes overseas places');
 });
