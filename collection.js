@@ -53,13 +53,7 @@ const CF_FRONT_GOO_PATH = 'M0 .17Q0 0 .09 0L.3 0C.39 0 .41 .2 .5 .2L.91 .2Q1 .2 
 const cfPinIcon = variant => `<span class="icon cf-pin-icon is-${variant}" aria-hidden="true"></span>`;
 const cfPinMark16 = () => cfPinIcon('bold');
 const cfUnpinIcon = () => cfPinIcon('unpin');
-const cfFolderIconMarkup = (id,onDark=false) => {
-  const markup=id==='all' ? icon('allBold') : PinmapCategories.icon(id,true);
-  return onDark ? markup.replace('-active.svg','-active-dark.svg') : markup;
-};
-const cfMenuIconMarkup = () => cfFolderIconMarkup('humor',true);
-function CollectionFolder({id, title, icon:ic, count, thumbnails = [], selected = false, attr, pinned = false}){
-  const showFolderIcon=Boolean(ic&&ic!=='none');
+function CollectionFolder({id, title, count, thumbnails = [], selected = false, attr, pinned = false, manual = false}){
   // 있는 사진만 보여줘요 (사진이 없으면 가운데 자리표시 1장)
   const shown = Math.max(1, Math.min(3, thumbnails.length));
   const slot = i => {
@@ -68,14 +62,14 @@ function CollectionFolder({id, title, icon:ic, count, thumbnails = [], selected 
     return `<span class="cf-photo cf-slot${i}${src ? '' : ' cf-empty'}">${src
       ? `<img src="${esc(src)}" alt="" loading="lazy" decoding="async" onerror="this.onerror=null;this.src=PM_ENV.placeholderImage">` : ''}</span>`;
   };
-  return `<button type="button" class="cf-folder${selected ? ' on' : ''}${pinned ? ' is-pinned' : ''}${showFolderIcon ? ' has-folder-icon' : ''}" ${attr || `data-cffolder="${esc(id)}"`}>
+  return `<button type="button" class="cf-folder${selected ? ' on' : ''}${pinned ? ' is-pinned' : ''}${manual ? ' is-manual' : ''}" ${attr || `data-cffolder="${esc(id)}"`}>
     <span class="cf-shell">
       <span class="cf-back"><span class="cf-backshape"></span></span>
       ${[2, 1, 0].map(slot).join('')}
       <svg class="cf-shade" viewBox="0 0 100 80" preserveAspectRatio="none"><path d="${CF_EDGE}"/></svg>
       <span class="cf-front"></span>
       <svg class="cf-hi" viewBox="0 0 100 80" preserveAspectRatio="none"><path d="${CF_EDGE}"/></svg>
-      <span class="cf-meta">${pinned ? `<span class="cf-pinmark" aria-hidden="true">${cfPinMark16()}</span>` : ''}<span class="cf-title">${esc(title)}</span><span class="cf-count">${count}<span class="sr">개 저장된 폴더${pinned ? ', 상단 고정됨' : ''}</span></span>${showFolderIcon ? `<span class="cf-folder-icon" aria-hidden="true">${cfFolderIconMarkup(ic)}</span>` : ''}</span>
+      <span class="cf-meta">${pinned ? `<span class="cf-pinmark" aria-hidden="true">${cfPinMark16()}</span>` : ''}<span class="cf-title">${esc(title)}</span><span class="cf-count">${count}<span class="sr">개 저장된 폴더${pinned ? ', 상단 고정됨' : ''}</span></span></span>
     </span>
   </button>`;
 }
@@ -114,10 +108,6 @@ function cfRefreshFolderList(){
   const y=window.scrollY;
   render();window.scrollTo(0,y);
 }
-const cfCustomIcon = name => {
-  const value=settings.customFolderIcons?.[name];
-  return CF_FOLDERS.some(folder=>folder.icon===value)?value:'none';
-};
 /* 상단 고정 폴더: 'c:이름'(내가 만든 폴더) · 'k:카테고리'. 전체 폴더 뒤에 마지막으로 고정한 순서대로 놓아요. */
 const cfPinned = () => Array.isArray(settings.pinnedFolders) ? settings.pinnedFolders.filter(k => typeof k === 'string') : [];
 const cfFolderKey = f => (f.attr ? 'c:' : 'k:') + f.id;
@@ -245,9 +235,9 @@ const accountResultCards = function(){
   // AI 분류 폴더와 직접 만든 폴더는 각각의 그룹 안에서 정렬해요.
   const mine = q ? [] : cfCustom().map(n => {
     const inFolder = items.filter(x => x.collection === n);
-    return {id:n,title:n,icon:cfCustomIcon(n),count:inFolder.length,thumbnails:cfThumbs(inFolder),attr:`data-collection="${esc(n)}"`};
+    return {id:n,title:n,manual:true,count:inFolder.length,thumbnails:cfThumbs(inFolder),attr:`data-collection="${esc(n)}"`};
   });
-  // 새 폴더 추가 타일은 직접 만든 폴더 그룹의 첫 자리에 둬요.
+  // 새 폴더 추가 타일은 정렬·고정 여부와 관계없이 전체 그리드 첫 자리에 둬요.
   const addTile = q ? [] : [`<button type="button" class="cf-folder cf-add" data-action="newfolder" aria-label="새 폴더 만들기">
     <span class="cf-shell" aria-hidden="true">
       <span class="cf-back"><span class="cf-backshape"></span></span>
@@ -260,8 +250,8 @@ const accountResultCards = function(){
   const ai=cfOrderFolders(cfFolderData(list).map(folder=>({...folder,icon:'none'}))),manual=cfOrderFolders(mine);
   const pins=q?[]:cfPinned();
   const grouped=folders=>[...folders.filter(f=>pins.includes(cfFolderKey(f))),...folders.filter(f=>!pins.includes(cfFolderKey(f)))].map(f=>CollectionFolder({...f,pinned:pins.includes(cfFolderKey(f))}));
-  const aiTiles=[...allFolder,...grouped(ai)];
-  const manualTiles=[...addTile,...grouped(manual)];
+  const aiTiles=[...addTile,...allFolder,...grouped(ai)];
+  const manualTiles=grouped(manual);
   const visibleAiTiles=!q&&!cfAiExpanded?aiTiles.slice(0,8):aiTiles;
   const aiMore=!q&&aiTiles.length>8?`<button type="button" class="cf-ai-more" data-action="cfaitoggle" aria-controls="cf-ai-grid" aria-expanded="${cfAiExpanded}">${cfAiExpanded?'접기':'컬렉션 더보기'}${icon('chevron')}</button>`:'';
   const aiDivider=!q&&!aiMore&&manualTiles.length?'<div class="cf-folder-divider" role="separator" aria-label="직접 추가한 컬렉션"></div>':'';
@@ -598,7 +588,7 @@ function cfOpenFolderMenu(tile,point){
   const front=tile.querySelector('.cf-front').getBoundingClientRect();
   const width=front.width,frontTop=front.top-rect.top,frontHeight=front.height;
   const frontBottom=front.bottom-rect.top;
-  const edge=custom?100:78;
+  const edge=78;
   const centerX=Math.max(edge-rect.left,Math.min(innerWidth-edge-rect.left,(point?.x??rect.left+width/2)-rect.left));
   const centerY=frontBottom-27;
   const id='cf-goo-'+Math.random().toString(36).slice(2);
@@ -623,11 +613,9 @@ function cfOpenFolderMenu(tile,point){
     <g clip-path="url(#${id}-reveal)"><g filter="url(#${id})">
       <path class="cf-goo-folder" d="${CF_FRONT_GOO_PATH}" transform="translate(0 ${frontTop}) scale(${width} ${frontHeight})"/>
       <circle class="cf-goo-blob cf-goo-left" cx="${centerX}" cy="${centerY}" r="27"/>
-      ${custom?`<circle class="cf-goo-blob cf-goo-center" cx="${centerX}" cy="${centerY}" r="27"/>`:''}
       <circle class="cf-goo-blob cf-goo-right" cx="${centerX}" cy="${centerY}" r="27"/>
     </g></g></svg>
     <button type="button" class="cf-goo-action cf-goo-left" style="left:${centerX-27}px;top:${centerY-27}px" data-action="cfpintoggle" aria-label="${pinned?'상단 고정 해제':'상단에 고정'}" title="${pinned?'상단 고정 해제':'상단에 고정'}" tabindex="-1">${pinned?cfUnpinIcon():cfPinIcon('bold')}</button>
-    ${custom?`<button type="button" class="cf-goo-action cf-goo-icon" style="left:${centerX-27}px;top:${centerY-27}px" data-action="cfmenuicon" aria-label="폴더 아이콘 선택" title="폴더 아이콘 선택" tabindex="-1">${cfMenuIconMarkup()}</button>`:''}
     <button type="button" class="cf-goo-action cf-goo-right is-danger" style="left:${centerX-27}px;top:${centerY-27}px" data-action="cfmenudelete" aria-label="폴더 삭제" title="폴더 삭제" tabindex="-1">${icon('trash')}</button>`;
   menu._folderTile=tile;menu._folderKey=key;menu._backdrop=backdrop;menu._focus=focus;
   tile._cfGooMenu=menu;cfHoldMenu=menu;cfHoldMenuTile=tile;
@@ -656,21 +644,6 @@ actions.cfmenudelete = () => {
   cfCloseFolderMenu();
   setTimeout(()=>key.startsWith('c:') ? cfAskDeleteFolder(key.slice(2)) : cfAskDeleteCategory(key.slice(2)),matchMedia('(prefers-reduced-motion: reduce)').matches?0:260);
 };
-actions.cfmenuicon=()=>{
-  const key=cfMenuKey;cfMenuKey=null;if(!key?.startsWith('c:'))return;
-  const name=key.slice(2);cfCloseFolderMenu({immediate:true});
-  const choices=[{id:'none',label:'없음'},...CF_FOLDERS.map(folder=>({id:folder.icon,label:folder.id}))];
-  modal('폴더 아이콘',`<div class="cf-icon-picker" role="group" aria-label="${esc(name)} 폴더 아이콘">${choices.map(choice=>`<button type="button" data-cf-icon-choice="${esc(choice.id)}" data-cf-folder="${esc(name)}" aria-label="${esc(choice.label)}" aria-pressed="${cfCustomIcon(name)===choice.id}">${choice.id==='none'?'':cfFolderIconMarkup(choice.id,cfCustomIcon(name)===choice.id)}<span>${esc(choice.label)}</span></button>`).join('')}</div>`);
-  $('#sheet').classList.add('cfsheet','cfcenter');
-};
-document.addEventListener('click',event=>{
-  const choice=event.target.closest('[data-cf-icon-choice]');if(!choice)return;
-  const name=choice.dataset.cfFolder,id=choice.dataset.cfIconChoice;
-  if(!cfCustom().includes(name)||!['none',...CF_FOLDERS.map(folder=>folder.icon)].includes(id))return;
-  settings.customFolderIcons={...(settings.customFolderIcons||{})};
-  if(id==='none')delete settings.customFolderIcons[name];else settings.customFolderIcons[name]=id;
-  afterChange();$('#sheet').close();render();
-},true);
 document.addEventListener('pointerdown',e=>{if(cfHoldMenu&&!cfHoldMenu.contains(e.target)&&!cfHoldMenuTile?.contains(e.target))cfCloseFolderMenu();},true);
 document.addEventListener('keydown',e=>{if(cfHoldMenu&&e.key==='Escape'){e.preventDefault();cfCloseFolderMenu({restoreFocus:true});}},true);
 document.addEventListener('scroll',()=>cfCloseFolderMenu(),{capture:true,passive:true});
