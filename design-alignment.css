@@ -4135,3 +4135,26 @@ html body .lm-drawn-map .lm-popup-shadow{position:absolute;inset:0 0 -18px;width
 html body .lm-drawn-map .lm-popup-shadow path{fill:#000;filter:url(#lm-popup-outer-shadow)}
 html body .lm-drawn-map .lm-place-popup[data-tail-side="top"] .lm-popup-shadow{top:-18px;bottom:0}
 html[data-theme="dark"] body .lm-drawn-map .lm-popup-shadow{opacity:.34}
+
+/* 2026-12-03: shared text clipping policy. Keep full strings in the DOM. */
+.pm-truncate{display:block;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.caltext small>.pm-truncate,.course-chip>.pm-truncate{flex:1}
+.placemain{min-width:0;max-width:100%}
+.placemain>b{display:block;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.placemain>.icon{flex:none}
+.pickpanel small{display:block;min-width:0;text-overflow:ellipsis}
+.pickpanel small>.icon{margin-right:var(--space-xs);vertical-align:middle}
+html body :is(.subhead h1,.mrow .mrlabel,.myprofile-name b,.calx-text .calx-date,.home-metric-head>span){min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+html body .subhead h1{flex:1}
+html body .myprofile-name b{display:block}
+html body .mrow>.icon{flex:none}
+html body .course-chip{min-width:0;max-width:100%}
+.course-card-foot>span{white-space:nowrap;text-overflow:ellipsis}
+.home-widget-picture>span{min-width:0}
+.home-widget-picture b{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden}
+.home-widget-picture small{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.dt-author>span:not(.dt-author-fallback){min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.dthpill{min-width:0;max-width:100%}
+.dthpill>.pm-truncate{flex:1}
+.dl-btn{max-width:100%;text-overflow:ellipsis}
+#dl-btn-label{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
