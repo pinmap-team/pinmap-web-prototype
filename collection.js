@@ -195,6 +195,7 @@ function cfCards(list, pick, canSelect){
 }
 const cfEmpty = (ic, h, p, btn) => `<div class="cf-list"><div class="empty">${icon(ic)}<h3>${h}</h3><p class="muted">${p}</p>${btn}</div></div>`;
 
+let cfAiExpanded = false;
 const accountResultCards = function(){
   const q = cfQ(), open = cfOpenTitle();
   // 폴더 안: 폴더 카드 없이 콘텐츠만
@@ -215,7 +216,7 @@ const accountResultCards = function(){
     const inFolder = items.filter(x => x.collection === n);
     return {id:n,title:n,icon:cfCustomIcon(n),count:inFolder.length,thumbnails:cfThumbs(inFolder),attr:`data-collection="${esc(n)}"`};
   });
-  // 새 폴더 추가 타일은 직접 만든 폴더 그룹의 마지막에 둬요.
+  // 새 폴더 추가 타일은 직접 만든 폴더 그룹의 첫 자리에 둬요.
   const addTile = q ? [] : [`<button type="button" class="cf-folder cf-add" data-action="newfolder" aria-label="새 폴더 만들기">
     <span class="cf-shell" aria-hidden="true">
       <span class="cf-back"><span class="cf-backshape"></span></span>
@@ -229,8 +230,10 @@ const accountResultCards = function(){
   const pins=q?[]:cfPinned();
   const grouped=folders=>[...folders.filter(f=>pins.includes(cfFolderKey(f))),...folders.filter(f=>!pins.includes(cfFolderKey(f)))].map(f=>CollectionFolder({...f,pinned:pins.includes(cfFolderKey(f))}));
   const aiTiles=[...allFolder,...grouped(ai)];
-  const manualTiles=[...grouped(manual),...addTile];
-  const grid=aiTiles.length||manualTiles.length?`<div class="cf-grid">${aiTiles.join('')}</div>${!q?`<div class="cf-folder-divider" role="separator" aria-label="직접 추가한 컬렉션"></div><div class="cf-grid cf-grid-manual">${manualTiles.join('')}</div>`:''}`:'';
+  const manualTiles=[...addTile,...grouped(manual)];
+  const visibleAiTiles=!q&&!cfAiExpanded?aiTiles.slice(0,6):aiTiles;
+  const aiMore=!q&&aiTiles.length>6?`<button type="button" class="cf-ai-more" data-action="cfaitoggle" aria-controls="cf-ai-grid" aria-expanded="${cfAiExpanded}">${cfAiExpanded?'접기':'전체 컬렉션 더보기'}${icon('chevron')}</button>`:'';
+  const grid=aiTiles.length||manualTiles.length?`<div class="cf-grid" id="cf-ai-grid">${visibleAiTiles.join('')}</div>${aiMore}${!q?`<div class="cf-folder-divider" role="separator" aria-label="직접 추가한 컬렉션"></div><div class="cf-grid cf-grid-manual">${manualTiles.join('')}</div>`:''}`:'';
   if (!q) return cfFolderToolbar() + grid;
   if (!list.length) return cfEmpty('search', '찾는 콘텐츠가 없어요', '다른 키워드나 카테고리로 다시 찾아 보세요.', `<button class="tonal" data-action="resetfilter">전체 컬렉션 보기</button>`);
   return grid + cfCards(list, false, false);
@@ -377,6 +380,11 @@ document.addEventListener('keydown', e => {
 /* ---------- 동작 ---------- */
 // 폴더 밖으로 (홈에서 들어온 경우의 ← 는 컬렉션 첫 화면에서 다시 보여요)
 actions.cfback = () => { filter = '전체'; collection = null; query = ''; render(); window.scrollTo(0, 0); };
+actions.cfaitoggle = () => {
+  cfAiExpanded=!cfAiExpanded;
+  document.querySelector('#results').innerHTML=resultCards();
+  requestAnimationFrame(()=>document.querySelector('[data-action="cfaitoggle"]')?.focus({preventScroll:true}));
+};
 
 // 입력 즉시 검색하며 Enter로 키보드를 닫습니다.
 document.addEventListener('keydown', e => {
