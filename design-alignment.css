@@ -816,15 +816,14 @@ html body .pm-course-add svg.icon{display:block;width:24px!important;height:24px
 .cfpage .cf-folder-divider+.cf-grid-manual{margin-top:var(--space-sm)}
 .cfpage .cf-grid-manual{margin-top:calc(var(--space-xl) - var(--space-md))}
 .cfpage .cf-ai-more+.cf-grid-manual{margin-top:calc(-1 * var(--space-md))}
-.cf-folder.has-folder-icon .cf-meta{right:8%;align-items:center}
-.cf-folder-icon{display:grid;place-items:center;flex:none;width:16px;height:16px;margin-left:auto}
-html body .cf-folder-icon img.pm-category-icon{display:block;width:16px!important;height:16px!important;filter:brightness(3.5)}
-.cf-icon-picker{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:var(--space-sm);max-height:50dvh;overflow:auto}
-.cf-icon-picker button{display:grid;place-items:center;gap:var(--space-xs);min-height:72px;padding:var(--space-sm);border:1px solid var(--color-border);border-radius:var(--rounded-md);background:var(--color-surface);color:var(--color-on-surface);font:var(--type-body-sm)}
-.cf-icon-picker button[aria-pressed="true"]{border-color:#1e1e1e;background:#1e1e1e;color:#fff}
-.cf-icon-picker .icon{width:24px;height:24px;stroke-width:1.7}
-.cf-icon-picker .pm-category-icon{width:24px;height:24px}
-.cf-icon-picker button[aria-pressed="true"] .pm-category-icon{filter:none}
+/* User-created folders use a transparent charcoal tint over the page. */
+.cfpage .cf-folder.is-manual .cf-backshape{background:rgba(51,51,51,.16)}
+.cfpage .cf-folder.is-manual .cf-front{background:linear-gradient(180deg,rgba(51,51,51,.16) 0%,rgba(51,51,51,.32) 100%)}
+.cfpage .cf-folder.is-manual .cf-title{color:#fff}
+.cfpage .cf-folder.is-manual .cf-count{color:#fff}
+.cfpage .cf-folder.is-manual .cf-pinmark{color:#fff}
+.cfpage .cf-folder.is-manual .cf-hi path{stroke:rgba(255,255,255,.16)}
+.cfpage .cf-folder.is-manual .cf-photo.cf-empty{display:none}
 
 /* Detail cards: one thin mint edge and one continuous list surface. */
 html body .dt.dt-photo .dtsheet>.dtsum{position:relative;isolation:isolate}
@@ -2207,6 +2206,7 @@ html[data-theme="dark"] body .dtsum.dtai-review h2.dtai{color:var(--color-on-sur
 html body .dtsum.dtai-review h2.dtai>.icon{width:24px!important;height:24px!important;filter:none!important}
 html body .dtsum.dtai-review .dtai-keyline{display:block;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;font:var(--type-body-md);font-weight:var(--weight-bold);color:#333}
 html body .dtsum.dtai-review .dtai-body{margin:var(--space-md) 0 0;font:var(--type-body-sm);color:#555!important;word-break:keep-all}
+html body .dt .dtmemobox.is-empty>span{font:var(--type-body-sm);font-weight:var(--weight-regular);color:#555}
 html body .dtsum.dtai-review .dtai-body{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:3;overflow:hidden}
 html body .dtsum.dtai-review.is-summary-open .dtai-body{display:block;-webkit-line-clamp:unset;overflow:visible}
 html body .dtsum.dtai-review .dtai-summary-toggle{display:flex;align-items:center;justify-content:flex-start;width:100%;min-height:44px;padding:0;margin:var(--space-xs) 0 0;border:0;background:transparent;color:var(--color-icon-muted);font:var(--type-body-sm);text-align:left;cursor:pointer}
@@ -2215,6 +2215,7 @@ html body .dtsum.dtai-review .dtai-tags{display:flex;flex-wrap:wrap;gap:var(--sp
 html body .dtsum.dtai-review .dtai-summary-toggle:not([hidden])+.dtai-tags{margin-top:var(--space-xs)}
 html body .dtsum.dtai-review .dtai-tag{display:inline-flex;align-items:center;min-height:26px;padding:var(--space-xs) var(--space-sm);border-radius:var(--rounded-sm);background:#E8E8EC;font:var(--type-body-sm);color:#555}
 html[data-theme="dark"] body .dtsum.dtai-review :is(.dtai-keyline,.dtai-body){color:var(--color-on-surface)!important}
+html[data-theme="dark"] body .dt .dtmemobox.is-empty>span{color:var(--color-on-surface)}
 html[data-theme="dark"] body .dtsum.dtai-review .dtai-tag{background:var(--color-disabled);color:var(--color-on-surface)}
 /* 2026-11-24: 상세 사진 위 카테고리 알약(카페·팝업)은 테두리 없이 */
 html body .dthpill{border:0!important}
@@ -2595,14 +2596,12 @@ html body .homecategories .prefchip{padding-top:0!important;padding-bottom:0!imp
 .cf-goo-menu[data-open="true"]{transform:translateY(-4px) rotate(-2.5deg) scale(1.025);transition-duration:300ms}
 .cf-goo-layer{position:absolute;inset:0;width:100%;height:100%;overflow:visible;pointer-events:none;will-change:transform}
 .cf-goo-menu.is-settled .cf-goo-layer{opacity:0}
+.cf-goo-menu.is-custom{--cf-goo-surface:rgba(51,51,51,.3)}
 .cf-goo-folder{fill:var(--cf-goo-surface)}
 .cf-goo-blob{fill:var(--cf-goo-surface);opacity:1;transform:translate(0,0);transform-box:fill-box;transition:transform 250ms cubic-bezier(.22,1,.36,1),opacity 100ms ease;will-change:transform}
 .cf-goo-menu[data-open="true"] .cf-goo-blob{opacity:0;transition:transform 430ms cubic-bezier(.23,.65,.25,1),opacity 100ms ease 330ms}
 .cf-goo-menu[data-open="true"] .cf-goo-blob.cf-goo-left,.cf-goo-menu[data-open="true"] .cf-goo-action.cf-goo-left{transform:translate(-32px,70px)}
 .cf-goo-menu[data-open="true"] .cf-goo-blob.cf-goo-right,.cf-goo-menu[data-open="true"] .cf-goo-action.cf-goo-right{transform:translate(32px,70px)}
-.cf-goo-menu.is-custom[data-open="true"] .cf-goo-blob.cf-goo-left,.cf-goo-menu.is-custom[data-open="true"] .cf-goo-action.cf-goo-left{transform:translate(-64px,70px)}
-.cf-goo-menu.is-custom[data-open="true"] .cf-goo-blob.cf-goo-center,.cf-goo-menu.is-custom[data-open="true"] .cf-goo-action.cf-goo-icon{transform:translate(0,70px)}
-.cf-goo-menu.is-custom[data-open="true"] .cf-goo-blob.cf-goo-right,.cf-goo-menu.is-custom[data-open="true"] .cf-goo-action.cf-goo-right{transform:translate(64px,70px)}
 .cf-goo-action{position:absolute;width:54px;height:54px;display:grid;place-items:center;padding:0;border:0;border-radius:50%;background:transparent;color:var(--color-on-surface);pointer-events:none;cursor:pointer;transform:translate(0,0);transition:transform 250ms cubic-bezier(.22,1,.36,1),background-color 80ms ease,filter 120ms ease;-webkit-tap-highlight-color:transparent}
 .cf-goo-menu[data-open="true"] .cf-goo-action{pointer-events:auto;transition:transform 430ms cubic-bezier(.23,.65,.25,1),background-color 180ms ease 110ms,filter 120ms ease}
 .cf-goo-menu[data-open="true"] .cf-goo-blob.cf-goo-right{transition-delay:30ms}
@@ -2614,10 +2613,7 @@ html body .homecategories .prefchip{padding-top:0!important;padding-bottom:0!imp
 .cf-goo-menu[data-open="true"] .cf-goo-action.cf-goo-right .icon{transition-delay:150ms}
 .cf-goo-action.is-danger{color:var(--color-error)}
 .cf-goo-menu[data-open="true"] .cf-goo-action.cf-goo-left{background-color:#1E1E1E;color:#fff}
-.cf-goo-menu[data-open="true"] .cf-goo-action.cf-goo-icon{background-color:#1E1E1E;color:#fff}
 .cf-goo-menu[data-open="true"] .cf-goo-action.cf-goo-right{background-color:var(--color-error);color:#fff}
-.cf-goo-action.cf-goo-icon .pm-category-icon{width:25px;height:25px}
-.cf-goo-menu[data-open="true"] .cf-goo-action.cf-goo-icon .pm-category-icon{filter:none}
 .cf-pin-icon{position:relative;display:block;flex:none;width:25px;height:25px}
 .cf-pin-icon::before{content:'';position:absolute;inset:0;background:currentColor;-webkit-mask:url('img/pin-bold.svg') center/contain no-repeat;mask:url('img/pin-bold.svg') center/contain no-repeat}
 .cf-pin-icon.is-unpin::after{content:'';position:absolute;left:-2px;top:calc(50% - 1px);width:29px;height:2px;background:currentColor;box-shadow:0 0 0 1.5px #1e1e1e;transform:rotate(45deg)}
@@ -2626,8 +2622,8 @@ html body .homecategories .prefchip{padding-top:0!important;padding-bottom:0!imp
 .cf-goo-action:focus-visible{outline:0;filter:brightness(1.2)}
 @media(prefers-reduced-motion:reduce){.cf-menu-backdrop,.cf-menu-focus,.cf-goo-menu,.cf-goo-blob,.cf-goo-action,.cf-goo-action .icon{transition:none!important}}
 
-/* AI summary label uses the same static mint-to-blue stops as its sparkle. */
-html body .dtsum.dtai-review h2.dtai .dtai-title{background:linear-gradient(90deg,#5EE5C4 0%,#5EE5C4 55%,#5AB5F5 100%);-webkit-background-clip:text;background-clip:text;color:transparent!important;-webkit-text-fill-color:transparent}
+/* Keep the static mint-to-blue gradient while darkening only the summary text. */
+html body .dtsum.dtai-review h2.dtai .dtai-title{background:linear-gradient(90deg,color-mix(in srgb,#5EE5C4 70%,#000) 0%,color-mix(in srgb,#5EE5C4 70%,#000) 55%,color-mix(in srgb,#5AB5F5 70%,#000) 100%);-webkit-background-clip:text;background-clip:text;color:transparent!important;-webkit-text-fill-color:transparent}
 
 /* transitions.dev Toggle: original 44×22 track, pill thumb, colors and bounce. */
 .t-toggle{
