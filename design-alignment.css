@@ -1287,8 +1287,8 @@ html.auth-pending #app{visibility:hidden;pointer-events:none}
 /* Photo-led detail: editorial cover, floating controls and a rounded information sheet. */
 body:has(.dt-photo){background:var(--color-neutral)}
 body:has(.dt-photo) .dt.dt-photo{position:relative;isolation:isolate;padding-bottom:0;background:var(--color-neutral)}
-.dt-photo .dtambient{position:absolute;inset:0;z-index:-1;overflow:hidden;pointer-events:none}
-.dt-photo .dtambient>:is(img,svg){display:block;width:100%;height:100%;object-fit:cover;filter:blur(48px);transform:scale(1.12);opacity:.12}
+.dt-photo .dtambient{position:fixed;top:0;bottom:0;left:50%;width:min(100vw,480px);height:100dvh;z-index:0;overflow:hidden;transform:translateX(-50%);pointer-events:none}
+.dt-photo .dtambient>:is(img,svg){display:block;width:100%;height:100%;object-fit:cover;filter:blur(48px);transform:scale(1.12);opacity:.4}
 .dt.dt-photo .dthero{position:sticky;top:0;flex:none;z-index:0;height:clamp(420px,60svh,560px);overflow:hidden}
 .dt-photo .dthero>:is(img,svg){object-fit:cover;object-position:center;width:100%;height:100%}
 .dt-photo .dtshade{background:linear-gradient(180deg,rgba(17,17,17,.76) 0%,rgba(17,17,17,.58) 28%,rgba(17,17,17,.12) 48%,transparent 64%,transparent 100%)}
