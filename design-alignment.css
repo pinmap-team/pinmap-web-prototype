@@ -4280,19 +4280,10 @@ html body .cx-detail .cx-timeline .course-row:is(.is-current,.is-past)::before,h
 html body .cx-detail:not(.is-editing) .cx-grip{display:none!important}
 html body .cx-detail .cx-cover:focus-visible,html body .cx-detail .cx-step-control:focus-visible{outline:2px solid var(--color-secondary);outline-offset:3px}
 
-/* 지도 위 코스 소개: 실제 표지, 장소 수와 날짜. 제목은 상단에 표시. */
+/* 코스 상세: 제목 아래 지도부터 시작하고 장소 카드 사진은 유지한다. */
 html body .cx-detail .cx-head{height:88px;padding-top:var(--space-2xl)}
 html body .cx-detail .cx-body{min-width:0;padding-top:var(--space-xl)}
-html body .cx-detail .cx-overview{min-width:0;margin-bottom:var(--space-xl)}
-html body .cx-detail .cx-hero-carousel{position:relative;min-width:0;container-type:inline-size}
-html body .cx-detail .cx-hero-nav{position:absolute;z-index:2;top:50%;transform:translateY(-50%);display:grid;place-items:center;width:44px;height:44px;padding:var(--space-sm);border:0;border-radius:50%;background:rgba(0,0,0,.35);color:#fff;cursor:pointer}
-html body .cx-detail .cx-hero-nav.is-prev{left:var(--space-sm)}
-html body .cx-detail .cx-hero-nav.is-next{right:var(--space-sm)}
-html body .cx-detail .cx-hero-nav svg{width:24px;height:24px;color:inherit}
-html body .cx-detail .cx-hero-nav.is-next svg{transform:rotate(180deg)}
-html body .cx-detail .cx-hero-cover{position:relative;display:block;overflow:hidden;width:100%;aspect-ratio:5/3;margin:0;padding:0;border:0;border-radius:var(--rounded-lg);background:var(--color-disabled);box-shadow:var(--shadow-sm);cursor:pointer}
 html body .cx-detail .cx-head .cx-title{display:block;width:100%;font-weight:var(--weight-bold)}
-html body .cx-detail .cx-hero-cover{touch-action:pan-y;user-select:none}
 html body .cx-detail .cx-photo-panel{position:absolute;inset:0;display:block;overflow:hidden;pointer-events:none}
 html body .cx-detail .cx-photo-backdrop{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;filter:blur(24px) brightness(.8);transform:scale(1.15)}
 html body .cx-detail .cx-photo-strip{position:absolute;inset:var(--space-md) var(--space-2xl) 28px;display:flex;align-items:center;justify-content:center;gap:var(--space-sm);container-type:size}
@@ -4300,25 +4291,10 @@ html body .cx-detail .cx-photo-tile{display:block;flex:none;height:min(100cqh,ca
 html body .cx-detail .cx-photo-tile>img{display:block;width:100%;height:100%;object-fit:cover}
 html body .cx-detail .cx-photo-panel.is-single .cx-photo-tile{display:flex;align-items:center;justify-content:center;width:100%;height:100%;aspect-ratio:auto;overflow:visible;box-shadow:none}
 html body .cx-detail .cx-photo-panel.is-single .cx-photo-tile>img{width:auto;height:auto;max-width:100%;max-height:100%;object-fit:contain;border-radius:var(--rounded-sm);box-shadow:var(--shadow-sm)}
-html body .cx-detail .cx-hero-cover .cx-photo-strip{inset:0 var(--space-2xl)}
-html body .cx-detail .cx-hero-cover{aspect-ratio:auto;height:min(60cqw,calc((100cqw - 2 * var(--space-2xl) - (var(--hero-max-covers) - 1) * var(--space-sm)) / var(--hero-max-covers) * 16 / 9))}
-html body .cx-detail .cx-hero-cover .cx-photo-panel.is-multiple .cx-photo-tile{flex:none;min-width:0;height:100%;aspect-ratio:9/16;border-radius:0}
-html body .cx-detail .cx-hero-cover .cx-photo-panel.is-single .cx-photo-tile>img{width:auto;height:100%;max-width:none;max-height:none;object-fit:contain;border-radius:0}
 html body .cx-detail .cx-cover .cx-photo-strip{inset:0}
 html body .cx-detail .cx-cover .cx-photo-backdrop{display:none}
 html body .cx-detail .cx-cover .cx-photo-panel.is-single .cx-photo-tile>img{width:100%;height:100%;max-width:none;max-height:none;object-fit:cover;border-radius:0;box-shadow:none}
-html body .cx-detail .cx-hero-cover::after{content:'';position:absolute;inset:65% 0 0;background:linear-gradient(transparent,rgba(0,0,0,.22));pointer-events:none}
-html body .cx-detail .cx-hero-cover .cx-cover-dots{bottom:var(--space-md)}
-html body .cx-detail .cx-hero-empty{display:grid;place-content:center;justify-items:center;gap:var(--space-sm);padding:var(--space-xl);text-align:center;aspect-ratio:5/3;border:0;border-radius:var(--rounded-lg);background:var(--color-disabled);color:var(--color-secondary);font:var(--type-body-sm)}
-html body .cx-detail .cx-overview-meta{display:flex;align-items:center;flex-wrap:wrap;gap:var(--space-sm) var(--space-lg);margin-top:var(--space-lg);color:var(--color-secondary);font:var(--type-body-sm)}
-html body .cx-detail .cx-overview-meta>span,html body .cx-detail .cx-overview-meta>label{display:inline-flex;align-items:center;gap:var(--space-xs);min-width:0}
-html body .cx-detail .cx-overview-meta>label{position:relative;border-left:1px solid var(--color-disabled);padding-left:var(--space-lg)}
-html body .cx-detail .cx-overview-meta svg{width:16px;height:16px;flex:none}
-html body .cx-detail .cx-overview-meta input{width:132px;min-height:44px;margin:0;padding:0;border:0;background:transparent;color:inherit;font:inherit;color-scheme:light;position:relative}
-html body .cx-detail .cx-overview-description{margin:var(--space-lg) 0 0;padding-top:var(--space-xl);border-top:1px solid var(--color-disabled);color:var(--color-secondary);font:var(--type-body-md);word-break:keep-all;overflow-wrap:anywhere}
-html body .cx-detail .cx-hero-cover:focus-visible{outline:2px solid var(--color-secondary);outline-offset:3px}
 
-html body .cx-detail .cx-overview-meta input::-webkit-calendar-picker-indicator{position:absolute;inset:0;width:100%;height:100%;margin:0;padding:0;opacity:0;cursor:pointer}
 
 /* 코스 원형 액션의 실제 연필 획 중심 및 지도 조작 아이콘 정렬. */
 html body .cx-detail .cx-action-edit>svg{display:block;margin:0;translate:.73px -.73px}
