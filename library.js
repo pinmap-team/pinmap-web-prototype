@@ -86,7 +86,7 @@ function pinmapAnalysisFailure(x){
   else if(/^(media_download_failed|media_fetch_failed|media_unavailable)$/.test(code)||/미디어.*(?:다운로드|수집).*실패|(?:사진|영상).*불러오지 못/i.test(notes))kind='media';
   else if(/^(monthly_analysis_limit|free_monthly_analysis_limit|daily_extraction_limit)$/.test(code))kind='quota';
   else if(/^(timeout|analysis_timeout|ai_error|ai_unavailable|service_unavailable)$/.test(code)||/시간 초과|응답 시간|timed? ?out|AI.*오류/i.test(notes))kind='temporary';
-  else if(/^(failed|error|analysis_failed)$/.test(code)||(x?.contentKind==='unknown'&&x?.status==='needs_review'&&notes))kind='unknown';
+  else if(/^(failed|error|analysis_failed|collection_failed|extraction_failed|classification_failed)$/.test(code)||(x?.contentKind==='unknown'&&x?.status==='needs_review'&&notes))kind='unknown';
   return kind?{kind,...ANALYSIS_FAILURE_STATES[kind]}:null;
 }
 function restrictedCover(state=ANALYSIS_FAILURE_STATES.age){return `<span class="pm-restricted-cover"><span class="pm-restricted-symbol" aria-hidden="true">${state===ANALYSIS_FAILURE_STATES.age||state.kind==='age'?'<svg viewBox="0 0 24 24" fill="none"><rect x="5" y="10" width="14" height="11" rx="3"/><path d="M8 10V7a4 4 0 0 1 8 0v3M12 14v3"/></svg>':icon(state.icon)}</span><b>${esc(state.label)}</b><span class="pm-restricted-hint">${esc(state.hint)}</span></span>`;}

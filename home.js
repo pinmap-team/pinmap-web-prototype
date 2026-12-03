@@ -36,16 +36,22 @@ actions.striphide = () => {
 function homeInterestIds(){
   return [...new Set((preferences || []).map(v => PinmapCategories.get(v)?.id).filter(Boolean))];
 }
+function homeInterestMatches(item){
+  if(typeof pinmapAnalysisFailure==='function'&&pinmapAnalysisFailure(item))return [];
+  if(['collection_failed','extractor_timeout','extractor_unavailable','extractor_invalid_response'].includes(item.status))return [];
+  const categories=new Set([PinmapCategories.of(item).id,
+    ...(Array.isArray(item.keywords)?item.keywords:[]).map(value=>PinmapCategories.get(value)?.id).filter(Boolean)]);
+  return homeInterestIds().filter(id=>categories.has(id));
+}
 function homePicks(){
-  const ids = new Set(typeof homeInterestIds === 'function' && typeof PinmapCategories !== 'undefined' ? homeInterestIds() : []);
-  const list = items.slice();
-  if (ids.size) list.sort((a, b) => (ids.has(PinmapCategories.of(b).id) ? 1 : 0) - (ids.has(PinmapCategories.of(a).id) ? 1 : 0));
-  return list.slice(0,8).map(x => ({x,id:null}));
+  const list=items.map((x,index)=>({x,index,matches:typeof homeInterestMatches==='function'?homeInterestMatches(x):[],saved:Date.parse(x.savedAt)||0}));
+  list.sort((a,b)=>b.matches.length-a.matches.length||b.saved-a.saved||a.index-b.index);
+  return list.slice(0,8).map(({x})=>({x,id:null}));
 }
 function pickCard({x, id}, i, total = 1){
   // 저장된 콘텐츠의 카테고리를 보여줘요.
   const tag = PinmapCategories.of(x).label;
-  const fit = homeInterestIds().includes(PinmapCategories.of(x).id);
+  const fit = homeInterestMatches(x).length>0;
   const desc = (x.desc || '').trim().replace(/[.。]+$/, '');
   return `<button class="pick${fit ? ' has-fit' : ''}" data-detail="${x.id}" data-i="${i}">
     <span class="pickimg">${libThumb(x)}</span>
@@ -802,7 +808,12 @@ for (const p of ['calendar', 'library']) { const base = pages[p]; pages[p] = fun
    · 끌면 손가락을 그대로 따라오고, 놓으면 0.5초 동안 부드럽게 제자리로
    · 처음과 끝이 이어져(무한 반복) 양옆 카드가 항상 보여요
    · 화면을 다시 그려도 보던 카드 그대로, 혼자 움직이지 않아요 */
-let pickPos = 0, pickAnim = null, pickDrag = null, pickJustDragged = false;
+let pickPos = 0, pickAnim = null, pickDrag = null, pickJustDragged = false,pickInterestKey=null;
+function syncPickInterests(){
+  const key=JSON.stringify([window.PinmapAccountState?.userId||null,homeInterestIds().slice().sort()]);
+  if(key===pickInterestKey)return;
+  pickInterestKey=key;pickPos=0;pickDrag=null;
+}
 const PICK = {scale:0.84, peek:38, dur:520}; // 10/19: 옆 카드 작게 · 가운데 카드 뒤에서 조금만 보이게
 const pickTrack = () => document.querySelector('.mainpick');
 const pickCount = () => pickTrack()?.children.length || 0;
@@ -856,6 +867,7 @@ render = function(){
   if(!isHomeLayoutEditor())finishHomeWidgetDrag(null);
   cancelAnimationFrame(pickAnim);
   pickAnim=null;
+  syncPickInterests();
   renderBeforeHome();
   layoutHomeCategories();
   for(const preview of document.querySelectorAll('[data-home-layout-preview]')){
@@ -983,10 +995,10 @@ document.addEventListener('keydown', e => { if (e.key === 'Escape' && document.g
 document.addEventListener('touchstart',()=>{},{passive:true});
 
 /* 2026-12-01 '관심 맞춤' 칩: 누르면 아래 시트에 지금 반영 중인 관심 키워드와 '바꾸기' 버튼. */
-function interestFitSheet(){
-  const cats = homeInterestIds().map(id => PinmapCategories.get(id)).filter(Boolean);
+function interestFitSheet(item){
+  const cats = (item?homeInterestMatches(item):homeInterestIds()).map(id => PinmapCategories.get(id)).filter(Boolean);
   modal('관심 맞춤으로 보여드려요', `<div class="fitsheet">
-    <p class="fitsheet-desc">고른 관심 키워드에 맞는 저장을 홈에서 먼저 보여드려요.</p>
+    <p class="fitsheet-desc">이 콘텐츠의 분류·키워드가 선택한 관심사와 일치해요.</p>
     <div class="fitsheet-chips" role="list">${cats.map(c => `<span class="prefchip fitsheet-chip" role="listitem"><span class="pm-home-category-art" aria-hidden="true"><span class="pm-chip-fill" style="--pm-chip-icon:url('img/category/${c.id}-chip-fill.svg')"></span></span><b>${esc(c.label.split('·')[0])}</b></span>`).join('')}</div>
     <div class="cfpopbtns fitsheet-btns"><button class="cfok" data-action="close">닫기</button><button class="cfkeep" data-action="fitchange">바꾸기</button></div>
   </div>`);
@@ -996,5 +1008,5 @@ document.addEventListener('click', e => {
   const chip = e.target.closest?.('[data-pickfit]');
   if (!chip) return;
   e.preventDefault(); e.stopImmediatePropagation();
-  interestFitSheet();
+  interestFitSheet(items.find(item=>String(item.id)===chip.closest('[data-detail]')?.dataset.detail));
 }, true);

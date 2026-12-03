@@ -17,14 +17,55 @@ function dtEventDate(value){
   const [year,month,day] = value.split('-').map(Number), date = new Date(year,month-1,day);
   return date.getFullYear() === year && date.getMonth() === month-1 && date.getDate() === day ? value.replaceAll('-', '.') : '';
 }
+function dtProductCandidates(x){
+  const brands=[['Sony','소니'],['DJI','디제이아이'],['Ricoh','리코'],['Canon','캐논'],['Nikon','니콘'],['Fujifilm','후지필름'],['Apple','애플'],['Samsung','삼성'],['LG'],['Logitech','로지텍'],['Bose','보스'],['JBL'],['GoPro','고프로'],['Sigma','시그마'],['Tamron','탐론'],['Leica','라이카'],['Panasonic','파나소닉'],['Xiaomi','샤오미'],['Dyson','다이슨'],['Garmin','가민'],['ASUS'],['Lenovo','레노버'],['Dell'],['HP'],['Anker','앤커']];
+  brands.push(['iPhone','아이폰'],['iPad','아이패드'],['MacBook','맥북'],['Galaxy','갤럭시'],['AirPods','에어팟'],['Surface','서피스'],['ThinkPad','씽크패드'],['Pixel','픽셀'],['PlayStation','플레이스테이션'],['Xbox','엑스박스']);
+  const identity=name=>{
+    let value=name.normalize('NFKC').toLowerCase();
+    brands.forEach(group=>group.forEach(alias=>{value=value.replaceAll(alias.toLowerCase(),group[0].toLowerCase());}));
+    return value.replace(/\s+(?:카메라|렌즈|드론|짐벌|노트북|이어폰|헤드폰)$/,'').replace(/[^\p{L}\p{N}]/gu,'');
+  };
+  const products=new Map();
+  const add=product=>{
+    if(typeof product?.name!=='string')return;
+    const name=product.name.normalize('NFKC').trim().replace(/\s+/g,' ').slice(0,100);
+    if(name.length<2)return;
+    const key=identity(name),previous=products.get(key);
+    if(!previous)products.set(key,{...product,name});
+    else if(!previous.url&&product.url)products.set(key,{...previous,...product,name:previous.name});
+  };
+  (Array.isArray(x.purchaseProducts)?x.purchaseProducts:[]).slice(0,20).forEach(add);
+  const text=[x.title,x.searchSummary||x.desc].filter(value=>typeof value==='string').join('\n').slice(0,2000);
+  if(/제품|상품|구매|장비|카메라|렌즈|드론|짐벌|노트북|이어폰|헤드폰|스마트폰|태블릿|키보드|마우스|모니터|청소기|공기청정기|워치|헤어드라이어|product|camera|laptop/i.test(text)){
+    for(const match of text.matchAll(/(?:제품명|상품명|모델명)\s*[:：]\s*([^\n,;.!?]{2,80})/g))add({name:match[1]});
+    const named=[],brandPattern=brands.flat().join('|');
+    const brandModel=new RegExp(`(?:${brandPattern})\\s+[^\\n,;.!?]{0,32}?\\d[A-Za-z0-9]*(?:[-.]\\d+[A-Za-z]*)?(?:\\s+(?:pro|max|ultra|plus|ii|iii|iv|프로|맥스|울트라|플러스|미니))*`,'gi');
+    for(const match of text.matchAll(brandModel)){
+      if(/\s(?:19|20)\d{2}$/.test(match[0]))continue;
+      named.push({name:match[0],start:match.index,end:match.index+match[0].length});
+    }
+    const model=/\b[A-Za-z]{2,}[A-Za-z0-9]*(?:-[A-Za-z0-9]+)*(?:\s+\d+(?:[-.]\d+)?[A-Za-z]*)?(?:\s+(?:pro|max|ultra|plus|ii|iii|iv))*\b/gi;
+    for(const match of text.matchAll(model)){
+      if(!/\d/.test(match[0])||/^(?:AI|ISO|FPS|HTTP|HTTPS)(?=\s|\d|\b)/i.test(match[0])||named.some(p=>match.index>=p.start&&match.index<p.end))continue;
+      const before=named.filter(p=>p.end<=match.index&&match.index-p.end<35&&!/[.!?\n]/.test(text.slice(p.end,match.index))).at(-1);
+      const prefix=before?.name.match(new RegExp(`^(?:${brandPattern})`,'i'))?.[0];
+      named.push({name:(prefix?prefix+' ':'')+match[0],start:match.index,end:match.index+match[0].length});
+    }
+    named.sort((a,b)=>a.start-b.start).forEach(product=>add({name:product.name}));
+  }
+  return [...products.values()].slice(0,20);
+}
 function dtPurchaseInfo(x){
-  const products=Array.isArray(x.purchaseProducts)?x.purchaseProducts:[];
+  const products=dtProductCandidates(x);
   if(!products.length)return '';
+  const cover=typeof libThumb==='function'?libThumb(x):'';
   return `<section class="dtsec dt-extraction dt-products"><h2>게시물에서 찾은 구매 정보</h2><ul>${products.map(product=>{
     const name=String(product.name||'상품 정보').trim(),price=String(product.price||'').trim();
-    let url='';try{const parsed=new URL(product.url);if(['https:','http:'].includes(parsed.protocol)&&!parsed.username&&!parsed.password)url=parsed.href;}catch{}
-    return `<li class="dt-extraction-product"><span class="dt-product-symbol" aria-hidden="true">${icon('bag')}</span><span class="dt-product-copy"><strong>${esc(name)}</strong>${price?`<small>참고 가격 ${esc(price)}</small>`:''}</span>${url?`<a class="dt-product-link" href="${esc(url)}" target="_blank" rel="noopener noreferrer" aria-label="${esc(name)} 구매 페이지 열기">${icon('link')}구매 페이지</a>`:''}</li>`;
-  }).join('')}</ul><p class="dthint">가격과 재고는 구매 페이지에서 확인해 주세요.</p></section>`;
+    let url='';try{const parsed=new URL(product.url);if(['https:','http:'].includes(parsed.protocol)&&!parsed.username&&!parsed.password&&parsed.hostname.includes('.')&&!/^\d+(?:\.\d+){3}$|\.(?:local|internal)$/i.test(parsed.hostname)&&!parsed.hostname.includes(':'))url=parsed.href;}catch{}
+    const label=url?'구매 페이지':'네이버 쇼핑 검색';
+    const href=url||`https://search.shopping.naver.com/search/all?query=${encodeURIComponent(name)}`;
+    return `<li class="dt-extraction-product"><span class="dt-product-cover" aria-hidden="true">${cover}</span><span class="dt-product-copy"><strong>${esc(name)}</strong>${price?`<small>참고 가격 ${esc(price)}</small>`:''}</span><a class="dt-product-link" href="${esc(href)}" target="_blank" rel="noopener noreferrer" aria-label="${esc(name)} ${label} 열기">${icon('link')}${label}</a></li>`;
+  }).join('')}</ul></section>`;
 }
 function dtEventInfo(events){
   if(!Array.isArray(events)||!events.length)return '';
@@ -81,6 +122,13 @@ detail = function(){
   const src = x.source || 'SNS';
   const author = /^[A-Za-z0-9._]{1,30}$/.test(x.authorUsername || '') ? x.authorUsername : '';
   const authorPhoto = /^data:image\/(?:jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/.test(x.authorProfilePhoto || '') ? x.authorProfilePhoto : '';
+  // Instagram videos can retain a /p/ URL. For a single-cover post, also use
+  // the stored video type or the summary's explicit video/reel description.
+  const singleCover=!Array.isArray(x.photos)||x.photos.length<2;
+  const reel = /^https?:\/\/(?:www\.)?instagram\.com\/(?:reel|tv)\//i.test(x.url || '') || x.mediaType==='video'
+    || (x.source==='Instagram'&&singleCover&&/영상|릴스|\b(?:video|reels?)\b/i.test(x.searchSummary||x.desc||''));
+  const followsSheet=reel||restricted;
+  const authorMeta = `<div class="dt-author-meta"><span class="dt-hero-author">${author?`<span class="dt-hero-avatar" aria-hidden="true">${authorPhoto?`<img src="${esc(authorPhoto)}" alt="">`:'@'}</span>`:''}<small class="dt-hero-username">${esc(author ? `@${author}` : src)}</small></span><small class="dt-saved-time">${esc(savedAgo(x))} 저장</small></div>`;
   const extracted = Array.isArray(x.extractionPlaces) ? x.extractionPlaces : [];
   const locations=Array.isArray(x.mapLocations)?x.mapLocations:[];
   const locationIndexes=PinmapPlaces.matchExtracted(extracted,locations);
@@ -104,14 +152,16 @@ detail = function(){
   // 유형별 정보
   let info = '';
   if (x.period) info += `<section class="dtsec"><h2>운영 기간</h2><div class="dtrow">${icon('calendar')}<span>${esc(x.period)}</span>${x.deadline ? `<b class="dtdue">마감 ${esc(x.deadline)}</b>` : ''}</div></section>`;
-  info += dtPurchaseInfo(x);
   if (x.type === '레시피') info += `<section class="dtsec"><h2>간단 정보</h2><div class="dtrow dtrecipe">${icon('clock')}<span>${esc(x.recipe || '정보 없음')}</span></div><p class="dthint">자세한 조리법은 원본 콘텐츠에서 확인해요.</p></section>`;
   if (x.deleted) info += `<section class="dtsec"><h2>원본 콘텐츠</h2><div class="dtgone"><b>삭제된 게시물이에요.</b><p>원본을 열 수 없지만 ${t.place ? '장소 정보와 ' : ''}내 메모는 그대로 남아 있어요.</p></div></section>`;
 
   // 아래 고정 버튼: 원본 보기 또는 분석 실패 시 안내 동작
   const bottom = [];
   if(failure){
-    bottom.push(`<button class="dtprimary" data-action="${failure.action}">${icon(failure.action==='original'?'image':failure.action==='billing'?'clock':'link')}${esc(failure.actionLabel)}</button>`);
+    const action=failure.action==='analysisretry'?'original':failure.action;
+    const label=failure.action==='analysisretry'?'Instagram에서 확인':failure.actionLabel;
+    bottom.push(`<button type="button" class="dtghost" data-action="${action}">${esc(label)}</button>`);
+    bottom.push('<button type="button" class="dtprimary" data-action="dtclassifyretry">분류 재시도</button>');
   }
   else if (!x.deleted) {
     const originalLabel = failure?.action==='original' ? failure.actionLabel : x.source === '캡처' ? '캡처 미리보기' : '원본 보기';
@@ -130,25 +180,40 @@ detail = function(){
       <div class="dtsrc dthtitle">
         <span class="dthpill"><span class="pm-truncate">${esc(failure?failure.label:x.category || shortType(x.type))}</span></span>
         <h1>${esc(failure&&x.title==='Instagram 게시물'?'분석 결과가 없는 게시물':x.title)}</h1>
-        <div class="dt-author-meta"><span class="dt-hero-author">${author?`<span class="dt-hero-avatar" aria-hidden="true">${authorPhoto?`<img src="${esc(authorPhoto)}" alt="">`:'@'}</span>`:''}<small class="dt-hero-username">${esc(author ? `@${author}` : src)}</small></span><small class="dt-saved-time">${esc(savedAgo(x))} 저장</small></div>
+        ${followsSheet?'':authorMeta}
       </div>
     </div>
     <div class="dtmenu" id="dtmenu" role="menu" aria-label="콘텐츠 메뉴" hidden>
       <button type="button" role="menuitem" data-action="edit">${icon('pen')}<span class="dtmenu-label">수정</span></button>
       <button type="button" role="menuitem" class="dtmenu-danger" data-unsave="${x.id}">${icon('trash')}<span class="dtmenu-label">삭제</span></button>
     </div>
+    ${followsSheet?`<div class="dt-sheet-stack"><div class="dt-sheet-lead">${authorMeta}</div>`:''}
     <section class="dtsheet" id="detail-info" aria-label="콘텐츠 상세 정보">
       <button type="button" class="dt-sheet-handle" data-action="dtsheettoggle" aria-label="상세 정보 펼치기" aria-controls="detail-info" aria-expanded="false"><span aria-hidden="true"></span></button>
       ${x.desc ? x.source === '직접 추가' || x.aiSummary === false
         ? `<section class="dtsum" data-dtsum><h2>${icon('spark')}장소 설명</h2>${dtSummaryBody(x.desc)}</section>`
         : `<section class="dtsum dtai-review" data-dtai-summary><h2 class="dtai">${dtAiSparkIcon()}<span class="dtai-title">AI 컨텐츠 요약</span></h2>${dtAiSummaryBody(x)}</section>` : ''}
+      ${dtPurchaseInfo(x)}
       ${extractionInfo}
       ${eventInfo}
       ${memoInfo}
       ${info}
     </section>
-    ${bottom.length ? `<div class="dtbar ${bottom.length === 1 ? 'one' : ''}">${bottom.join('')}</div>` : ''}
+    ${followsSheet?'</div>':''}
+    ${bottom.length ? `<div class="dtbar ${failure?'dt-retry-actions ':''}${bottom.length === 1 ? 'one' : ''}">${bottom.join('')}</div>` : ''}
   </article>`;
+};
+
+actions.dtclassifyretry=async()=>{
+  const item=items.find(x=>x.id===detailId);
+  if(!item||!pinmapAnalysisFailure(item))return;
+  const button=document.querySelector('[data-action="dtclassifyretry"]');
+  try{
+    await window.PinmapButton.run(button,()=>{
+      if(typeof window.PinmapSubmitLinks!=='function')throw Error('분류 기능을 불러오지 못했어요. 다시 시도해 주세요.');
+      return window.PinmapSubmitLinks(item.url);
+    },'분류 재시도 중');
+  }catch(error){toast(error.message||'분류를 다시 시도하지 못했어요.');}
 };
 
 document.addEventListener('scroll',event=>{if(event.target?.classList?.contains('dt-gallery-track'))dtGallerySync(event.target);},true);
@@ -163,7 +228,9 @@ function dtSheetStop(){
   const title=document.querySelector('.dt-photo .dthtitle'),hero=document.querySelector('.dt-photo .dthero');
   if(!title||!hero)return 240;
   const bottom=title.getBoundingClientRect().bottom-hero.getBoundingClientRect().top;
-  return Math.min(Math.max(120,bottom+24),Math.max(120,innerHeight-260));
+  const lead=document.querySelector('.dt-sheet-lead .dt-author-meta');
+  const metadataSpace=lead?lead.getBoundingClientRect().height+(parseFloat(getComputedStyle(title).rowGap)||0):0;
+  return Math.min(Math.max(120,bottom+metadataSpace+24),Math.max(120,innerHeight-260));
 }
 function dtSheetLayout(){
   const sheet=document.getElementById('detail-info');if(!sheet)return;
