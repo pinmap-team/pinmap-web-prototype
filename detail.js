@@ -88,10 +88,10 @@ detail = function(){
   const extractionInfo = extracted.length ? `<section class="dtsec dt-extraction"><h2>게시물에서 찾은 장소</h2><ul>${extracted.map((place,i) => {
     const index=locationIndexes[i],favorite=extractedPlaces[i],located=!favorite.unlocated;
     const address=String((index>=0?locations[index]?.address:'')||place.address||'').trim();
-    const addressInfo=address ? `<span class="dt-extraction-address"><span>${esc(address)}</span></span>` : '';
+    const searchName=String(place.name||address||'').trim();
+    const addressInfo=(address ? `<span class="dt-extraction-address"><span>${esc(address)}</span></span>` : '')+(!located&&searchName ? '<span class="dt-extraction-address"><span>네이버 지도 검색</span></span>' : '');
     const cover=`<img class="dt-extraction-cover" src="${esc(favorite.photo||PM_ENV.placeholderImage)}" alt="">`;
     const placeCover=`<span class="dt-extraction-map-button">${cover}${located?`<span class="dt-extraction-map-indicator" aria-hidden="true">${icon('pin')}</span>`:''}</span>`;
-    const searchName=String(place.name||address||'').trim();
     const placeCopy=`<span class="dt-extraction-copy"><span class="dt-extraction-heading"><strong>${esc(place.name || '이름 확인 필요')}</strong></span>${addressInfo}</span>`;
     const placeMain=located ? `<button type="button" class="dt-extraction-map-link" data-dt-map-place="${esc(favorite.id)}" aria-label="${esc(favorite.title)} 지도에서 보기">${placeCover}${placeCopy}</button>`
       : searchName ? `<a class="dt-extraction-map-link" href="https://map.naver.com/p/search/${encodeURIComponent(searchName)}" target="_blank" rel="noopener noreferrer" aria-label="${esc(searchName)} 네이버지도에서 검색">${placeCover}${placeCopy}</a>`
@@ -119,7 +119,7 @@ detail = function(){
   }
 
   return `<article class="dt dt-photo${restricted?' dt-restricted':''}${bottom.length?'':' dt-no-actions'}">
-    <div class="dtambient" aria-hidden="true">${libThumb(x)}</div>
+    <div class="dtambient" aria-hidden="true">${libThumb(x)}${libThumb(x).replace('class="pm-cover-img"','class="pm-cover-img dtambient-repeat"')}</div>
     <div class="dthero">${dtGallery(x)}<div class="dtshade" aria-hidden="true"></div>
       <div class="dttop"><button class="dtbtn" data-action="back" aria-label="돌아가기">${icon('chevleft')}</button>
         <div class="dttopr">
@@ -130,7 +130,7 @@ detail = function(){
       <div class="dtsrc dthtitle">
         <span class="dthpill"><span class="pm-truncate">${esc(failure?failure.label:x.category || shortType(x.type))}</span></span>
         <h1>${esc(failure&&x.title==='Instagram 게시물'?'분석 결과가 없는 게시물':x.title)}</h1>
-        <small>${esc(src)}, ${esc(savedAgo(x))} 저장</small>
+        <div class="dt-author-meta"><span class="dt-hero-author">${author?`<span class="dt-hero-avatar" aria-hidden="true">${authorPhoto?`<img src="${esc(authorPhoto)}" alt="">`:'@'}</span>`:''}<small class="dt-hero-username">${esc(author ? `@${author}` : src)}</small></span><small class="dt-saved-time">${esc(savedAgo(x))} 저장</small></div>
       </div>
     </div>
     <div class="dtmenu" id="dtmenu" role="menu" aria-label="콘텐츠 메뉴" hidden>
@@ -139,7 +139,6 @@ detail = function(){
     </div>
     <section class="dtsheet" id="detail-info" aria-label="콘텐츠 상세 정보">
       <button type="button" class="dt-sheet-handle" data-action="dtsheettoggle" aria-label="상세 정보 펼치기" aria-controls="detail-info" aria-expanded="false"><span aria-hidden="true"></span></button>
-      ${author ? `<div class="dt-author">${authorPhoto ? `<img src="${esc(authorPhoto)}" alt="">` : `<span class="dt-author-fallback" aria-hidden="true">@</span>`}<span>게시물 작성자 <b>@${esc(author)}</b></span></div>` : ''}
       ${x.desc ? x.source === '직접 추가' || x.aiSummary === false
         ? `<section class="dtsum" data-dtsum><h2>${icon('spark')}장소 설명</h2>${dtSummaryBody(x.desc)}</section>`
         : `<section class="dtsum dtai-review" data-dtai-summary><h2 class="dtai">${dtAiSparkIcon()}<span class="dtai-title">AI 컨텐츠 요약</span></h2>${dtAiSummaryBody(x)}</section>` : ''}
@@ -192,9 +191,14 @@ function dtSheetSync(){
   const sheet=handle.closest('.dtsheet');
   sheet.classList.toggle('is-expanded',expanded);
   if(!expanded&&sheet.scrollTop)sheet.scrollTop=0;
+  sheet.classList.toggle('has-content-scroll',sheet.scrollTop>2);
   handle.setAttribute('aria-expanded',String(expanded));
   handle.setAttribute('aria-label',expanded?'상세 정보 접기':'상세 정보 펼치기');
 }
+document.addEventListener('scroll',event=>{
+  const sheet=event.target;
+  if(sheet?.id==='detail-info')sheet.classList.toggle('has-content-scroll',sheet.scrollTop>2);
+},true);
 // Wheel/trackpad scrolling lifts the sheet before scrolling its contents.
 document.addEventListener('wheel',event=>{
   if(event.ctrlKey||event.deltaY<=0||!event.target.closest?.('.dt-photo')||document.querySelector('#sheet[open]'))return;

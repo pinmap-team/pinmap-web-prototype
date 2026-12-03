@@ -60,7 +60,7 @@ test('post detail renders each extracted place scene instead of repeating the po
 test('each unlocated place opens Naver Map from its cover or text',()=>{
   const item={id:1,title:'게시물',type:'맛집/카페',source:'Instagram',photo:'cover',
     extractionPlaces:[{name:'앤트러사이트 연희점',address:'서울 서대문구'},
-      {name:'박서보 미술관',address:'제주'}, {name:'',address:'주소만 있음'}],
+      {name:'박서보 미술관',address:'제주'}, {name:'',address:'주소만 있음'}, {name:'리치하우스'}],
     mapLocations:[],events:[],desc:'',favorite:false};
   const context={items:[item],detailId:1,page:'detail',pages:{},actions:{},paths:{},window:{},
     document:{addEventListener(){}},addEventListener(){},$:()=>({addEventListener(){}}),
@@ -74,7 +74,11 @@ test('each unlocated place opens Naver Map from its cover or text',()=>{
   assert.deepEqual(urls,[
     `https://map.naver.com/p/search/${encodeURIComponent('앤트러사이트 연희점')}`,
     `https://map.naver.com/p/search/${encodeURIComponent('박서보 미술관')}`,
-    `https://map.naver.com/p/search/${encodeURIComponent('주소만 있음')}`]);
+    `https://map.naver.com/p/search/${encodeURIComponent('주소만 있음')}`,
+    `https://map.naver.com/p/search/${encodeURIComponent('리치하우스')}`]);
+  const searchLinks=[...html.matchAll(/<a class="dt-extraction-map-link"[\s\S]*?<\/a>/g)].map(match=>match[0]);
+  assert(searchLinks.every(link=>link.includes('<span class="dt-extraction-address"><span>네이버 지도 검색</span></span>')));
+  assert.match(searchLinks[0],/서울 서대문구/,'partial addresses remain visible beside the search fallback');
   assert.doesNotMatch(urls.slice(0,2).join(' '),/서울|제주|%EC%84%9C%EC%9A%B8/);
 });
 

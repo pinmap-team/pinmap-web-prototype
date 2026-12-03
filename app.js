@@ -192,7 +192,8 @@ function render(){
   }
   window.PinmapBottomNav?.mount();
 }
-function go(p){p=PinmapScreenPolicy.resolve(p,pages);page=p;detailId=null;collection=null;filter='전체';query='';render();window.scrollTo(0,0)}
+const screenReturns=PinmapScreenPolicy.createReturnRoutes();
+function go(p){p=PinmapScreenPolicy.resolve(p,pages);screenReturns.enter(p,page);page=p;detailId=null;collection=null;filter='전체';query='';render();window.scrollTo(0,0)}
 let detailReturnTarget=null;
 function openDetail(id,trigger=document.activeElement){
   detailReturnTarget=trigger?.matches?.('[data-detail],[data-lm="open-place"]') ? {

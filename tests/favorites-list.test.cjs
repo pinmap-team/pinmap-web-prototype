@@ -8,6 +8,7 @@ test('favorites show three per group with more buttons, sort menu and drag handl
   const posts=[1,2,3,4].map(id=>({id,backendId:String(id),title:`게시물 ${id}`,category:'카페',desc:'설명',photo:`post${id}.jpg`,favorite:true,savedAt:Date.UTC(2026,10,id)}));
   const places=posts.map(post=>({id:`place:${post.id}`,backendId:`place:${post.id}`,sourceId:post.id,sourceItem:post,title:`장소 ${post.id}`,category:'카페',desc:'설명',unlocated:true,photo:'',favorite:true}));
   const context={
+    screenReturns:require('../screen-policy.js').createReturnRoutes(),
     pages:{},actions:{},PARENT_TAB:{},pageName:{},items:posts,page:'favorites',settings:{},
     document:{addEventListener(type,handler){if(type==='click')clicks.push(handler);},querySelector(){return {focus(){}};}},
     window:{addEventListener(){}},$(){return {addEventListener(){}};},

@@ -71,7 +71,7 @@ function app(seed = {}, development = false) {
       removeItem: key => storage.delete(key)
     },
     items: [1, 4, 8].map(id => ({ id, title: `Place ${id}`, address: 'Seoul', art: 'cafe', type: '맛집/카페' })),
-    isPlace: () => true, esc: value => String(value), icon: () => '',
+    isPlace: () => true, esc: value => String(value), icon: () => '', dtAiSparkIcon: () => '',
     page: 'courses', pageName: {}, pages: {},
     document: { addEventListener: (type, fn) => (listeners[type] ??= []).push(fn), querySelector: () => null, querySelectorAll: () => [], body: { classList: { remove() {} } } },
     window: { addEventListener() {}, scrollY: 0, scrollTo() {} },
@@ -264,4 +264,43 @@ test('drawn map course preview shows each saved stop photo beside its route poin
     assert(top>=4&&top+28<=146);
     assert(Math.abs(icon.iconAnchor[1])>=9);
   });
+});
+
+test('course covers deduplicate the lead photo and cycle both ways with matching dots', () => {
+  const helper=source.slice(source.indexOf('  const coverPhotos='),source.indexOf('  function selectCurrentStop'));
+  const place={id:'p',title:'장소',photo:'https://example.test/a.jpg',sourceItem:{photos:['https://example.test/a.jpg','https://example.test/b.jpg','https://example.test/c.jpg']}};
+  const context=vm.createContext({thumbnail:p=>p.photo,findPlace:()=>place,coverIndices:new Map(),esc:v=>v});
+  vm.runInContext(helper,context);
+  context.place=place;
+  assert.deepEqual([...vm.runInContext('coverPhotos(place)',context)],['https://example.test/a.jpg','https://example.test/b.jpg','https://example.test/c.jpg']);
+  const image={},active=[false,false,false],attributes={};
+  const button={dataset:{coursePhotoNext:'p'},querySelector:()=>image,querySelectorAll:()=>active.map((_,i)=>({classList:{toggle(_name,value){active[i]=value;}}})),setAttribute(name,value){attributes[name]=value;}};
+  context.button=button;
+  vm.runInContext('changeCover(button,-1)',context);
+  assert.equal(image.src,'https://example.test/c.jpg');
+  assert.deepEqual(active,[false,false,true]);
+  assert.match(attributes['aria-label'],/3 \/ 3/);
+  vm.runInContext('changeCover(button)',context);
+  assert.equal(image.src,'https://example.test/a.jpg');
+  assert.deepEqual(active,[true,false,false]);
+  assert.match(attributes['aria-label'],/1 \/ 3/);
+});
+
+test('hero swipes navigate both ways and ignore vertical, short and cancelled gestures', () => {
+  const listeners={}, image={style:{}}, active=[true,false,false], attributes={};
+  const button={isConnected:true,setPointerCapture(){},querySelector:()=>image,querySelectorAll:()=>active.map((_,i)=>({classList:{toggle(_name,value){active[i]=value;}}})),setAttribute(name,value){attributes[name]=value;}};
+  const context=vm.createContext({page:'course',heroIndex:0,suppressClickUntil:0,heroPhotos:()=>['a','b','c'],dayStops:()=>[{id:'p'}],findPlace:()=>({}),document:{addEventListener:(type,fn)=>listeners[type]=fn}});
+  vm.runInContext(source.slice(source.indexOf('  function changeHero('),source.indexOf('  const stopTime=')),context);
+  const event=(x,y=0)=>({target:{closest:()=>button},button:0,isPrimary:true,pointerId:1,clientX:x,clientY:y,cancelable:true,preventDefault(){}});
+  const swipe=(x,y=0,end='pointerup')=>{listeners.pointerdown(event(0));listeners.pointermove(event(x,y));listeners[end](event(x,y));};
+  swipe(-80);
+  assert.equal(image.src,'b');assert.deepEqual(active,[false,true,false]);
+  assert.match(attributes['aria-label'],/2 \/ 3/);
+  assert(context.suppressClickUntil>Date.now());
+  swipe(80);assert.equal(image.src,'a');
+  swipe(80);assert.equal(image.src,'c');
+  swipe(-80,100);assert.equal(image.src,'c');
+  swipe(-15);assert.equal(image.src,'c');
+  swipe(-80,0,'pointercancel');assert.equal(image.src,'c');
+  assert.equal(image.style.transform,'');
 });

@@ -119,7 +119,7 @@ Object.assign(actions, {
   calsettings: () => go('calsettings'),
   calweek: () => go('calweek'),
   appinfo: () => go('appinfo'),
-  account: () => { accountBack = 'settingspage'; go('account'); },
+  account: () => go('account'),
   guide: () => go('guide'),
   howto: () => go('howtopage')
 });
@@ -180,7 +180,7 @@ pages.favorites = () => {
   return myPage('즐겨찾기', list.length
     ? `<div class="fav-toolbar">${sortSelect}${selectButton}</div><div class="fav-items">${group(posts,'post','콘텐츠')}${group(places,'place','장소')}</div>
       ${favSel?`<div class="cf-selbar" role="toolbar" aria-label="선택한 즐겨찾기"><button type="button" class="cf-selall fav-selall" data-action="favselall">${list.every(item=>favSel.has(item.id))?'선택 해제':'전체 선택'}</button><span class="cf-selcount fav-selcount" aria-live="polite">${count?`${count}개 선택`:''}</span><button type="button" class="cf-seldel fav-remove" data-action="favremove" ${count&&!favRemoving?'':'disabled'}>${likeHeartIcon()}즐겨찾기 해제</button></div>`:''}`
-    : `<div class="empty fav-empty">${likeHeartIcon()}<h3>아직 즐겨찾기한 콘텐츠나 장소가 없어요</h3><p class="muted">콘텐츠 상세나 지도에서 별을 누르면 여기에 모여요.</p><button type="button" class="fav-go" data-page="map">지도로 가기</button></div>`, `favpage${favSel?' cf-selecting':''}`);
+    : `<div class="empty fav-empty">${likeHeartIcon()}<h3>아직 즐겨찾기한 콘텐츠나 장소가 없어요</h3><p class="muted">콘텐츠 상세나 지도에서 별을 누르면 여기에 모여요.</p><button type="button" class="fav-go" data-page="map">지도로 가기</button></div>`, `favpage${favSel?' cf-selecting':''}`, screenReturns.back('favorites'));
 };
 /* ---------- 즐겨찾기 정렬·분류·끌어서 순서 바꾸기 ---------- */
 // 2026-11-30: 컬렉션 정렬과 같은 이름·같은 메뉴(흰 박스 없이 글자만, 누르면 박스가 펼쳐짐).
@@ -456,7 +456,6 @@ pages.howtopage = function(){
 // 사진 · 이름은 마이 프로필 카드에서 바로 바꿔요. 연락처 · 생년월일은 프로토타입 예시 값이에요.
 const ACCOUNT_EXAMPLE = {email:'seoyeon@example.com', phone:'010-0000-0000', birth:'2002년 3월 14일'};
 // 2026-11-30: 마이 프로필에서 들어오면 뒤로 가기는 마이, 설정 > 계정 관리에서 들어오면 설정으로.
-let accountBack = 'settingspage';
 // 2026-12-01 사용자 요청: 계정 관리 레이아웃 다듬기 — 가운데 정렬 프로필 카드 + 한 줄씩 나눈 개인정보 카드.
 pages.account = () => myPage('계정 관리', `<section class="account-hero account-card" aria-label="프로필"><span class="account-avatar">${avatarHtml()}</span><b class="account-name">${esc(settings.nickname || '이름 설정')}</b><small>핀맵 프로필</small><button type="button" class="myv2-pill account-hero-edit" data-page="profile">프로필 편집</button></section>
   <h2 class="account-sub">개인정보</h2>
@@ -468,7 +467,7 @@ pages.account = () => myPage('계정 관리', `<section class="account-hero acco
   ${PM_ENV.requiresAuth ? '' : '<p class="account-note">프로토타입 예시 정보예요.</p>'}
   <nav class="account-exit" aria-label="로그아웃 및 회원 탈퇴">
     <button type="button" data-action="logoutask">로그아웃</button><span aria-hidden="true">|</span><button type="button" data-action="leaveask">회원 탈퇴</button>
-  </nav>`, 'accountpage', accountBack);
+  </nav>`, 'accountpage', screenReturns.back('account'));
 /* ---------- 항목별 초기화: 저장 콘텐츠와 코스는 보존 ---------- */
 const RESET_OPTIONS = {
   keywords: {label:'키워드 초기화', description:'선택한 관심 키워드만 해제해요. 저장한 카테고리와 콘텐츠는 유지돼요.'},
@@ -526,8 +525,11 @@ function iconPop({title, desc, okAction, okLabel = '확인', cancelLabel = '취�
   $('#sheet').setAttribute('aria-labelledby','confirm-title');
   $('#sheet').setAttribute('aria-describedby','confirm-desc');
 }
-window.locationPermissionPop = () => iconPop({title:'위치 권한을 허용해 주세요.', desc:'현재 위치를 보려면 위치 접근을 허용해 주세요.<br>정확한 위치로 주변 저장 장소를 찾아드려요.', okAction:'locationpermset', okLabel:'설정으로 이동'});
-actions.locationpermset = () => { $('#sheet').close(); go('myaddresses'); };
+window.locationPermissionPop = () => iconPop({title:'위치 권한을 허용해 주세요.', desc:'현재 위치를 보려면 위치 접근을 허용해 주세요.<br>정확한 위치로 주변 저장 장소를 찾아드려요.', okAction:'locationpermset', okLabel:'설정 방법 보기'});
+actions.locationpermset = () => {
+  $('#sheet').close();
+  window.pmNotice({title:'위치 권한 설정 방법',desc:'브라우저의 사이트 설정이나 기기 설정에서 핀맵의 위치 권한을 허용해 주세요.<br>설정한 뒤 지도에서 현재 위치 버튼을 다시 눌러 주세요.',okLabel:'확인',cancelLabel:''});
+};
 /* 2026-12-01 실패·제약 안내는 토스트 대신 'Dialog / 아이콘 안내'. onOk가 있으면 오른쪽 버튼이 그 동작(다시 시도·위치 직접 설정)을 해요.
    cancelLabel을 비우면 확인 버튼 하나만 보여요. */
 let noticeOk = null;
@@ -556,9 +558,8 @@ actions.intro = () => openOnboardingPreview();
 document.addEventListener('click', e => {
   if (page !== 'my' || detailId) return;
   const card = e.target.closest('.myprofile');
-  if (card) accountBack = 'my';
   if (!card || e.target.closest('.myprofile-photo,.myprofile-go,input,button,form')) return;
-  accountBack = 'my'; go('account');
+  go('account');
 });
 
 /* ---------- 2026-11-10 캘린더로 내보내기: 마감 일정만 한 번에 .ics 파일로 (Google · Apple 캘린더에서 가져오기). 양방향 동기화는 다음 단계 ---------- */

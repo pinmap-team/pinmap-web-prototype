@@ -10,6 +10,20 @@
     const key=Object.hasOwn(aliases,value)?aliases[value]:value;
     return screens.has(key)&&Object.hasOwn(pages,key)&&typeof pages[key]==='function'?key:'home';
   }
-  root.PinmapScreenPolicy=Object.freeze({resolve,allowsAction:name=>typeof name==='string'&&!retired.has(name),screens:Object.freeze([...screens])});
+  // Only multi-entry screens remember their entry page; child returns preserve it.
+  function createReturnRoutes(){
+    const routes={profile:{parents:['my','account'],fallback:'my'},favorites:{parents:['my','home'],fallback:'my'},account:{parents:['settingspage','my'],children:['profile'],fallback:'settingspage'}};
+    const origins=new Map();
+    return Object.freeze({
+      enter(target,source){
+        if(['home','map','library','my'].includes(target))origins.clear();
+        const route=Object.hasOwn(routes,target)?routes[target]:null;
+        if(!route||target===source||route.children?.includes(source))return;
+        origins.set(target,route.parents.includes(source)?source:route.fallback);
+      },
+      back(target){const route=Object.hasOwn(routes,target)?routes[target]:null;return route?origins.get(target)||route.fallback:'my';}
+    });
+  }
+  root.PinmapScreenPolicy=Object.freeze({resolve,createReturnRoutes,allowsAction:name=>typeof name==='string'&&!retired.has(name),screens:Object.freeze([...screens])});
   if(typeof module!=='undefined'&&module.exports)module.exports=root.PinmapScreenPolicy;
 })(typeof window!=='undefined'?window:globalThis);

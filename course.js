@@ -28,6 +28,8 @@
   let courses=[],course={id:newId(),title:'새 코스',date:today,days:[[]]},draft=null;
   let pickerOpen=false,courseMap=null,editing=false,courseOrigin='courses',pickRange='all',freshCourse=false,aiRecommending=false,aiController=null; // 2026-11-10 지도에서 열면 뒤로가기는 지도로
   const thumbnailMaps=[];
+  let currentStopId=null,heroIndex=0;
+  const coverIndices=new Map();
   try {
     const stored=PM_ENV.development?null:localStorage.getItem(storageKey);
     if(stored!==null){const values=JSON.parse(stored);if(Array.isArray(values))courses=values.map(normalize).filter(Boolean);}
@@ -39,11 +41,11 @@
   let courseOwner=null,courseSaving=false;
   window.PinmapCourses={restore(records,owner){
     courses=PinmapUserState.decodeCourses(records,items);
-    if(courseOwner!==owner){courseOwner=owner;draft=null;course={id:newId(),title:'새 코스',date:today,days:[[]]};editing=false;pickerOpen=false;}
+    if(courseOwner!==owner){currentStopId=null;heroIndex=0;coverIndices.clear();courseOwner=owner;draft=null;course={id:newId(),title:'새 코스',date:today,days:[[]]};editing=false;pickerOpen=false;}
   }};
   // Editing saves a recoverable draft; only the Save button updates the saved list.
   const save=()=>{draft=clone(course);if(PM_ENV.development)return true;try{localStorage.setItem(draftKey,JSON.stringify(draft));return true}catch{toast('임시 저장 공간을 확인해 주세요.');return false}};
-  const openCourse=value=>{freshCourse=false;courseOrigin=page==='map'?'map':'courses';course=clone(value);pickerOpen=false;editing=false;save();go('course')};
+  const openCourse=value=>{currentStopId=null;heroIndex=0;coverIndices.clear();freshCourse=false;courseOrigin=page==='map'?'map':'courses';course=clone(value);pickerOpen=false;editing=false;save();go('course')};
   // 2026-11-10 지도에서 고른 핀이 있으면 그 장소로 코스를 시작하고, 새 코스는 이름 정하기부터 시작해요.
   window.startNewCourse=(ids=[])=>{const first=(Array.isArray(ids)?ids:[]).map(id=>typeof id==='string'?id:PinmapPlaces.legacyKey(items,id)).filter(id=>eligible().some(item=>item.id===id)).map((id,i)=>({id,time:`${String(9+i*2).padStart(2,'0')}:00`}));openCourse({id:newId(),title:'새 코스',date:today,days:[first]});freshCourse=true;if(typeof requestAnimationFrame==='function')requestAnimationFrame(()=>{const t=typeof document!=='undefined'&&document.querySelector('[data-course-field="title"]');if(t&&freshCourse){t.readOnly=false;t.focus();t.select();}});};
   const eligible=()=>PinmapPlaces.all(items).filter(place=>place.address);
@@ -67,6 +69,74 @@
   window.PinmapCourses.open=id=>{const saved=courses.find(value=>value.id===id);if(saved)openCourse(saved);};
   // 장소 사진이 '사진 없음' 자리표시이면 게시물 대표 사진을 써요
   const thumbnail=item=>{const own=item.photo&&item.photo!==PM_ENV.placeholderImage?item.photo:'';return own||(typeof libPhoto==='function'?libPhoto(item.sourceItem):'')||PM_ENV.placeholderImage;};
+  const coverPhotos=place=>{
+    const photos=[thumbnail(place),...(Array.isArray(place.sourceItem?.photos)?place.sourceItem.photos:[])];
+    const unique=[...new Set(photos.filter(src=>typeof src==='string'&&/^(https?:|data:image\/)/.test(src)))];
+    return unique.length?unique.slice(0,20):[thumbnail(place)];
+  };
+  const coverMarkup=place=>{
+    const photos=coverPhotos(place),index=(coverIndices.get(place.id)||0)%photos.length;
+    return `<button type="button" class="cx-cover" data-course-photo-next="${esc(place.id)}" aria-label="${esc(place.title)} 사진 ${index+1} / ${photos.length}${photos.length>1?', 다음 사진 보기':''}"><img class="cx-stop-photo" src="${esc(photos[index])}" alt="" draggable="false"><span class="cx-cover-dots" aria-hidden="true">${photos.map((_,i)=>`<i class="${i===index?'is-active':''}"></i>`).join('')}</span></button>`;
+  };
+  function changeCover(button,delta=1){
+    const place=findPlace(button.dataset.coursePhotoNext);if(!place)return;
+    const photos=coverPhotos(place),index=((coverIndices.get(place.id)||0)+delta+photos.length)%photos.length;
+    coverIndices.set(place.id,index);
+    button.querySelector('img').src=photos[index];
+    button.querySelectorAll('.cx-cover-dots i').forEach((dot,i)=>dot.classList.toggle('is-active',i===index));
+    button.setAttribute('aria-label',`${place.title} 사진 ${index+1} / ${photos.length}${photos.length>1?', 다음 사진 보기':''}`);
+  }
+  function selectCurrentStop(id){
+    const rows=[...document.querySelectorAll('.cx-timeline .course-row')],index=rows.findIndex(row=>row.dataset.courseId===id);
+    if(index<0)return;currentStopId=id;
+    rows.forEach((row,i)=>{row.classList.toggle('is-current',i===index);row.classList.toggle('is-past',i<index);const button=row.querySelector('[data-course-current]');if(i===index)button.setAttribute('aria-current','step');else button.removeAttribute('aria-current');});
+  }
+  const heroPhotos=places=>[...new Set(places.flatMap(coverPhotos).filter(src=>src!==PM_ENV.placeholderImage))].slice(0,20);
+  const courseIntro=places=>course.aiReason||(places.length?`${places.slice(0,3).map(place=>place.title).join(', ')}${places.length>3?' 등':''} ${places.length}곳을 담은 코스예요. 아래 지도에서 이동 경로를 확인하고, 정한 순서대로 저장해 둔 장소들을 만나 보세요.`:'방문하고 싶은 장소를 추가하면 코스의 표지와 이동 경로가 함께 채워져요.');
+  function heroMarkup(places){
+    const photos=heroPhotos(places);heroIndex=photos.length?heroIndex%photos.length:0;
+    return `<section class="cx-overview" aria-label="코스 소개">${photos.length?`<button type="button" class="cx-hero-cover" data-course-hero-next aria-label="코스 표지 ${heroIndex+1} / ${photos.length}${photos.length>1?', 다음 사진 보기':''}"><img src="${esc(photos[heroIndex])}" alt="코스에 담긴 장소 표지" draggable="false"><span class="cx-cover-dots" aria-hidden="true">${photos.map((_,i)=>`<i class="${i===heroIndex?'is-active':''}"></i>`).join('')}</span></button>`:`<div class="cx-hero-empty">${icon('image')}<span>장소를 담아 코스 표지를 채워 보세요.</span></div>`}
+      <div class="cx-overview-meta"><span>${icon('route')}장소 ${places.length}곳</span><label>${icon('calendar')}<input type="date" data-course-field="date" aria-label="코스 날짜" value="${esc(course.date)}"></label></div>
+      <p class="cx-overview-description">${esc(courseIntro(places))}</p>
+    </section>`;
+  }
+  function changeHero(button,delta=1){
+    const photos=heroPhotos(dayStops().map(stop=>findPlace(stop.id)).filter(Boolean));if(!photos.length)return;
+    heroIndex=(heroIndex+delta+photos.length)%photos.length;
+    button.querySelector('img').src=photos[heroIndex];
+    button.querySelectorAll('.cx-cover-dots i').forEach((dot,i)=>dot.classList.toggle('is-active',i===heroIndex));
+    button.setAttribute('aria-label',`코스 표지 ${heroIndex+1} / ${photos.length}${photos.length>1?', 다음 사진 보기':''}`);
+  }
+  let heroSwipe=null;
+  document.addEventListener('pointerdown',event=>{
+    const button=event.target.closest('[data-course-hero-next]');
+    if(page!=='course'||!button||event.button!==0||event.isPrimary===false)return;
+    heroSwipe={button,id:event.pointerId,x:event.clientX,y:event.clientY,dragged:false};
+    button.setPointerCapture(event.pointerId);
+  });
+  document.addEventListener('pointermove',event=>{
+    const swipe=heroSwipe;if(!swipe||swipe.id!==event.pointerId)return;
+    const dx=event.clientX-swipe.x,dy=event.clientY-swipe.y;
+    if(!swipe.dragged&&Math.abs(dy)>Math.max(8,Math.abs(dx))){heroSwipe=null;return;}
+    if(Math.abs(dx)>8&&Math.abs(dx)>Math.abs(dy))swipe.dragged=true;
+    if(swipe.dragged){
+      swipe.button.querySelector('img').style.transform=`translateX(${dx}px)`;
+      if(event.cancelable)event.preventDefault();
+    }
+  });
+  function endHeroSwipe(event,cancelled=false){
+    const swipe=heroSwipe;if(!swipe||swipe.id!==event.pointerId)return;
+    heroSwipe=null;
+    swipe.button.querySelector('img').style.transform='';
+    if(swipe.dragged){
+      suppressClickUntil=Date.now()+350;
+      const dx=event.clientX-swipe.x;
+      if(!cancelled&&swipe.button.isConnected&&Math.abs(dx)>=32)changeHero(swipe.button,dx<0?1:-1);
+    }
+  }
+  document.addEventListener('pointerup',event=>endHeroSwipe(event));
+  document.addEventListener('pointercancel',event=>endHeroSwipe(event,true));
+  document.addEventListener('lostpointercapture',event=>endHeroSwipe(event,true));
   const stopTime=()=>{const last=dayStops().at(-1)?.time||'08:30';const [h,m]=last.split(':').map(Number);const total=Math.min(h*60+m+90,23*60+45);return `${String(Math.floor(total/60)).padStart(2,'0')}:${String(total%60).padStart(2,'0')}`};
   const coordinates=item=>item.lat!=null&&item.lng!=null?[item.lat,item.lng]:undefined;
   const mapPlace=place=>({lat:place.lat,lng:place.lng,
@@ -133,26 +203,28 @@
   pages.courses=function(){
     const groups=PinmapMapCourseList.group(window.PinmapCourses.list());
     return `<section class="coursepage course-list-page lm-drawn-map">
-      <header class="cx-head"><button class="cx-back" data-page="my" aria-label="마이페이지로 돌아가기">${icon('back')}</button><h1>저장한 코스</h1><button type="button" class="course-ai-entry" data-course-ai-open>${icon('spark')}<span>AI 코스 추천</span></button></header>
+      <header class="cx-head"><button class="cx-back" data-page="my" aria-label="마이페이지로 돌아가기">${icon('back')}</button><h1>저장한 코스</h1><button type="button" class="course-ai-entry" data-course-ai-open>${dtAiSparkIcon()}<span>AI 코스 추천</span></button></header>
       <div class="cx-body">
-        <div class="lm-drawn-course-list">${PinmapMapCourseList.section('앞으로 갈 코스',groups.upcoming,'예정된 코스가 없어요.',esc,{source:'saved'})}<button type="button" class="pm-course-add" data-course-new>${icon('plus')}<span>코스 추가하기</span></button>${PinmapMapCourseList.section('지난 코스',groups.past,'지난 코스가 없어요.',esc,{source:'saved'})}</div>
+        <div class="lm-drawn-course-list">${PinmapMapCourseList.section('앞으로 갈 코스',groups.upcoming,'예정된 코스가 없어요.',esc,{source:'saved'})}<button type="button" class="pm-course-add" data-course-new aria-label="코스 추가하기">${icon('plus')}</button>${PinmapMapCourseList.section('지난 코스',groups.past,'지난 코스가 없어요.',esc,{source:'saved'})}</div>
       </div></section>`;
   };
   pages.course=function(){
     const stops=dayStops().map(stop=>({...stop,place:findPlace(stop.id)})).filter(stop=>stop.place);
     const places=stops.map(stop=>stop.place);
+    const currentIndex=Math.max(0,stops.findIndex(stop=>stop.id===currentStopId));
     return `<section class="coursepage cx-detail ${editing?'is-editing':''}">
       <header class="cx-head"><button class="cx-back" data-page="${courseOrigin}" aria-label="${courseOrigin==='map'?'지도로 돌아가기':'저장한 코스로 돌아가기'}">${icon('back')}</button>
-        <input class="cx-title" data-course-field="title" aria-label="코스 이름, 눌러서 수정" title="눌러서 이름 수정" maxlength="50" value="${esc(course.title)}" readonly>
-        <button class="cx-save course-save" data-course-save>저장</button></header>
+        <h1><input class="cx-title" data-course-field="title" aria-label="코스 이름, 눌러서 수정" title="눌러서 이름 수정" maxlength="50" value="${esc(course.title)}" readonly></h1>
+        </header>
       <div class="cx-body">
-        ${course.aiReason?`<div class="course-ai-reason">${icon('spark')}<p><b>AI 추천 초안</b><span>${esc(course.aiReason)}</span></p></div>`:''}
+        ${heroMarkup(places)}
         <div class="cx-map course-map-wrap course-map-pattern"><div id="course-map" aria-label="코스 장소와 이동 순서 지도"></div></div>
+        ${stops.length?`<div class="cx-route-tip"><span class="cx-tip-symbol" aria-hidden="true"></span><div class="cx-tip-content"><div class="cx-tip-slide" data-course-tip="0"><p class="cx-note">${stops.length<2?'장소를 하나 더 추가하면 보행 경로를 볼 수 있어요.':places.every(coordinates)?'보행 최단경로를 확인하고 있어요.':'좌표가 없는 장소는 보행 경로를 계산할 수 없어요.'}</p>${routeMeta(places,course.id)}</div><p class="cx-tip-slide" data-course-tip="1" hidden>장소 <b>${stops.length}곳</b>을 순서대로 방문해 보세요.</p><p class="cx-tip-slide" data-course-tip="2" hidden>장소 카드를 길게 누르면 <b>방문 순서</b>를 바꿀 수 있어요.</p></div></div><button class="cx-tip-pager" data-course-tip-next aria-label="코스 안내 1 / 3, 다음 안내 보기"><span class="is-active"></span><span></span><span></span></button>`:''}
         <div class="course-edit-bar" ${editing?'':'hidden'}><span>드래그로 순서 변경, ×로 삭제</span><button data-course-done ${editing?'':'hidden'}>완료</button></div>
-        ${stops.length?`<div class="cx-section-head"><h2>코스 순서</h2><span class="cx-meta"><span>${icon('route')}장소 ${stops.length}곳</span>${routeMeta(places,course.id)}</span></div>
-        <ol class="course-timeline cx-timeline">${stops.map((stop,index)=>`<li class="course-row" data-course-id="${esc(stop.id)}"><span class="cx-num" aria-hidden="true">${index+1}</span><article class="course-card cx-stop" tabindex="0" data-course-stop="${esc(stop.id)}" aria-label="${index+1}번째, ${esc(stop.place.title)}. 눌러서 상세 보기, 왼쪽 손잡이로 순서 변경"><button class="course-drag-handle cx-grip" data-course-drag aria-label="${esc(stop.place.title)} 순서 변경" title="끌어서 순서 변경, 방향키 위/아래로 이동">${icon('drag')}</button><span class="cx-stop-copy"><small>${index+1}번째 장소</small><b>${esc(stop.place.title)}</b><span class="cx-stop-address">${esc(stop.place.address)}</span><span class="cx-chips">${chip(stop.place)}</span></span><img class="cx-stop-photo" src="${esc(thumbnail(stop.place))}" alt=""><button class="course-remove" data-course-remove="${esc(stop.id)}" aria-label="${esc(stop.place.title)} 삭제" ${editing?'':'hidden'}>${icon('close')}</button></article></li>`).join('')}</ol>
-        <p class="cx-note">${stops.length<2?'장소를 하나 더 추가하면 보행 경로를 볼 수 있어요.':places.every(coordinates)?'보행 최단경로를 확인하고 있어요.':'좌표가 없는 장소는 보행 경로를 계산할 수 없어요.'}</p>`:'<div class="course-empty">코스가 비어 있어요.<br>저장한 장소를 추가해 보세요.</div>'}
-        <button type="button" class="cx-add course-add-place" data-course-picker aria-haspopup="dialog">${icon('plus')}장소 추가하기</button>
+        ${stops.length?`<div class="cx-section-head"><h2>코스 순서</h2><span class="cx-meta"><span>${icon('route')}장소 ${stops.length}곳</span></span></div>
+        <ol class="course-timeline cx-timeline">${stops.map((stop,index)=>`<li class="course-row${index===currentIndex?' is-current':index<currentIndex?' is-past':''}" data-course-id="${esc(stop.id)}"><button type="button" class="cx-step-control" data-course-current="${esc(stop.id)}" aria-label="${index+1}번째 ${esc(stop.place.title)}, 현재 순서로 선택" ${index===currentIndex?'aria-current="step"':''}><span class="cx-num">${index+1}</span></button><article class="course-card cx-stop" tabindex="0" data-course-stop="${esc(stop.id)}" aria-label="${index+1}번째, ${esc(stop.place.title)}. 눌러서 상세 보기, 왼쪽 손잡이로 순서 변경"><button class="course-drag-handle cx-grip" data-course-drag aria-label="${esc(stop.place.title)} 순서 변경" title="끌어서 순서 변경, 방향키 위/아래로 이동">${icon('drag')}</button><span class="cx-stop-copy"><small>${index+1}번째 장소</small><b>${esc(stop.place.title)}</b><span class="cx-stop-address">${esc(stop.place.address)}</span><span class="cx-chips">${chip(stop.place)}</span></span>${coverMarkup(stop.place)}<button class="course-remove" data-course-remove="${esc(stop.id)}" aria-label="${esc(stop.place.title)} 삭제" ${editing?'':'hidden'}>${icon('close')}</button></article></li>`).join('')}</ol>
+        `:'<div class="course-empty">코스가 비어 있어요.<br>저장한 장소를 추가해 보세요.</div>'}
+        <div class="cx-actions"><button type="button" class="cx-action-edit" data-course-picker aria-haspopup="dialog" aria-label="장소 추가하기">${icon('edit')}</button><button type="button" class="cx-action-save course-save" data-course-save><span>코스 저장하기</span><span class="cx-action-symbol" aria-hidden="true"><svg class="cx-direction" viewBox="0 0 24 24"><path d="M12 2 22 12 12 22 2 12Z"/><path d="M8 15v-4h7m-3-3 3 3-3 3"/></svg></span></button></div>
       </div>
     </section>`;
   };
@@ -252,7 +324,7 @@
     if(!window.L||!document.getElementById('course-map'))return;
     courseMap=L.map('course-map',{zoomControl:false,attributionControl:false,scrollWheelZoom:false,zoomAnimation:false,dragging:true,keyboard:false}).setView([37.5665,126.978],14);
     const map=courseMap;
-    L.control.zoom({position:'bottomleft',zoomInTitle:'지도 확대',zoomOutTitle:'지도 축소'}).addTo(courseMap);
+    L.control.zoom({position:'bottomleft',zoomInTitle:'지도 확대',zoomOutTitle:'지도 축소',zoomInText:icon('plus'),zoomOutText:'<svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14"/></svg>'}).addTo(courseMap);
     const points=[],ink=cssVar('--color-on-surface');
     const stops=sameMapRegion(dayStops().map((stop,index)=>({place:findPlace(stop.id),index})).filter(({place})=>place));
     stops.forEach(({place,index})=>{const point=coordinates(place);if(!point)return;points.push({point,place,index})});
@@ -344,6 +416,8 @@
   document.addEventListener('contextmenu',event=>{if(event.target.closest('.course-card,[data-course-drag]'))event.preventDefault()});
   document.addEventListener('click',event=>{if(Date.now()<suppressClickUntil){event.preventDefault();event.stopImmediatePropagation()}},true);
   document.addEventListener('keydown',event=>{
+    const hero=event.target.closest('[data-course-hero-next]');if(hero&&['ArrowLeft','ArrowRight'].includes(event.key)){event.preventDefault();changeHero(hero,event.key==='ArrowLeft'?-1:1);return;}
+    const cover=event.target.closest('[data-course-photo-next]');if(cover&&['ArrowLeft','ArrowRight'].includes(event.key)){event.preventDefault();changeCover(cover,event.key==='ArrowLeft'?-1:1);return;}
     const card=event.target.closest('.course-card,[data-course-drag]');if(!card||event.target!==card)return;
     const handle=card.hasAttribute('data-course-drag');
     if(event.key==='Enter'||event.key===' '){event.preventDefault();if(!handle&&!editing){openStopDetail(findPlace(card.dataset.courseStop),card);return;}enterEdit();}
@@ -378,6 +452,10 @@
       return;
     }
     if(page!=='course')return;
+    const hero=event.target.closest('[data-course-hero-next]');if(hero){changeHero(hero);return;}
+    const cover=event.target.closest('[data-course-photo-next]');if(cover){changeCover(cover);return;}
+    const current=event.target.closest('[data-course-current]');if(current){selectCurrentStop(current.dataset.courseCurrent);return;}
+    if(event.target.closest('[data-course-tip-next]')){const button=event.target.closest('[data-course-tip-next]'),slides=[...document.querySelectorAll('[data-course-tip]')],current=slides.findIndex(slide=>!slide.hidden),next=(current+1)%slides.length;slides.forEach((slide,index)=>slide.hidden=index!==next);[...button.children].forEach((dot,index)=>dot.classList.toggle('is-active',index===next));button.setAttribute('aria-label',`코스 안내 ${next+1} / ${slides.length}, 다음 안내 보기`);return;}
     if(event.target.closest('[data-course-route-retry]')){window.mountCourseMap();return;}
     const rangeBtn=event.target.closest('[data-course-range]');
     if(rangeBtn&&rangeBtn.dataset){pickRange=rangeBtn.dataset.courseRange;openPicker();return;}
