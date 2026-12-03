@@ -6,7 +6,7 @@ function setup(places,full=false,provider='naver'){
   const c=vm.createContext({liveMap:{setMinZoom(){},setMaxBounds(){},getContainer:()=>({getBoundingClientRect:()=>({top:0,bottom:874,height:874})}),fitBounds:(points,options)=>calls.push({points,options})},
     visiblePlaces:()=>places.filter(place=>(place.lng<135?'naver':'google')===provider),$:selector=>({getBoundingClientRect:()=>selector.includes('lm-header')?{bottom:132}:{top:full?0:491,height:full?874:383}}),
     window:{PinmapMapProviders:{placeProvider:place=>place.lng<135?'naver':'google'}},mapProviderController:{current:provider,setPreferredProvider(){throw new Error('category filtering must not change provider');}},pendingProviderView:'',
-    setSheetStage:stage=>stages.push(stage),manualMapView:false,followNextFix:true,pendingCategoryFit:false,toast:message=>messages.push(message)});
+    categoryProvider:provider,waitingCategoryProvider:false,setSheetStage:stage=>stages.push(stage),manualMapView:false,followNextFix:true,pendingCategoryFit:false,toast:message=>messages.push(message)});
   vm.runInContext(helpers,c);return {c,calls,stages,messages};
 }
 test('category overview includes faraway category places and protects header and sheet space',()=>{
@@ -27,7 +27,7 @@ test('category overview lowers a full sheet, supports one place and handles empt
 test('every category click schedules its own fit, including all and the already selected category',()=>{
   let click;const queued=[],selected=[];
   const c=vm.createContext({document:{addEventListener(type,fn){if(type==='click')click=fn;}},window:{PinmapAccountLoaded:true},
-    selectCategory:value=>selected.push(value),markers(){},showResults(){},requestAnimationFrame:fn=>queued.push(fn),fitCategoryPlaces(){},pendingCategoryFit:false,categoryOverview:false});
+    selectCategory:value=>selected.push(value),markers(){},showResults(){},requestAnimationFrame:fn=>queued.push(fn),fitCategoryPlaces(){},mapProviderController:null,visibleProvider:()=> 'naver',categoryProvider:'',waitingCategoryProvider:false,pendingCategoryFit:false,categoryOverview:false});
   vm.runInContext(source.match(/  document\.addEventListener\('click',event => \{[\s\S]*?\n  \}\);/)[0],c);
   for(const category of ['cafe','cafe','all'])click({target:{closest:selector=>selector==='[data-lm-cat]'?{dataset:{lmCat:category}}:null}});
   assert.deepEqual(selected,['cafe','cafe','all']);assert.equal(queued.length,3);assert(queued.every(fn=>fn===c.fitCategoryPlaces));
@@ -42,4 +42,11 @@ test('category fitting preserves the map mode and excludes places belonging to t
     assert.equal(s.calls.length,1);
     assert.deepEqual(JSON.parse(JSON.stringify(s.calls[0].points)),provider==='naver'?[[37.55,126.92]]:[[35.68,139.69]]);
   }
+});
+
+test('category fitting waits for the requested Google map instead of fitting the previous Naver map',()=>{
+ const s=setup([{lat:37.55,lng:126.92},{lat:35.68,lng:139.69}]);
+ s.c.categoryProvider='google';s.c.mapProviderController.requested='google';
+ s.c.fitCategoryPlaces();
+ assert.equal(s.calls.length,0);assert.equal(s.c.waitingCategoryProvider,true);
 });

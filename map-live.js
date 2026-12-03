@@ -19,7 +19,7 @@
   let locationBusy = false;
   // A neutral city view remains until permission yields a real GPS fix.
   let center = [37.5445,127.044], zoom = 15, category = 'all';
-  let pendingCategoryFit=false,categoryOverview=false;
+  let pendingCategoryFit=false,categoryOverview=false,categoryProvider='',waitingCategoryProvider=false;
   // Keep the world tall enough to cover the visible map at every viewport size.
   const worldView={center:[0,0],zoom:0};
   let lastDomesticView={center:[...center],zoom};
@@ -124,7 +124,7 @@
   function updateMapState(state) {
     const notice=$('#app .lm-status');
     const credit=$('#app [data-map-credit]');
-    if(state.error)pendingProviderView='';
+    if(state.error){pendingProviderView='';waitingCategoryProvider=false;}
     if(['google','naver'].includes(state.current))syncProviderTabs(state.current);
     if(credit&&['google','naver'].includes(state.current))credit.textContent=`지도 © ${state.current==='naver'?'NAVER':'Google'}`;
     if(state.error&&notice){notice.textContent=state.error;notice.hidden=false;}
@@ -146,7 +146,11 @@
     if(pendingProviderView===state.current&&liveMap){
       pendingProviderView='';
       const view=state.current==='google'?worldView:lastDomesticView;
-      liveMap.flyTo(view.center,view.zoom,{duration:state.current==='google'?1.2:.7});
+      if(!waitingCategoryProvider)liveMap.flyTo(view.center,view.zoom,{duration:state.current==='google'?1.2:.7});
+    }
+    if(waitingCategoryProvider&&state.current===categoryProvider&&liveMap){
+      waitingCategoryProvider=false;
+      requestAnimationFrame(fitCategoryPlaces);
     }
   }
   let activeVisibleProvider='';
@@ -312,6 +316,8 @@
   }
   function fitCategoryPlaces() {
     if(!liveMap)return;
+    const requested=categoryProvider||mapProviderController?.requested;
+    if(requested&&mapProviderController?.current!==requested){waitingCategoryProvider=true;return;}
     manualMapView=true;followNextFix=false;
     const places=visiblePlaces();
     liveMap.setMinZoom(0);
@@ -662,7 +668,7 @@
       wheelPxPerZoomLevel:100
     }).setView(center,zoom);
     updateWorldFloor();
-    const cancelCategoryFit=()=>{pendingCategoryFit=false;};
+    const cancelCategoryFit=()=>{pendingCategoryFit=false;waitingCategoryProvider=false;categoryProvider='';};
     liveMap.getContainer().addEventListener('pointerdown',cancelCategoryFit,{passive:true});
     liveMap.getContainer().addEventListener('wheel',cancelCategoryFit,{passive:true});
     liveMap.on('resize',updateWorldFloor);
@@ -680,7 +686,7 @@
     });
     liveMap.on('zoomend',()=>{selectionZoomPending=false;});
     activeRegion=mapRegion();
-    mapProviderController=window.attachPinmapBasemap(liveMap,updateMapState);
+    mapProviderController=window.attachPinmapBasemap(liveMap,updateMapState,{preferredProvider:categoryOverview?categoryProvider:''});
     requestAnimationFrame(()=>syncProviderTabs(mapRegion(),false));
     courseRouteLayer=L.layerGroup().addTo(liveMap);
     pinLayer = L.layerGroup().addTo(liveMap); markers(); drawLocation();
@@ -865,12 +871,13 @@
       expandPlace(found,true,true,true);
     }return;}
     const cat=event.target.closest('[data-lm-cat]');
-    if(cat){selectCategory(cat.dataset.lmCat);categoryOverview=true;pendingCategoryFit=!window.PinmapAccountLoaded;markers();showResults();requestAnimationFrame(fitCategoryPlaces);return;}
+    if(cat){const requested=mapProviderController?.requested;categoryProvider=['naver','google'].includes(requested)?requested:visibleProvider();mapProviderController?.retainCurrentProvider?.(categoryProvider);selectCategory(cat.dataset.lmCat);categoryOverview=true;pendingCategoryFit=!window.PinmapAccountLoaded;markers();showResults();requestAnimationFrame(fitCategoryPlaces);return;}
     const button=event.target.closest('[data-lm]'); if(!button)return;
     switch(button.dataset.lm){
       case 'show-places':switchPanelTab('places');break;
       case 'show-courses':switchPanelTab('courses');break;
       case 'map-provider':{
+        categoryProvider='';waitingCategoryProvider=false;
         pendingCategoryFit=false;categoryOverview=false;updateWorldFloor();
         const provider=button.dataset.provider;
         if(provider==='google'&&mapRegion()==='naver')lastDomesticView={center:[liveMap.getCenter().lat,liveMap.getCenter().lng],zoom:liveMap.getZoom()};
@@ -910,7 +917,7 @@
       case 'close-list':if(Date.now()<suppressSheetClickUntil)break;setList(false);break;
       case 'pin-cancel':setPinning(false);break;
       case 'pin-confirm':dropPin();break;
-      case 'locate':manualMapView=false;mapLocationName=null;locate();break;
+      case 'locate':categoryProvider='';waitingCategoryProvider=false;mapProviderController?.releaseRetainedProvider?.();manualMapView=false;mapLocationName=null;locate();break;
       case 'toggle-search':{
         searchOpen=!searchOpen;
         const row=$('#app .lm-search-row'),input=$('#lm-search input');

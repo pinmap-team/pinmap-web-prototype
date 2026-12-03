@@ -125,6 +125,29 @@ async function pinmapAccountFetch(url, options, isCurrent, fetcher=fetch){
   }
 }
 
+function pinmapExpandAccountMedia(payload) {
+  if (!Array.isArray(payload?.media)) return payload; // Compatible with the old API.
+  const media = payload.media;
+  if (media.length > 256 || media.some(image => typeof image !== 'string' || image.length > 700000 ||
+      !/^data:image\/(?:jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/.test(image)))
+    throw Error('저장된 사진 응답 형식이 올바르지 않습니다.');
+  function visit(value) {
+    if (value && typeof value === 'object' && !Array.isArray(value) &&
+        Object.keys(value).length === 1 && Object.hasOwn(value, '$pinmapMedia')) {
+      const index = value.$pinmapMedia;
+      if (!Number.isSafeInteger(index) || index < 0 || index >= media.length)
+        throw Error('저장된 사진을 이어 읽지 못했어요.');
+      return media[index];
+    }
+    if (Array.isArray(value)) return value.map(visit);
+    if (value && typeof value === 'object')
+      return Object.fromEntries(Object.entries(value).map(([key, entry]) => [key, visit(entry)]));
+    return value;
+  }
+  const {media:ignored, ...body} = payload;
+  return visit(body);
+}
+
 if (PM_ENV.requiresAuth) (() => {
   let client, currentUserId = null, loadVersion = 0, nextLocalId = 9000000000000;
   window.PinmapAccountLoaded = false;
@@ -321,7 +344,7 @@ if (PM_ENV.requiresAuth) (() => {
       method, headers:{'Authorization':'Bearer ' + accessToken,
         ...(body ? {'Content-Type':'application/json'} : {}),
         ...(onProgress ? {'Accept':'application/x-ndjson'} : {})},
-      ...(body ? {body:JSON.stringify(body)} : {}), cache:'no-store', ...(signal ? {signal} : {})
+      ...(body ? {body:JSON.stringify(body)} : {}), cache:method==='GET'?'no-cache':'no-store', ...(signal ? {signal} : {})
     },()=>currentUserId===expectedUserId);
     let result;
     if (response.ok && onProgress && response.headers?.get?.('Content-Type')?.includes('application/x-ndjson')) {
@@ -333,7 +356,7 @@ if (PM_ENV.requiresAuth) (() => {
     } else result = await response.json().catch(() => ({}));
     signal?.throwIfAborted();
     if (!response.ok) throw Error(message(response.status, result));
-    return result;
+    return method === 'GET' && endpoint === '/api/content-save' ? pinmapExpandAccountMedia(result) : result;
   }
   const galleryAttempts = new Map();
   window.PinmapEnsurePostGallery = async item => {
@@ -406,7 +429,7 @@ if (PM_ENV.requiresAuth) (() => {
       const accessToken = sessionData.session.access_token;
       const staged = [];
       await pinmapReadAccountPages((offset, limit) =>
-        accountRequest('GET', null, `?limit=${limit}&offset=${offset}`, userId, accessToken), async record => {
+        accountRequest('GET', null, `?limit=${limit}&offset=${offset}&media=dedupe`, userId, accessToken), async record => {
         if (version !== loadVersion || currentUserId !== userId) throw Error('stale_load');
         const item = accountItem(record);
         staged.push(item);

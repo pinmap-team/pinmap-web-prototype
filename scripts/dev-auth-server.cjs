@@ -3,7 +3,7 @@ const http=require('node:http');
 const fs=require('node:fs/promises');
 const path=require('node:path');
 const root=path.resolve(__dirname,'..');
-const backend='https://pinmap-backend.vercel.app';
+const backend=process.env.PINMAP_DEV_BACKEND_ORIGIN||'https://pinmap-backend.vercel.app';
 const localNaverOrigin=process.env.PINMAP_LOCAL_NAVER_ORIGIN;
 const localNaverToken=process.env.PINMAP_EXTRACTOR_TOKEN;
 const apiMethods=new Map([['/api/auth/config','GET'],['/api/billing/config','GET'],['/api/billing/account','GET'],['/api/map-config','GET'],['/api/auth/test-login','POST'],['/api/content-save','GET'],['/api/content-gallery','POST'],['/api/content-photo','GET'],['/api/naver-place','POST'],['/api/walking-route','POST'],['/api/course-recommend','POST']]);
@@ -15,6 +15,7 @@ const server=http.createServer(async(req,res)=>{
     try{
       const headers={};
       if(req.headers.authorization)headers.Authorization=req.headers.authorization;
+      if(req.headers['if-none-match'])headers['If-None-Match']=req.headers['if-none-match'];
       if(req.method==='POST')headers['Content-Type']='application/json';
       // Forward only the supported test mode, never client credentials.
       let testBody={};
@@ -38,7 +39,12 @@ const server=http.createServer(async(req,res)=>{
       }
       const backendPath=['/api/walking-route','/api/course-recommend'].includes(url.pathname)?'/api/map-config':url.pathname;
       const response=await fetch(backend+backendPath+url.search,{method:req.method,headers,...(req.method==='POST'?{body:JSON.stringify(testBody)}:{}),signal:AbortSignal.timeout(35000)});
-      res.writeHead(response.status,{'Content-Type':response.headers.get('Content-Type')||'application/json; charset=utf-8','Cache-Control':'no-store'});
+      const responseHeaders={'Content-Type':response.headers.get('Content-Type')||'application/json; charset=utf-8',
+        'Cache-Control':response.headers.get('Cache-Control')||'no-store'};
+      for(const name of ['ETag','Vary','CDN-Cache-Control','Vercel-CDN-Cache-Control']){
+        const value=response.headers.get(name);if(value)responseHeaders[name]=value;
+      }
+      res.writeHead(response.status,responseHeaders);
       res.end(Buffer.from(await response.arrayBuffer()));
     }catch{res.writeHead(502,{'Content-Type':'application/json; charset=utf-8'});res.end(JSON.stringify({error:'서버 연결을 확인해 주세요.'}));}
     return;
