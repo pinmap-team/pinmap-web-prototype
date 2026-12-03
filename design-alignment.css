@@ -797,13 +797,13 @@ body.auth-body{display:grid;grid-template-columns:minmax(0,1fr);grid-template-ro
 .pm-course-add{display:flex;align-items:center;justify-content:center;gap:var(--space-sm);width:100%;min-height:48px;border:1px solid var(--color-primary);border-radius:var(--rounded-md);background:var(--color-primary);color:var(--color-surface);font:var(--type-label-md);cursor:pointer}
 .pm-course-add .icon{width:19px;height:19px;stroke-width:1.7}
 .pm-course-add:focus-visible{outline:2px solid var(--color-primary);outline-offset:2px}
-.cfpage .cf-folder-divider{height:1px;min-height:1px;margin:var(--space-xl) var(--cf-grid-inset) 0;border:0;background:var(--color-disabled);box-shadow:none;opacity:1}
-.cfpage .cf-ai-more{display:flex;align-items:center;justify-content:center;gap:var(--space-xs);width:calc(100% - 2 * var(--cf-grid-inset));min-height:44px;margin:var(--space-xl) var(--cf-grid-inset) 0;border:1px solid var(--color-disabled);border-radius:var(--rounded-md);background:var(--color-surface);color:var(--color-on-surface);font:var(--type-label-md)}
+.cfpage .cf-folder-divider{height:1px;min-height:1px;margin:var(--space-xl) var(--cf-grid-inset);border:0;background:var(--color-disabled);box-shadow:none;opacity:1}
+.cfpage .cf-ai-more{display:flex;align-items:center;justify-content:center;gap:var(--space-xs);width:calc(100% - 2 * var(--cf-grid-inset));min-height:44px;margin:var(--space-xl) var(--cf-grid-inset) 0;border:0;border-radius:0;background:transparent;color:var(--color-secondary);box-shadow:none;font:var(--type-label-md)}
 .cfpage .cf-ai-more .icon{width:18px;height:18px;stroke-width:1.7;transition:transform .2s ease}
 .cfpage .cf-ai-more[aria-expanded="true"] .icon{transform:rotate(180deg)}
 .cfpage .cf-ai-more:focus-visible{outline:2px solid var(--color-primary);outline-offset:2px}
 @media(prefers-reduced-motion:reduce){.cfpage .cf-ai-more .icon{transition:none}}
-.cf-grid-manual{margin-top:var(--space-xl)}
+.cfpage .cf-grid-manual{margin-top:calc(-1 * var(--space-md))}
 .cf-custom-icon{display:inline-flex;align-items:center;flex:none;color:var(--color-on-surface)}
 .cf-custom-icon .icon{width:18px;height:18px;stroke-width:1.7}
 .cf-goo-menu[data-open="true"] .cf-goo-action.cf-goo-icon{transform:translate(0,136px);background:#1e1e1e;color:#fff}
