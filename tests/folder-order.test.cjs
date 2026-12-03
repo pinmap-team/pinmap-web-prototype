@@ -49,7 +49,7 @@ test('AI folders stay above a divider and manually added folders',()=>{
   cfFolderData:()=>[{id:'고정',title:'고정'},{id:'일반',title:'일반'}],
   cfPinned:()=>['k:고정','c:내 폴더'],cfFolderKey:folder=>(folder.attr?'c:':'k:')+folder.id,
   CF_ALL_FOLDER:{id:'전체 저장',title:'전체'},CF_EDGE:'',esc:value=>value,icon:()=>'',
-  CollectionFolder:folder=>`<folder data-id="${folder.id}"></folder>`,cfFolderToolbar:()=>''
+  CollectionFolder:folder=>`<folder data-id="${folder.id}"></folder>`,cfFolderToolbar:()=>'',cfAiExpanded:false
  };
  vm.createContext(ctx);
  const start=source.indexOf('const accountResultCards = function(){');
@@ -58,4 +58,26 @@ test('AI folders stay above a divider and manually added folders',()=>{
  const order=[...ctx.build().matchAll(/<folder data-id="([^"]+)"><\/folder>/g)].map(match=>match[1]);
  assert.deepEqual(order,['전체 저장','고정','일반','내 폴더']);
  assert.match(ctx.build(),/cf-folder-divider/);
+ assert.ok(ctx.build().indexOf('data-action="newfolder"')<ctx.build().indexOf('data-id="내 폴더"'));
+});
+test('AI collection grid shows three rows until expanded, then keeps manual folders below',()=>{
+ const ctx={
+  items:[],collection:null,cfQ:()=>'',cfOpenTitle:()=>'',cfMatches:()=>[],
+  cfCustom:()=>['개인'],cfCustomIcon:()=> 'folder',cfThumbs:()=>[],cfOrderFolders:folders=>folders,
+  cfFolderData:()=>Array.from({length:8},(_,i)=>({id:`AI ${i+1}`,title:`AI ${i+1}`})),
+  cfPinned:()=>[],cfFolderKey:folder=>(folder.attr?'c:':'k:')+folder.id,
+  CF_ALL_FOLDER:{id:'전체 저장',title:'전체'},CF_EDGE:'',esc:value=>value,icon:()=>'',
+  CollectionFolder:folder=>`<folder data-id="${folder.id}"></folder>`,cfFolderToolbar:()=>'',cfAiExpanded:false
+ };
+ vm.createContext(ctx);
+ const start=source.indexOf('const accountResultCards = function(){');
+ const end=source.indexOf('resultCards = function(){',start);
+ vm.runInContext(source.slice(start,end)+'\nthis.build=accountResultCards;',ctx);
+ let html=ctx.build();
+ assert.equal((html.split('id="cf-ai-grid">')[1].split('</div>')[0].match(/<folder /g)||[]).length,6);
+ assert.match(html,/전체 컬렉션 더보기/);
+ assert.ok(html.indexOf('전체 컬렉션 더보기')<html.indexOf('data-action="newfolder"'));
+ ctx.cfAiExpanded=true;html=ctx.build();
+ assert.equal((html.split('id="cf-ai-grid">')[1].split('</div>')[0].match(/<folder /g)||[]).length,9);
+ assert.match(html,/aria-expanded="true">접기/);
 });
