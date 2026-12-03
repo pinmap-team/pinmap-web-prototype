@@ -154,7 +154,7 @@
     if(!pinLayer||!liveMap)return;
     clusterMarkers.forEach(marker=>pinLayer.removeLayer(marker));
     clusterMarkers=[];
-    const eligible=[...markerEntries.values()].filter(entry=>categoryOverview?!!window.PinmapMapProviders.placeProvider(entry.place):window.PinmapMapProviders.placeProvider(entry.place)===provider);
+    const eligible=[...markerEntries.values()].filter(entry=>window.PinmapMapProviders.placeProvider(entry.place)===provider);
     const selected=eligible.filter(entry=>placeKey(entry.place)===expandedKey);
     const groups=PinmapMapClusters.group(eligible.filter(entry=>placeKey(entry.place)!==expandedKey),entry=>liveMap.latLngToLayerPoint([entry.place.lat,entry.place.lng]));
     const visible=new Set([...selected,...groups.filter(group=>group.length===1).flat()]);
@@ -205,7 +205,7 @@
   }
   const mapRegion=()=>window.PinmapMapProviders.isKoreanCoordinate(liveMap?.getCenter()||{lat:center[0],lng:center[1]})?'naver':'google';
   const visibleProvider=()=>['google','naver'].includes(mapProviderController?.current)?mapProviderController.current:mapRegion();
-  const placeOnRegion=place=>categoryOverview?!!window.PinmapMapProviders.placeProvider(place):window.PinmapMapProviders.placeProvider(place)===visibleProvider();
+  const placeOnRegion=place=>window.PinmapMapProviders.placeProvider(place)===visibleProvider();
   function visiblePlaces() {
     return providerPlaces().filter(x => placeOnRegion(x)&&(!favoritesOnly || x.favorite));
   }
@@ -314,12 +314,6 @@
     if(!liveMap)return;
     manualMapView=true;followNextFix=false;
     const places=visiblePlaces();
-    if(places.length){
-      const target=places.every(place=>window.PinmapMapProviders.placeProvider(place)==='naver')?'naver':'google';
-      if(target==='google'&&mapProviderController?.current==='naver')lastDomesticView={center:[liveMap.getCenter().lat,liveMap.getCenter().lng],zoom:liveMap.getZoom()};
-      pendingProviderView='';
-      const result=mapProviderController?.setPreferredProvider(target);if(result?.error)toast(result.error);
-    }
     liveMap.setMinZoom(0);
     liveMap.setMaxBounds(null);
     const sheet=$('#lm-selected-place .lm-sheet');
