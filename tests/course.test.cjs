@@ -273,34 +273,118 @@ test('course covers deduplicate the lead photo and cycle both ways with matching
   vm.runInContext(helper,context);
   context.place=place;
   assert.deepEqual([...vm.runInContext('coverPhotos(place)',context)],['https://example.test/a.jpg','https://example.test/b.jpg','https://example.test/c.jpg']);
-  const image={},active=[false,false,false],attributes={};
-  const button={dataset:{coursePhotoNext:'p'},querySelector:()=>image,querySelectorAll:()=>active.map((_,i)=>({classList:{toggle(_name,value){active[i]=value;}}})),setAttribute(name,value){attributes[name]=value;}};
+  const panel={},active=[false,false,false],attributes={};
+  const button={dataset:{coursePhotoNext:'p'},querySelector:()=>panel,querySelectorAll:()=>active.map((_,i)=>({classList:{toggle(_name,value){active[i]=value;}}})),setAttribute(name,value){attributes[name]=value;}};
   context.button=button;
   vm.runInContext('changeCover(button,-1)',context);
-  assert.equal(image.src,'https://example.test/c.jpg');
+  assert.match(panel.outerHTML,/https:\/\/example.test\/c.jpg/);
+  assert.match(panel.outerHTML,/is-single/);
   assert.deepEqual(active,[false,false,true]);
   assert.match(attributes['aria-label'],/3 \/ 3/);
   vm.runInContext('changeCover(button)',context);
-  assert.equal(image.src,'https://example.test/a.jpg');
+  assert.match(panel.outerHTML,/https:\/\/example.test\/a.jpg/);
   assert.deepEqual(active,[true,false,false]);
   assert.match(attributes['aria-label'],/1 \/ 3/);
+  place.sourceItem.photo='https://example.test/same-cover-480.jpg';
+  place.sourceItem.photos=['https://example.test/same-cover-720.jpg'];
+  assert.deepEqual([...vm.runInContext('coverPhotos(place)',context)],['https://example.test/same-cover-720.jpg'],'the separately encoded lead is not prepended to the gallery');
+  place.sourceItem.photos=[];
+  assert.deepEqual([...vm.runInContext('coverPhotos(place)',context)],['https://example.test/same-cover-480.jpg'],'the original cover remains the fallback without a gallery');
+  place.sourceItem.photos=['invalid'];
+  assert.deepEqual([...vm.runInContext('coverPhotos(place)',context)],['https://example.test/same-cover-480.jpg']);
 });
 
-test('hero swipes navigate both ways and ignore vertical, short and cancelled gestures', () => {
-  const listeners={}, image={style:{}}, active=[true,false,false], attributes={};
-  const button={isConnected:true,setPointerCapture(){},querySelector:()=>image,querySelectorAll:()=>active.map((_,i)=>({classList:{toggle(_name,value){active[i]=value;}}})),setAttribute(name,value){attributes[name]=value;}};
-  const context=vm.createContext({page:'course',heroIndex:0,suppressClickUntil:0,heroPhotos:()=>['a','b','c'],dayStops:()=>[{id:'p'}],findPlace:()=>({}),document:{addEventListener:(type,fn)=>listeners[type]=fn}});
+test('course hero shows one cover group per source post while preserving course order', () => {
+  const context=vm.createContext({coverPhotos:place=>[place.photo,...place.sourceItem.photos].slice(0,3),heroIndex:0,course:{date:'2026-12-03'},esc:String,icon:()=>'',coverPanel:()=>''});
+  vm.runInContext(source.slice(source.indexOf('  const heroPlaces='),source.indexOf('  function changeHero(')),context);
+  context.places=[
+    {id:'a:0',sourceBackendId:'post-a',photo:'representative-a',sourceItem:{photos:['page-a1','page-a2']}},
+    {id:'b:0',sourceBackendId:'post-b',photo:'representative-b',sourceItem:{photos:['page-b1']}},
+    {id:'a:1',sourceBackendId:'post-a',photo:'representative-a',sourceItem:{photos:['page-a1']}},
+  ];
+  assert.deepEqual(JSON.parse(vm.runInContext('JSON.stringify(heroPhotos(places))',context)),[['representative-a','page-a1','page-a2'],['representative-b','page-b1']]);
+  assert.deepEqual([...vm.runInContext('heroPhotos([])',context)],[]);
+  assert.match(context.heroMarkup(context.places),/--hero-max-covers:3/);
+  context.heroIndex=1;
+  assert.match(context.heroMarkup(context.places),/--hero-max-covers:3/,'carousel height stays based on the largest cover group across pages');
+  context.places=[
+    {id:'a',sourceBackendId:'old-a',photo:'shared',sourceItem:{url:'https://www.instagram.com/p/POST_A/?igsh=one',photos:[]}},
+    {id:'b',sourceBackendId:'new-a',photo:'shared',sourceItem:{url:'https://www.instagram.com/reel/POST_A/',photos:[]}},
+    {id:'c',sourceBackendId:'post-b',photo:'shared',sourceItem:{url:'https://www.instagram.com/p/POST_B/',photos:[]}},
+  ];
+  assert.deepEqual([...vm.runInContext('heroPlaces(places).map(place=>place.id)',context)],['a','c']);
+  assert.deepEqual(JSON.parse(vm.runInContext('JSON.stringify(heroPhotos(places))',context)),[['shared'],['shared']]);
+});
+
+test('course map covers avoid route lines, solid stop dots and other covers',()=>{
+  const context=vm.createContext({});
+  vm.runInContext(source.slice(source.indexOf('  function coursePhotoLayout('),source.indexOf('  // 지도 화면의 장소 핀')),context);
+  const points=[{x:80,y:140},{x:220,y:70},{x:270,y:170}];
+  const route=[points[0],{x:160,y:140},{x:160,y:70},points[1],{x:250,y:70},{x:250,y:170},points[2]];
+  const boxes=context.coursePhotoLayout(points,[route],354,216);
+  const offscreen=context.coursePhotoLayout([{x:-100,y:80}],[],354,216)[0];
+  assert.equal(offscreen.x,-124,'panning away does not pin offscreen covers to the map edge');
+  const inside=(box,p)=>p.x>=box.x&&p.x<=box.x+48&&p.y>=box.y&&p.y<=box.y+48;
+  boxes.forEach((box,i)=>{
+    assert(box.x>=8&&box.x+48<=346&&box.y>=8&&box.y+48<=208,'cover fits map bounds');
+    points.forEach(point=>assert(!inside(box,point),'stop dots stay visible'));
+    route.slice(1).forEach((end,j)=>{const start=route[j];for(let step=0;step<=100;step++)assert(!inside(box,{x:start.x+(end.x-start.x)*step/100,y:start.y+(end.y-start.y)*step/100}),'route stays visible');});
+    boxes.slice(0,i).forEach(other=>assert(!(box.x<other.x+48&&box.x+48>other.x&&box.y<other.y+48&&box.y+48>other.y),'covers do not overlap'));
+  });
+});
+
+test('hero and stop cover swipes navigate both ways and ignore vertical, short and cancelled gestures', () => {
+  const listeners={}, panel={style:{}}, active=[true,false,false], attributes={};
+  let hero=true,coverMoves=0,clock=0;
+  const button={isConnected:true,setPointerCapture(){},hasAttribute:()=>hero,querySelector:()=>panel,querySelectorAll:()=>active.map((_,i)=>({classList:{toggle(_name,value){active[i]=value;}}})),setAttribute(name,value){attributes[name]=value;}};
+  const context=vm.createContext({page:'course',heroIndex:0,suppressClickUntil:0,performance:{now:()=>clock+=200},coursePhotoMotions:new WeakMap(),coverPanel:(photos,label)=>photos[0]+':'+label,changeCover:(_button,delta)=>coverMoves+=delta,heroPhotos:()=>[['a'],['b'],['c']],heroPlaces:places=>places,dayStops:()=>[{id:'a'},{id:'b'},{id:'c'}],findPlace:id=>({title:id}),document:{addEventListener:(type,fn)=>listeners[type]=fn}});
+  context.prepareCoursePhoto=()=>({width:300,move:dx=>panel.style.transform=`translateX(${dx}px)`,settle:delta=>{panel.style.transform='';if(delta){if(hero)context.changeHero(button,delta);else context.changeCover(button,delta);}}});
   vm.runInContext(source.slice(source.indexOf('  function changeHero('),source.indexOf('  const stopTime=')),context);
   const event=(x,y=0)=>({target:{closest:()=>button},button:0,isPrimary:true,pointerId:1,clientX:x,clientY:y,cancelable:true,preventDefault(){}});
   const swipe=(x,y=0,end='pointerup')=>{listeners.pointerdown(event(0));listeners.pointermove(event(x,y));listeners[end](event(x,y));};
   swipe(-80);
-  assert.equal(image.src,'b');assert.deepEqual(active,[false,true,false]);
+  assert.equal(panel.outerHTML,'b:b 표지');assert.deepEqual(active,[false,true,false]);
   assert.match(attributes['aria-label'],/2 \/ 3/);
   assert(context.suppressClickUntil>Date.now());
-  swipe(80);assert.equal(image.src,'a');
-  swipe(80);assert.equal(image.src,'c');
-  swipe(-80,100);assert.equal(image.src,'c');
-  swipe(-15);assert.equal(image.src,'c');
-  swipe(-80,0,'pointercancel');assert.equal(image.src,'c');
-  assert.equal(image.style.transform,'');
+  swipe(80);assert.equal(panel.outerHTML,'a:a 표지');
+  swipe(80);assert.equal(panel.outerHTML,'c:c 표지');
+  swipe(-80,100);assert.equal(panel.outerHTML,'c:c 표지');
+  swipe(-15);assert.equal(panel.outerHTML,'c:c 표지');
+  swipe(-80,0,'pointercancel');assert.equal(panel.outerHTML,'c:c 표지');
+  context.performance.now=()=>clock+=1;
+  swipe(-20);assert.equal(panel.outerHTML,'a:a 표지','a short fast flick advances like the home carousel');
+  assert.equal(panel.style.transform,'');
+  hero=false;swipe(-80);assert.equal(coverMoves,1);
+  swipe(80);assert.equal(coverMoves,0);
+  swipe(-80,100);assert.equal(coverMoves,0);
+  const wheelMoves=[];context.slideCoursePhoto=(_button,delta)=>wheelMoves.push(delta);
+  listeners.wheel({...event(0),deltaX:80,deltaY:2});
+  context.performance.now=()=>clock+=500;
+  listeners.wheel({...event(0),deltaX:-80,deltaY:2});
+  listeners.wheel({...event(0),deltaX:2,deltaY:80});
+  assert.deepEqual(wheelMoves,[1,-1],'horizontal trackpad input changes photos while vertical scrolling is left alone');
+});
+
+test('cover panels limit multiple portraits and use the same image behind a single cover',()=>{
+  const context=vm.createContext({thumbnail:p=>p.photo,coverIndices:new Map(),esc:String});
+  vm.runInContext(source.slice(source.indexOf('  const coverPhotos='),source.indexOf('  function selectCurrentStop')),context);
+  const photos=['https://example.test/a.jpg','https://example.test/b.jpg','https://example.test/c.jpg','https://example.test/d.jpg'];
+  context.place={photo:photos[0],sourceItem:{photos}};
+  assert.equal(vm.runInContext('coverPhotos(place).length',context),3);
+  const markup=context.coverPanel(photos,'장소');
+  assert.equal((markup.match(/class="cx-photo-tile"/g)||[]).length,3);
+  const single=context.coverPanel([photos[0]],'장소');
+  assert.match(single,/is-single/);
+  assert.equal((single.match(/https:\/\/example.test\/a.jpg/g)||[]).length,2);
+});
+
+test('timeline selection updates both the current row and the mounted map selection',()=>{
+  const current=[],past=[],aria=[];
+  const rows=['a','b','c'].map((id,i)=>({dataset:{courseId:id},classList:{toggle(name,value){(name==='is-current'?current:past)[i]=value;}},querySelector:()=>({setAttribute(_name,value){aria[i]=value;},removeAttribute(){aria[i]=null;}})}));
+  let updates=0;
+  const context=vm.createContext({currentStopId:null,updateCourseMapSelection:()=>updates++,document:{querySelectorAll:()=>rows}});
+  vm.runInContext(source.slice(source.indexOf('  function selectCurrentStop('),source.indexOf('  // Several stops')),context);
+  context.selectCurrentStop('b');
+  assert.equal(context.currentStopId,'b');assert.equal(updates,1);
+  assert.deepEqual(current,[false,true,false]);assert.deepEqual(past,[true,false,false]);assert.equal(aria[1],'step');
 });

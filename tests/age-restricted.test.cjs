@@ -43,6 +43,7 @@ test('failed posts have distinct reasons and practical actions',()=>{
   const state=a.failure({analysisFailureCode:code});assert.equal(state.kind,kind);assert(state.actionLabel);
  }
  assert.equal(a.failure({contentKind:'unknown',status:'needs_review',extractionNotes:['정확한 원인 없음']}).kind,'unknown');
+ for(const status of ['collection_failed','extraction_failed','classification_failed'])assert.equal(a.failure({status}).kind,'unknown');
  assert.equal(a.failure({status:'pending'}),null);
 });
 test('every partially analyzed post retains its result screen even with failure notes',()=>{

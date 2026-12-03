@@ -28,7 +28,7 @@
   let courses=[],course={id:newId(),title:'새 코스',date:today,days:[[]]},draft=null;
   let pickerOpen=false,courseMap=null,editing=false,courseOrigin='courses',pickRange='all',freshCourse=false,aiRecommending=false,aiController=null; // 2026-11-10 지도에서 열면 뒤로가기는 지도로
   const thumbnailMaps=[];
-  let currentStopId=null,heroIndex=0;
+  let currentStopId=null,heroIndex=0,updateCourseMapSelection=null;
   const coverIndices=new Map();
   try {
     const stored=PM_ENV.development?null:localStorage.getItem(storageKey);
@@ -70,19 +70,25 @@
   // 장소 사진이 '사진 없음' 자리표시이면 게시물 대표 사진을 써요
   const thumbnail=item=>{const own=item.photo&&item.photo!==PM_ENV.placeholderImage?item.photo:'';return own||(typeof libPhoto==='function'?libPhoto(item.sourceItem):'')||PM_ENV.placeholderImage;};
   const coverPhotos=place=>{
-    const photos=[thumbnail(place),...(Array.isArray(place.sourceItem?.photos)?place.sourceItem.photos:[])];
-    const unique=[...new Set(photos.filter(src=>typeof src==='string'&&/^(https?:|data:image\/)/.test(src)))];
-    return unique.length?unique.slice(0,20):[thumbnail(place)];
+    const post=place.sourceItem,lead=post&&((typeof libPhoto==='function'?libPhoto(post):'')||post.photo);
+    // The gallery already contains the cover at its own size/encoding.
+    const gallery=(Array.isArray(post?.photos)?post.photos:[]).filter(src=>typeof src==='string'&&/^(https?:|data:image\/)/.test(src));
+    const unique=[...new Set(gallery.length?gallery:[lead||thumbnail(place)])];
+    return unique.length?unique.slice(0,3):[thumbnail(place)];
   };
+  function coverPanel(photos,label){
+    const visible=photos.slice(0,3);
+    return `<span class="cx-photo-panel${visible.length===1?' is-single':' is-multiple'}"><img class="cx-photo-backdrop" src="${esc(visible[0])}" alt="" aria-hidden="true" draggable="false"><span class="cx-photo-strip" style="--cover-count:${visible.length}">${visible.map((src,i)=>`<span class="cx-photo-tile"><img class="cx-stop-photo" src="${esc(src)}" alt="${esc(label)}${visible.length>1?` ${i+1}`:''}" draggable="false"></span>`).join('')}</span></span>`;
+  }
   const coverMarkup=place=>{
     const photos=coverPhotos(place),index=(coverIndices.get(place.id)||0)%photos.length;
-    return `<button type="button" class="cx-cover" data-course-photo-next="${esc(place.id)}" aria-label="${esc(place.title)} 사진 ${index+1} / ${photos.length}${photos.length>1?', 다음 사진 보기':''}"><img class="cx-stop-photo" src="${esc(photos[index])}" alt="" draggable="false"><span class="cx-cover-dots" aria-hidden="true">${photos.map((_,i)=>`<i class="${i===index?'is-active':''}"></i>`).join('')}</span></button>`;
+    return `<button type="button" class="cx-cover" data-course-photo-next="${esc(place.id)}" aria-label="${esc(place.title)} 사진 ${index+1} / ${photos.length}${photos.length>1?', 다음 사진 보기':''}">${coverPanel([photos[index]],`${place.title} 사진`)}<span class="cx-cover-dots" aria-hidden="true">${photos.map((_,i)=>`<i class="${i===index?'is-active':''}"></i>`).join('')}</span></button>`;
   };
   function changeCover(button,delta=1){
     const place=findPlace(button.dataset.coursePhotoNext);if(!place)return;
     const photos=coverPhotos(place),index=((coverIndices.get(place.id)||0)+delta+photos.length)%photos.length;
     coverIndices.set(place.id,index);
-    button.querySelector('img').src=photos[index];
+    button.querySelector('.cx-photo-panel').outerHTML=coverPanel([photos[index]],`${place.title} 사진`);
     button.querySelectorAll('.cx-cover-dots i').forEach((dot,i)=>dot.classList.toggle('is-active',i===index));
     button.setAttribute('aria-label',`${place.title} 사진 ${index+1} / ${photos.length}${photos.length>1?', 다음 사진 보기':''}`);
   }
@@ -90,53 +96,143 @@
     const rows=[...document.querySelectorAll('.cx-timeline .course-row')],index=rows.findIndex(row=>row.dataset.courseId===id);
     if(index<0)return;currentStopId=id;
     rows.forEach((row,i)=>{row.classList.toggle('is-current',i===index);row.classList.toggle('is-past',i<index);const button=row.querySelector('[data-course-current]');if(i===index)button.setAttribute('aria-current','step');else button.removeAttribute('aria-current');});
+    updateCourseMapSelection?.();
   }
-  const heroPhotos=places=>[...new Set(places.flatMap(coverPhotos).filter(src=>src!==PM_ENV.placeholderImage))].slice(0,20);
+  // Several stops may come from one post; show that post only once in the hero.
+  const heroPlaces=places=>{
+    const seen=new Set();
+    return places.filter(place=>{
+      const post=place.sourceItem;
+      const code=String(post?.url||'').match(/^https?:\/\/(?:www\.)?instagram\.com\/(?:p|reel|tv)\/([A-Za-z0-9_-]+)/i)?.[1];
+      const source=place.sourceBackendId??post?.backendId??place.sourceId??post?.id;
+      const key=code?`instagram:${code}`:source!=null?`post:${source}`:place.id??place;
+      if(seen.has(key))return false;
+      seen.add(key);return true;
+    });
+  };
+  const heroPhotos=places=>heroPlaces(places).map(coverPhotos);
   const courseIntro=places=>course.aiReason||(places.length?`${places.slice(0,3).map(place=>place.title).join(', ')}${places.length>3?' 등':''} ${places.length}곳을 담은 코스예요. 아래 지도에서 이동 경로를 확인하고, 정한 순서대로 저장해 둔 장소들을 만나 보세요.`:'방문하고 싶은 장소를 추가하면 코스의 표지와 이동 경로가 함께 채워져요.');
   function heroMarkup(places){
-    const photos=heroPhotos(places);heroIndex=photos.length?heroIndex%photos.length:0;
-    return `<section class="cx-overview" aria-label="코스 소개">${photos.length?`<button type="button" class="cx-hero-cover" data-course-hero-next aria-label="코스 표지 ${heroIndex+1} / ${photos.length}${photos.length>1?', 다음 사진 보기':''}"><img src="${esc(photos[heroIndex])}" alt="코스에 담긴 장소 표지" draggable="false"><span class="cx-cover-dots" aria-hidden="true">${photos.map((_,i)=>`<i class="${i===heroIndex?'is-active':''}"></i>`).join('')}</span></button>`:`<div class="cx-hero-empty">${icon('image')}<span>장소를 담아 코스 표지를 채워 보세요.</span></div>`}
+    const representatives=heroPlaces(places),photos=heroPhotos(representatives);heroIndex=photos.length?heroIndex%photos.length:0;
+    return `<section class="cx-overview" aria-label="코스 소개">${photos.length?`<div class="cx-hero-carousel" style="--hero-max-covers:${Math.max(...photos.map(group=>group.length))}" role="group" aria-label="장소별 대표 사진"><button type="button" class="cx-hero-cover" data-course-hero-next aria-label="코스 표지 ${heroIndex+1} / ${photos.length}${photos.length>1?', 다음 사진 보기':''}">${coverPanel(photos[heroIndex],`${representatives[heroIndex].title} 표지`)}<span class="cx-cover-dots" aria-hidden="true">${photos.map((_,i)=>`<i class="${i===heroIndex?'is-active':''}"></i>`).join('')}</span></button>${photos.length>1?`<button type="button" class="cx-hero-nav is-prev" data-course-hero-step="-1" aria-label="이전 장소 대표 사진">${icon('back')}</button><button type="button" class="cx-hero-nav is-next" data-course-hero-step="1" aria-label="다음 장소 대표 사진">${icon('back')}</button>`:''}</div>`:`<div class="cx-hero-empty">${icon('image')}<span>장소를 담아 코스 표지를 채워 보세요.</span></div>`}
       <div class="cx-overview-meta"><span>${icon('route')}장소 ${places.length}곳</span><label>${icon('calendar')}<input type="date" data-course-field="date" aria-label="코스 날짜" value="${esc(course.date)}"></label></div>
       <p class="cx-overview-description">${esc(courseIntro(places))}</p>
     </section>`;
   }
+  const coursePhotoMotions=new WeakMap();
+  function coursePhotoPages(button){
+    if(button.hasAttribute('data-course-hero-next')){
+      const places=heroPlaces(dayStops().map(stop=>findPlace(stop.id)).filter(Boolean));
+      return {index:heroIndex,photos:heroPhotos(places),labels:places.map(place=>`${place.title} 표지`)};
+    }
+    const place=findPlace(button.dataset.coursePhotoNext);if(!place)return null;
+    const photos=coverPhotos(place);
+    return {index:coverIndices.get(place.id)||0,photos:photos.map(photo=>[photo]),labels:photos.map(()=>`${place.title} 사진`)};
+  }
+  function prepareCoursePhoto(button){
+    const existing=coursePhotoMotions.get(button);if(existing)return existing;
+    const pages=coursePhotoPages(button),current=button.querySelector('.cx-photo-panel');
+    if(!current||!pages||pages.photos.length<2)return null;
+    const width=button.clientWidth;if(!width)return null;
+    const panels=[{node:current,offset:0}];
+    for(const offset of [-1,1]){
+      const index=(pages.index+offset+pages.photos.length)%pages.photos.length;
+      button.insertAdjacentHTML('beforeend',coverPanel(pages.photos[index],pages.labels[index]));
+      const node=button.lastElementChild;
+      node.classList.add('cx-photo-preview');node.setAttribute('aria-hidden','true');
+      panels.push({node,offset});
+    }
+    let frame=null,delta=0,finished=false;
+    const motion={width,dx:0,settling:false,
+      move(dx){
+        motion.dx=Math.max(-width,Math.min(width,dx));
+        panels.forEach(({node,offset})=>{node.style.transform=`translate3d(${motion.dx+offset*width}px,0,0)`;});
+      },
+      finish(){
+        if(finished)return;finished=true;
+        if(frame!==null)cancelAnimationFrame(frame);
+        panels.filter(panel=>panel.offset).forEach(({node})=>node.remove());
+        current.style.transform='';coursePhotoMotions.delete(button);
+        if(delta&&button.isConnected&&page==='course'){
+          if(button.hasAttribute('data-course-hero-next'))changeHero(button,delta);
+          else changeCover(button,delta);
+        }
+      },
+      settle(step){
+        if(motion.settling)return;motion.settling=true;delta=Math.sign(step);
+        const from=motion.dx,to=-delta*width,distance=Math.abs(to-from);
+        if(distance<.5||matchMedia('(prefers-reduced-motion: reduce)').matches){motion.finish();return;}
+        // Match the home carousel's cubic ease-out and distance-based 520ms timing.
+        const duration=520*Math.min(1,.55+distance/width*.45),start=performance.now();
+        const tick=now=>{
+          if(!button.isConnected||page!=='course'){delta=0;motion.finish();return;}
+          const t=Math.min(1,(now-start)/duration),eased=1-Math.pow(1-t,3);
+          motion.move(from+(to-from)*eased);
+          if(t<1)frame=requestAnimationFrame(tick);else motion.finish();
+        };
+        frame=requestAnimationFrame(tick);
+      }
+    };
+    coursePhotoMotions.set(button,motion);motion.move(0);return motion;
+  }
+  function slideCoursePhoto(button,delta=1){
+    coursePhotoMotions.get(button)?.finish();
+    prepareCoursePhoto(button)?.settle(delta);
+  }
   function changeHero(button,delta=1){
-    const photos=heroPhotos(dayStops().map(stop=>findPlace(stop.id)).filter(Boolean));if(!photos.length)return;
+    const places=heroPlaces(dayStops().map(stop=>findPlace(stop.id)).filter(Boolean)),photos=heroPhotos(places);if(!photos.length)return;
     heroIndex=(heroIndex+delta+photos.length)%photos.length;
-    button.querySelector('img').src=photos[heroIndex];
+    button.querySelector('.cx-photo-panel').outerHTML=coverPanel(photos[heroIndex],`${places[heroIndex].title} 표지`);
     button.querySelectorAll('.cx-cover-dots i').forEach((dot,i)=>dot.classList.toggle('is-active',i===heroIndex));
     button.setAttribute('aria-label',`코스 표지 ${heroIndex+1} / ${photos.length}${photos.length>1?', 다음 사진 보기':''}`);
   }
   let heroSwipe=null;
   document.addEventListener('pointerdown',event=>{
-    const button=event.target.closest('[data-course-hero-next]');
+    const button=event.target.closest('[data-course-hero-next],[data-course-photo-next]');
     if(page!=='course'||!button||event.button!==0||event.isPrimary===false)return;
-    heroSwipe={button,id:event.pointerId,x:event.clientX,y:event.clientY,dragged:false};
-    button.setPointerCapture(event.pointerId);
+    coursePhotoMotions.get(button)?.finish();
+    heroSwipe={button,id:event.pointerId,x:event.clientX,y:event.clientY,dragged:false,motion:null,hist:[[performance.now(),event.clientX]]};
   });
   document.addEventListener('pointermove',event=>{
     const swipe=heroSwipe;if(!swipe||swipe.id!==event.pointerId)return;
     const dx=event.clientX-swipe.x,dy=event.clientY-swipe.y;
     if(!swipe.dragged&&Math.abs(dy)>Math.max(8,Math.abs(dx))){heroSwipe=null;return;}
-    if(Math.abs(dx)>8&&Math.abs(dx)>Math.abs(dy))swipe.dragged=true;
+    if(!swipe.dragged&&Math.abs(dx)>8&&Math.abs(dx)>Math.abs(dy)){
+      swipe.motion=prepareCoursePhoto(swipe.button);
+      if(!swipe.motion){heroSwipe=null;return;}
+      swipe.dragged=true;
+      try{swipe.button.setPointerCapture(event.pointerId);}catch{}
+    }
     if(swipe.dragged){
-      swipe.button.querySelector('img').style.transform=`translateX(${dx}px)`;
+      swipe.motion.move(dx);
+      swipe.hist.push([performance.now(),event.clientX]);if(swipe.hist.length>6)swipe.hist.shift();
       if(event.cancelable)event.preventDefault();
     }
-  });
+  },{passive:false});
   function endHeroSwipe(event,cancelled=false){
     const swipe=heroSwipe;if(!swipe||swipe.id!==event.pointerId)return;
     heroSwipe=null;
-    swipe.button.querySelector('img').style.transform='';
     if(swipe.dragged){
       suppressClickUntil=Date.now()+350;
-      const dx=event.clientX-swipe.x;
-      if(!cancelled&&swipe.button.isConnected&&Math.abs(dx)>=32)changeHero(swipe.button,dx<0?1:-1);
+      const dx=event.clientX-swipe.x,[time,x]=swipe.hist[0];
+      const velocity=(event.clientX-x)/Math.max(1,performance.now()-time);
+      const advance=!cancelled&&swipe.button.isConnected&&(Math.abs(dx)>swipe.motion.width*.18||Math.abs(velocity)>.35);
+      swipe.motion.settle(advance?(Math.abs(velocity)>.35?velocity<0?1:-1:dx<0?1:-1):0);
     }
   }
   document.addEventListener('pointerup',event=>endHeroSwipe(event));
   document.addEventListener('pointercancel',event=>endHeroSwipe(event,true));
   document.addEventListener('lostpointercapture',event=>endHeroSwipe(event,true));
+  let photoWheel=null,photoWheelDistance=0,photoWheelLock=0;
+  document.addEventListener('wheel',event=>{
+    const button=event.target.closest('[data-course-hero-next],[data-course-photo-next]');
+    if(page!=='course'||!button||Math.abs(event.deltaX)<=Math.abs(event.deltaY))return;
+    if(event.cancelable)event.preventDefault();
+    const now=performance.now();if(now<photoWheelLock)return;
+    if(photoWheel!==button){photoWheel=button;photoWheelDistance=0;}
+    photoWheelDistance+=event.deltaX;
+    if(Math.abs(photoWheelDistance)>40){slideCoursePhoto(button,photoWheelDistance>0?1:-1);photoWheelDistance=0;photoWheelLock=now+450;}
+  },{passive:false});
   const stopTime=()=>{const last=dayStops().at(-1)?.time||'08:30';const [h,m]=last.split(':').map(Number);const total=Math.min(h*60+m+90,23*60+45);return `${String(Math.floor(total/60)).padStart(2,'0')}:${String(total%60).padStart(2,'0')}`};
   const coordinates=item=>item.lat!=null&&item.lng!=null?[item.lat,item.lng]:undefined;
   const mapPlace=place=>({lat:place.lat,lng:place.lng,
@@ -184,10 +280,42 @@
       if(label)label.textContent=legs.length?`도보 경로 ${legs.length}/${results.length}구간 표시`:'도보 경로를 불러오지 못했어요';
       if(note&&map===courseMap)note.innerHTML=`일부 보행 경로를 불러오지 못했어요. <button type="button" data-course-route-retry>다시 시도</button>`;
     }
+    return legs.map(leg=>leg.path);
+  }
+  // Choose cover positions in screen space, away from route segments and every stop dot.
+  function coursePhotoLayout(points,routes,width,height,size=48){
+    const boxes=[],half=size/2,pad=8;
+    const contains=(box,p,margin=0)=>p.x>=box.x-margin&&p.x<=box.x+size+margin&&p.y>=box.y-margin&&p.y<=box.y+size+margin;
+    const hits=(a,b,box)=>{
+      let near=0,far=1;
+      for(const axis of ['x','y']){
+        const delta=b[axis]-a[axis],min=box[axis]-5,max=box[axis]+size+5;
+        if(Math.abs(delta)<.001){if(a[axis]<min||a[axis]>max)return false;continue;}
+        const t1=(min-a[axis])/delta,t2=(max-a[axis])/delta;
+        near=Math.max(near,Math.min(t1,t2));far=Math.min(far,Math.max(t1,t2));
+        if(near>far)return false;
+      }
+      return true;
+    };
+    return points.map((point,index)=>{
+      if(point.x<0||point.x>width||point.y<0||point.y>height)return {x:point.x-half,y:point.y-half};
+      const candidates=[];
+      for(const gap of [12,24,36])for(let turn=0;turn<8;turn++){
+        const angle=(turn+(index%2?0:4))*Math.PI/4,distance=half+gap;
+        const box={x:Math.max(pad,Math.min(width-size-pad,point.x+Math.cos(angle)*distance-half)),y:Math.max(pad,Math.min(height-size-pad,point.y+Math.sin(angle)*distance-half))};
+        const overlaps=boxes.filter(other=>box.x<other.x+size+8&&box.x+size+8>other.x&&box.y<other.y+size+8&&box.y+size+8>other.y).length;
+        const coveredDots=points.filter(p=>contains(box,p,8)).length;
+        const coveredLines=routes.reduce((count,path)=>count+path.slice(1).filter((p,i)=>hits(path[i],p,box)).length,0);
+        const travel=Math.hypot(box.x+half-point.x,box.y+half-point.y);
+        candidates.push({...box,score:coveredDots*1000000+overlaps*100000+coveredLines*10000+travel});
+      }
+      candidates.sort((a,b)=>a.score-b.score);
+      const best=candidates[0];boxes.push(best);return {x:best.x,y:best.y};
+    });
   }
   // 지도 화면의 장소 핀과 같은 원형 사진 핀 + 순서 번호
   // 사진은 잘리지 않게 원 안에 전부 보이고(contain), 남는 자리는 같은 사진을 흐리게 채워요 (지도 화면 핀과 같은 방식)
-  const photoPin=(place,index,size)=>{const src=esc(thumbnail(place));return `<span class="course-photo-pin is-${size}"><span class="course-photo-pin-img"><img class="course-photo-pin-back" src="${src}" alt=""><img class="course-photo-pin-front" src="${src}" alt=""></span><i>${index+1}</i></span>`;};
+  const photoPin=(place,index,size)=>{const src=esc(thumbnail(place));return `<span class="course-photo-pin is-${size}"><span class="course-photo-pin-img"><img class="course-photo-pin-front" src="${src}" alt=""></span></span>`;};
   const previewPhoto=place=>`<span class="course-preview-photo"><img src="${esc(thumbnail(place))}" alt=""></span>`;
   function previewPhotoAnchor(map,point,index){
     const size=map.getSize(),pixel=map.latLngToContainerPoint(point),photo=28,gap=9;
@@ -318,23 +446,47 @@
       map.attributionControl.remove();
     });
   };
-  window.unmountCourseMap=()=>{if(courseMap){courseMap.remove();courseMap=null}};
+  window.unmountCourseMap=()=>{updateCourseMapSelection=null;if(courseMap){courseMap.remove();courseMap=null}};
   window.mountCourseMap=()=>{
     window.unmountCourseMap();
     if(!window.L||!document.getElementById('course-map'))return;
     courseMap=L.map('course-map',{zoomControl:false,attributionControl:false,scrollWheelZoom:false,zoomAnimation:false,dragging:true,keyboard:false}).setView([37.5665,126.978],14);
     const map=courseMap;
     L.control.zoom({position:'bottomleft',zoomInTitle:'지도 확대',zoomOutTitle:'지도 축소',zoomInText:icon('plus'),zoomOutText:'<svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14"/></svg>'}).addTo(courseMap);
-    const points=[],ink=cssVar('--color-on-surface');
+    const points=[],ink=cssVar('--color-secondary');
     const stops=sameMapRegion(dayStops().map((stop,index)=>({place:findPlace(stop.id),index})).filter(({place})=>place));
     stops.forEach(({place,index})=>{const point=coordinates(place);if(!point)return;points.push({point,place,index})});
     // 사진 핀 아래로 이동 경로(방문 순서대로 잇는 선)와 장소 점을 그려요
-    if(points.length>1)drawWalkingRoute(courseMap,points.map(p=>p.point),{color:ink,weight:2.5,opacity:.85,lineJoin:'round',lineCap:'round'},course.id,()=>courseMap===map);
-    points.forEach(({point})=>L.circleMarker(point,{radius:3.5,weight:0,fillColor:ink,fillOpacity:1,interactive:false}).addTo(courseMap));
-    points.forEach(({point,place,index})=>L.marker(point,{keyboard:true,title:`${index+1}. ${place.title} 상세 보기`,alt:`${index+1}번째 ${place.title}`,riseOnHover:true,icon:L.divIcon({className:'course-photo-marker is-clickable',html:photoPin(place,index,'md'),iconSize:[48,48],iconAnchor:[24,24]})}).on('click',event=>openStopDetail(place,event.originalEvent?.target)).addTo(courseMap));
-    if(points.length>1)courseMap.fitBounds(points.map(p=>p.point),{padding:[44,44],maxZoom:16});
+    let routePaths=[];
+    const photoIcon=(place,index,anchor=[24,24])=>L.divIcon({className:'course-photo-marker is-clickable',html:photoPin(place,index,'md'),iconSize:[48,48],iconAnchor:anchor});
+    const pointPane=map.createPane('course-points');pointPane.style.zIndex='450';pointPane.style.pointerEvents='none';
+    const halos=points.map(({point})=>L.circleMarker(point,{pane:'course-points',radius:9,weight:0,fillColor:'#fff',fillOpacity:.96,interactive:false,className:'course-point-halo'}).addTo(map));
+    const dots=points.map(({point})=>L.circleMarker(point,{pane:'course-points',radius:3.5,weight:0,fillColor:'#333333',fillOpacity:1,interactive:false}).addTo(map));
+    const photos=points.map(({point,place,index})=>L.marker(point,{keyboard:true,title:`${index+1}. ${place.title} 상세 보기`,alt:`${index+1}번째 ${place.title}`,riseOnHover:true,icon:photoIcon(place,index)}).on('click',event=>openStopDetail(place,event.originalEvent?.target)).addTo(map));
+    updateCourseMapSelection=()=>{
+      const selected=currentStopId||points[0]?.place.id;
+      photos.forEach((marker,i)=>{
+        const active=points[i].place.id===selected,element=marker.getElement();
+        element?.classList.toggle('is-current',active);
+        if(active)element?.setAttribute('aria-current','location');else element?.removeAttribute('aria-current');
+        marker.setZIndexOffset(active?1000:0);
+        halos[i].setRadius(active?11:9);halos[i].setStyle({fillOpacity:active?1:.96});
+        dots[i].setRadius(active?4:3.5);
+      });
+    };
+    function positionPhotos(){
+      if(courseMap!==map)return;
+      const size=map.getSize(),pixels=points.map(p=>map.latLngToContainerPoint(p.point));
+      const layout=coursePhotoLayout(pixels,routePaths.map(path=>path.map(point=>map.latLngToContainerPoint(point))),size.x,size.y);
+      photos.forEach((marker,i)=>marker.setIcon(photoIcon(points[i].place,points[i].index,[pixels[i].x-layout[i].x,pixels[i].y-layout[i].y])));
+      updateCourseMapSelection?.();
+    }
+    map.on('moveend zoomend resize',positionPhotos);
+    if(points.length>1)drawWalkingRoute(map,points.map(p=>p.point),{color:ink,weight:1.5,opacity:1,lineJoin:'round',lineCap:'round',padding:[56,56]},course.id,()=>courseMap===map).then(paths=>{if(courseMap===map){routePaths=paths||[];positionPhotos();}});
+    if(points.length>1)courseMap.fitBounds(points.map(p=>p.point),{padding:[56,56],maxZoom:16});
     else if(points.length===1)courseMap.setView(points[0].point,15);
     window.attachPinmapBasemap(courseMap);
+    positionPhotos();
     requestAnimationFrame(()=>courseMap?.invalidateSize());
   };
   const renderInPlace=()=>{const y=window.scrollY;render();window.scrollTo(0,y);requestAnimationFrame(()=>window.scrollTo(0,y))};
@@ -416,8 +568,8 @@
   document.addEventListener('contextmenu',event=>{if(event.target.closest('.course-card,[data-course-drag]'))event.preventDefault()});
   document.addEventListener('click',event=>{if(Date.now()<suppressClickUntil){event.preventDefault();event.stopImmediatePropagation()}},true);
   document.addEventListener('keydown',event=>{
-    const hero=event.target.closest('[data-course-hero-next]');if(hero&&['ArrowLeft','ArrowRight'].includes(event.key)){event.preventDefault();changeHero(hero,event.key==='ArrowLeft'?-1:1);return;}
-    const cover=event.target.closest('[data-course-photo-next]');if(cover&&['ArrowLeft','ArrowRight'].includes(event.key)){event.preventDefault();changeCover(cover,event.key==='ArrowLeft'?-1:1);return;}
+    const hero=event.target.closest('[data-course-hero-next]');if(hero&&['ArrowLeft','ArrowRight'].includes(event.key)){event.preventDefault();slideCoursePhoto(hero,event.key==='ArrowLeft'?-1:1);return;}
+    const cover=event.target.closest('[data-course-photo-next]');if(cover&&['ArrowLeft','ArrowRight'].includes(event.key)){event.preventDefault();slideCoursePhoto(cover,event.key==='ArrowLeft'?-1:1);return;}
     const card=event.target.closest('.course-card,[data-course-drag]');if(!card||event.target!==card)return;
     const handle=card.hasAttribute('data-course-drag');
     if(event.key==='Enter'||event.key===' '){event.preventDefault();if(!handle&&!editing){openStopDetail(findPlace(card.dataset.courseStop),card);return;}enterEdit();}
@@ -452,8 +604,9 @@
       return;
     }
     if(page!=='course')return;
-    const hero=event.target.closest('[data-course-hero-next]');if(hero){changeHero(hero);return;}
-    const cover=event.target.closest('[data-course-photo-next]');if(cover){changeCover(cover);return;}
+    const heroStep=event.target.closest('[data-course-hero-step]');if(heroStep){slideCoursePhoto(heroStep.closest('.cx-hero-carousel').querySelector('[data-course-hero-next]'),Number(heroStep.dataset.courseHeroStep));return;}
+    const hero=event.target.closest('[data-course-hero-next]');if(hero){slideCoursePhoto(hero);return;}
+    const cover=event.target.closest('[data-course-photo-next]');if(cover){slideCoursePhoto(cover);return;}
     const current=event.target.closest('[data-course-current]');if(current){selectCurrentStop(current.dataset.courseCurrent);return;}
     if(event.target.closest('[data-course-tip-next]')){const button=event.target.closest('[data-course-tip-next]'),slides=[...document.querySelectorAll('[data-course-tip]')],current=slides.findIndex(slide=>!slide.hidden),next=(current+1)%slides.length;slides.forEach((slide,index)=>slide.hidden=index!==next);[...button.children].forEach((dot,index)=>dot.classList.toggle('is-active',index===next));button.setAttribute('aria-label',`코스 안내 ${next+1} / ${slides.length}, 다음 안내 보기`);return;}
     if(event.target.closest('[data-course-route-retry]')){window.mountCourseMap();return;}

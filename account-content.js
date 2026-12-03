@@ -32,7 +32,7 @@ function pinmapAccountItem(record, id) {
     ? record.content_kind : events.length && places.length ? 'mixed' : events.length ? 'event' : places.length ? 'place' : 'unknown';
   const hasEvents = events.length > 0 || kind === 'event' || kind === 'mixed';
   const classification = record.classification;
-  const purchaseProducts=(Array.isArray(classification?.products)?classification.products:[]).slice(0,3).map(product=>({
+  const purchaseProducts=(Array.isArray(classification?.products)?classification.products:[]).slice(0,20).map(product=>({
     name:text(product?.name,80),price:text(product?.price,40),
     url:/^https?:\/\//i.test(text(product?.url,250))?text(product.url,250):''
   })).filter(product=>product.name||product.price);
