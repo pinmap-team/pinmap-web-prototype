@@ -75,8 +75,8 @@ test('AI collection grid shows three rows until expanded, then keeps manual fold
  vm.runInContext(source.slice(start,end)+'\nthis.build=accountResultCards;',ctx);
  let html=ctx.build();
  assert.equal((html.split('id="cf-ai-grid">')[1].split('</div>')[0].match(/<folder /g)||[]).length,6);
- assert.match(html,/전체 컬렉션 더보기/);
- assert.ok(html.indexOf('전체 컬렉션 더보기')<html.indexOf('data-action="newfolder"'));
+ assert.match(html,/컬렉션 더보기/);
+ assert.ok(html.indexOf('컬렉션 더보기')<html.indexOf('data-action="newfolder"'));
  ctx.cfAiExpanded=true;html=ctx.build();
  assert.equal((html.split('id="cf-ai-grid">')[1].split('</div>')[0].match(/<folder /g)||[]).length,9);
  assert.match(html,/aria-expanded="true">접기/);

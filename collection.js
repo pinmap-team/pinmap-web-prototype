@@ -232,7 +232,7 @@ const accountResultCards = function(){
   const aiTiles=[...allFolder,...grouped(ai)];
   const manualTiles=[...addTile,...grouped(manual)];
   const visibleAiTiles=!q&&!cfAiExpanded?aiTiles.slice(0,6):aiTiles;
-  const aiMore=!q&&aiTiles.length>6?`<button type="button" class="cf-ai-more" data-action="cfaitoggle" aria-controls="cf-ai-grid" aria-expanded="${cfAiExpanded}">${cfAiExpanded?'접기':'전체 컬렉션 더보기'}${icon('chevron')}</button>`:'';
+  const aiMore=!q&&aiTiles.length>6?`<button type="button" class="cf-ai-more" data-action="cfaitoggle" aria-controls="cf-ai-grid" aria-expanded="${cfAiExpanded}">${cfAiExpanded?'접기':'컬렉션 더보기'}${icon('chevron')}</button>`:'';
   const grid=aiTiles.length||manualTiles.length?`<div class="cf-grid" id="cf-ai-grid">${visibleAiTiles.join('')}</div>${aiMore}${!q?`<div class="cf-folder-divider" role="separator" aria-label="직접 추가한 컬렉션"></div><div class="cf-grid cf-grid-manual">${manualTiles.join('')}</div>`:''}`:'';
   if (!q) return cfFolderToolbar() + grid;
   if (!list.length) return cfEmpty('search', '찾는 콘텐츠가 없어요', '다른 키워드나 카테고리로 다시 찾아 보세요.', `<button class="tonal" data-action="resetfilter">전체 컬렉션 보기</button>`);
