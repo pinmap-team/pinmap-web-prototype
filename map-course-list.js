@@ -1,4 +1,4 @@
-/* Date and category summaries shared by the map course list. */
+/* Date and place-count summaries shared by course lists. */
 const PinmapMapCourseList = (() => {
   const utcDay = value => {
     const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(value || ''));
@@ -24,11 +24,11 @@ const PinmapMapCourseList = (() => {
     };
   };
   const card = (saved, escape, { source = 'map', selected = false } = {}) => {
-    const categoryText = categories(saved.places).join(' · ');
+    const placeCountText = `장소 ${saved.places.length}곳`;
     const dayLabel = dDay(saved.daysUntil);
-    const accessibleLabel = [saved.title, dayLabel, categoryText, `장소 ${saved.places.length}곳 코스 열기`].filter(Boolean).join(', ');
+    const accessibleLabel = [saved.title, dayLabel, `${placeCountText} 코스 열기`].filter(Boolean).join(', ');
     const action = source === 'saved' ? `data-course-open="${escape(saved.id)}"` : `data-lm="open-course" data-course-id="${escape(saved.id)}"`;
-    return `<button type="button" class="lm-drawn-course-card${selected?' is-selected':''}" ${action} aria-label="${escape(accessibleLabel)}"><span class="lm-drawn-course-copy"><strong>${escape(saved.title)}</strong><span class="lm-drawn-course-date"><small>${escape(saved.date.replace(/-/g,'/'))}</small>${dayLabel?`<b>${escape(dayLabel)}</b>`:''}</span><span class="lm-drawn-course-categories" title="${escape(categoryText)}">${escape(categoryText||'장소 분류 없음')}</span></span><span class="lm-drawn-course-map course-map-pattern${saved.places.some(place=>place.lat!=null&&place.lng!=null)?'':' is-empty'}" data-course-map="${escape(saved.id)}" role="img" aria-label="${escape(saved.title)} 경로 미리보기"></span></button>`;
+    return `<button type="button" class="lm-drawn-course-card${selected?' is-selected':''}" ${action} aria-label="${escape(accessibleLabel)}"><span class="lm-drawn-course-copy"><strong>${escape(saved.title)}</strong><span class="lm-drawn-course-date"><small>${escape(saved.date.replace(/-/g,'/'))}</small>${dayLabel?`<b>${escape(dayLabel)}</b>`:''}</span><span class="lm-drawn-course-categories" title="${escape(placeCountText)}">${escape(placeCountText)}</span></span><span class="lm-drawn-course-map course-map-pattern${saved.places.some(place=>place.lat!=null&&place.lng!=null)?'':' is-empty'}" data-course-map="${escape(saved.id)}" role="img" aria-label="${escape(saved.title)} 경로 미리보기"></span></button>`;
   };
   const section = (title, courses, emptyText, escape, options = {}) =>
     `<section class="lm-drawn-course-group" aria-label="${title}"><h3>${title} <span>${courses.length}</span></h3>${courses.length?courses.map(course=>card(course,escape,{...options,selected:course.id===options.selectedId})).join(''):`<p class="lm-drawn-course-group-empty">${emptyText}</p>`}</section>`;

@@ -42,7 +42,7 @@ test('saved page and map page share the same course card content', () => {
     assert.match(markup, /lm-drawn-course-card/);
     assert.match(markup, /2026\/11\/24/);
     assert.doesNotMatch(markup, /D\+5|<b><\/b>/);
-    assert.match(markup, /lm-drawn-course-categories[^>]*>카페/);
+    assert.match(markup, /lm-drawn-course-categories[^>]*>장소 1곳/);
     assert.match(markup, /lm-drawn-course-map/);
   }
   assert.match(mapCard, /data-lm="open-course"/);

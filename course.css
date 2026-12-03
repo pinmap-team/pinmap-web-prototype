@@ -45,11 +45,8 @@ body:has(.coursepage) .topbar{display:none}
 .course-edit-bar button{border:0;border-radius:var(--rounded-lg);padding:var(--space-sm) var(--space-lg);background:var(--color-secondary);color:white;font:var(--type-label-md);cursor:pointer}
 .course-card{position:relative;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;cursor:grab}
 .course-card img{pointer-events:none;-webkit-user-drag:none}
-.course-remove{position:absolute;right:-9px;top:-9px;z-index:3;width:28px;height:28px;border:2px solid var(--color-surface);border-radius:50%;background:var(--color-secondary);color:white;font:var(--type-headline-md);box-shadow:var(--shadow-sm);cursor:pointer}
-.course-remove[hidden],[data-course-done][hidden]{display:none!important}
+[data-course-done][hidden]{display:none!important}
 .is-editing .course-card{border-color:var(--color-disabled);touch-action:none}
-.is-editing .course-edit-bar>span{font-size:0}
-.is-editing .course-edit-bar>span:after{content:'드래그로 순서 변경, ×로 삭제';font:var(--type-body-sm);color:var(--color-secondary)}
 .course-drag-placeholder{opacity:.25}
 .course-drag-ghost{position:fixed!important;z-index:10001!important;margin:0!important;pointer-events:none;opacity:.96;filter:drop-shadow(0 10px 14px #21372d33)}
 .course-drag-ghost .course-card{border-color:var(--color-border);transform:rotate(1deg)}
