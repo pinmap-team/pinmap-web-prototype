@@ -49,13 +49,15 @@ test('post detail renders each extracted place scene instead of repeating the po
   assert.match(html,/<button type="button" class="dt-extraction-map-link" data-dt-map-place="[^"]+"[^>]*>[\s\S]*?<strong>첫 카페<\/strong>[\s\S]*?<\/button><button type="button" class="dt-extraction-heart/,
     'photo and place name open the map while the favorite button stays separate');
   assert.match(html,/href="https:\/\/map\.naver\.com\/p\/search\/%EB%91%98%EC%A7%B8%20%EC%B9%B4%ED%8E%98" target="_blank" rel="noopener noreferrer"/);
-  assert.equal((html.match(/dt-extraction-naver-search/g)||[]).length,1,'only the place without coordinates has an external search');
+  assert.match(html,/<a class="dt-extraction-map-link" href="https:\/\/map\.naver\.com\/p\/search\/[^" ]+"[^>]*>[\s\S]*?<img class="dt-extraction-cover"[^>]*>[\s\S]*?<strong>둘째 카페<\/strong>[\s\S]*?<\/a>/,
+    'the cover, name, and address share the external map link');
+  assert.doesNotMatch(html,/>네이버지도에서 검색<\/a>/,'no separate search button is shown');
   assert.doesNotMatch(html,/dt-extraction-map-preview/);
   assert.match(html,/인천공항 제2여객터미널 지하 1층 서편/);
   assert.doesNotMatch(html,/지도에 표시할 정확한 위치 정보가 없어요/);
 });
 
-test('each unlocated place searches Naver Map with its own name only',()=>{
+test('each unlocated place opens Naver Map from its cover or text',()=>{
   const item={id:1,title:'게시물',type:'맛집/카페',source:'Instagram',photo:'cover',
     extractionPlaces:[{name:'앤트러사이트 연희점',address:'서울 서대문구'},
       {name:'박서보 미술관',address:'제주'}, {name:'',address:'주소만 있음'}],
@@ -68,11 +70,12 @@ test('each unlocated place searches Naver Map with its own name only',()=>{
     savedAgo:()=>'',shortType:()=>''};
   vm.runInNewContext(fs.readFileSync('detail.js','utf8'),context);
   const html=context.detail();
-  const urls=[...html.matchAll(/class="dt-extraction-naver-search" href="([^"]+)"/g)].map(match=>match[1]);
+  const urls=[...html.matchAll(/<a class="dt-extraction-map-link" href="([^"]+)"/g)].map(match=>match[1]);
   assert.deepEqual(urls,[
     `https://map.naver.com/p/search/${encodeURIComponent('앤트러사이트 연희점')}`,
-    `https://map.naver.com/p/search/${encodeURIComponent('박서보 미술관')}`]);
-  assert.doesNotMatch(urls.join(' '),/서울|제주|%EC%84%9C%EC%9A%B8/);
+    `https://map.naver.com/p/search/${encodeURIComponent('박서보 미술관')}`,
+    `https://map.naver.com/p/search/${encodeURIComponent('주소만 있음')}`]);
+  assert.doesNotMatch(urls.slice(0,2).join(' '),/서울|제주|%EC%84%9C%EC%9A%B8/);
 });
 
 test('saved Instagram detail omits the manual cover refresh button',()=>{
