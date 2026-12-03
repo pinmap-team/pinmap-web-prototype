@@ -8,7 +8,7 @@ test('timeline progress follows measured button centers in both directions and a
   const buttons=['a','b','c'].map((id,i)=>({dataset:{courseCurrent:id},getBoundingClientRect:()=>({top:100+centers[i]-22,height:44})}));
   const timeline={querySelectorAll:()=>buttons,getBoundingClientRect:()=>({top:100}),classList:{toggle:(name,on)=>classes.set(name,on)},style:{setProperty:(name,value)=>values[name]=value}};
   const context=vm.createContext({currentStopId:'a',document:{querySelector:()=>timeline}});
-  vm.runInContext(source.slice(source.indexOf('  function syncTimelineProgress('),source.indexOf('  // Several stops')),context);
+  vm.runInContext(source.slice(source.indexOf('  function syncTimelineProgress('),source.indexOf('  const coursePhotoMotions=')),context);
   context.syncTimelineProgress();
   assert.equal(values['--timeline-length'],'364px');assert.equal(Number(values['--timeline-progress']),24/364);assert.equal(classes.get('is-progress-ready'),false);
   context.currentStopId='c';context.syncTimelineProgress(true);assert.equal(values['--timeline-progress'],'1');assert.equal(classes.get('is-progress-ready'),true);
@@ -21,7 +21,7 @@ test('timeline geometry tolerates empty and single-place courses',()=>{
   const values={};let buttons=[];
   const timeline={querySelectorAll:()=>buttons,getBoundingClientRect:()=>({top:0}),classList:{toggle(){}},style:{setProperty:(name,value)=>values[name]=value}};
   const context=vm.createContext({currentStopId:null,document:{querySelector:()=>timeline}});
-  vm.runInContext(source.slice(source.indexOf('  function syncTimelineProgress('),source.indexOf('  // Several stops')),context);
+  vm.runInContext(source.slice(source.indexOf('  function syncTimelineProgress('),source.indexOf('  const coursePhotoMotions=')),context);
   assert.doesNotThrow(()=>context.syncTimelineProgress());
   buttons=[{dataset:{courseCurrent:'a'},getBoundingClientRect:()=>({top:2,height:44})}];context.syncTimelineProgress();
   assert.equal(values['--timeline-length'],'24px');assert.equal(values['--timeline-progress'],'1');

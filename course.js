@@ -28,7 +28,7 @@
   let courses=[],course={id:newId(),title:'새 코스',date:today,days:[[]]},draft=null;
   let pickerOpen=false,courseMap=null,editing=false,courseOrigin='courses',pickRange='all',freshCourse=false,aiRecommending=false,aiController=null; // 2026-11-10 지도에서 열면 뒤로가기는 지도로
   const thumbnailMaps=[];
-  let currentStopId=null,heroIndex=0,courseTimelineObserver=null;
+  let currentStopId=null,courseTimelineObserver=null;
   const coverIndices=new Map();
   try {
     const stored=PM_ENV.development?null:localStorage.getItem(storageKey);
@@ -41,11 +41,11 @@
   let courseOwner=null,courseSaving=false;
   window.PinmapCourses={restore(records,owner){
     courses=PinmapUserState.decodeCourses(records,items);
-    if(courseOwner!==owner){currentStopId=null;heroIndex=0;coverIndices.clear();courseOwner=owner;draft=null;course={id:newId(),title:'새 코스',date:today,days:[[]]};editing=false;pickerOpen=false;}
+    if(courseOwner!==owner){currentStopId=null;coverIndices.clear();courseOwner=owner;draft=null;course={id:newId(),title:'새 코스',date:today,days:[[]]};editing=false;pickerOpen=false;}
   }};
   // Editing saves a recoverable draft; only the Save button updates the saved list.
   const save=()=>{draft=clone(course);if(PM_ENV.development)return true;try{localStorage.setItem(draftKey,JSON.stringify(draft));return true}catch{toast('임시 저장 공간을 확인해 주세요.');return false}};
-  const openCourse=value=>{currentStopId=null;heroIndex=0;coverIndices.clear();freshCourse=false;courseOrigin=page==='map'?'map':'courses';course=clone(value);pickerOpen=false;editing=false;save();go('course')};
+  const openCourse=value=>{currentStopId=null;coverIndices.clear();freshCourse=false;courseOrigin=page==='map'?'map':'courses';course=clone(value);pickerOpen=false;editing=false;save();go('course')};
   // 2026-11-10 지도에서 고른 핀이 있으면 그 장소로 코스를 시작하고, 새 코스는 이름 정하기부터 시작해요.
   window.startNewCourse=(ids=[])=>{const first=(Array.isArray(ids)?ids:[]).map(id=>typeof id==='string'?id:PinmapPlaces.legacyKey(items,id)).filter(id=>eligible().some(item=>item.id===id)).map((id,i)=>({id,time:`${String(9+i*2).padStart(2,'0')}:00`}));openCourse({id:newId(),title:'새 코스',date:today,days:[first]});freshCourse=true;if(typeof requestAnimationFrame==='function')requestAnimationFrame(()=>{const t=typeof document!=='undefined'&&document.querySelector('[data-course-field="title"]');if(t&&freshCourse){t.readOnly=false;t.focus();t.select();}});};
   const eligible=()=>PinmapPlaces.all(items).filter(place=>place.address);
@@ -115,33 +115,8 @@
     timeline.style.setProperty('--timeline-length',`${length}px`);
     timeline.style.setProperty('--timeline-progress',length?String(centers[selected]/length):'0');
   }
-  // Several stops may come from one post; show that post only once in the hero.
-  const heroPlaces=places=>{
-    const seen=new Set();
-    return places.filter(place=>{
-      const post=place.sourceItem;
-      const code=String(post?.url||'').match(/^https?:\/\/(?:www\.)?instagram\.com\/(?:p|reel|tv)\/([A-Za-z0-9_-]+)/i)?.[1];
-      const source=place.sourceBackendId??post?.backendId??place.sourceId??post?.id;
-      const key=code?`instagram:${code}`:source!=null?`post:${source}`:place.id??place;
-      if(seen.has(key))return false;
-      seen.add(key);return true;
-    });
-  };
-  const heroPhotos=places=>heroPlaces(places).map(coverPhotos);
-  const courseIntro=places=>course.aiReason||(places.length?`${places.slice(0,3).map(place=>place.title).join(', ')}${places.length>3?' 등':''} ${places.length}곳을 담은 코스예요. 아래 지도에서 이동 경로를 확인하고, 정한 순서대로 저장해 둔 장소들을 만나 보세요.`:'방문하고 싶은 장소를 추가하면 코스의 표지와 이동 경로가 함께 채워져요.');
-  function heroMarkup(places){
-    const representatives=heroPlaces(places),photos=heroPhotos(representatives);heroIndex=photos.length?heroIndex%photos.length:0;
-    return `<section class="cx-overview" aria-label="코스 소개">${photos.length?`<div class="cx-hero-carousel" style="--hero-max-covers:${Math.max(...photos.map(group=>group.length))}" role="group" aria-label="장소별 대표 사진"><button type="button" class="cx-hero-cover" data-course-hero-next aria-label="코스 표지 ${heroIndex+1} / ${photos.length}${photos.length>1?', 다음 사진 보기':''}">${coverPanel(photos[heroIndex],`${representatives[heroIndex].title} 표지`)}<span class="cx-cover-dots" aria-hidden="true">${photos.map((_,i)=>`<i class="${i===heroIndex?'is-active':''}"></i>`).join('')}</span></button>${photos.length>1?`<button type="button" class="cx-hero-nav is-prev" data-course-hero-step="-1" aria-label="이전 장소 대표 사진">${icon('back')}</button><button type="button" class="cx-hero-nav is-next" data-course-hero-step="1" aria-label="다음 장소 대표 사진">${icon('back')}</button>`:''}</div>`:`<div class="cx-hero-empty">${icon('image')}<span>장소를 담아 코스 표지를 채워 보세요.</span></div>`}
-      <div class="cx-overview-meta"><span>${icon('route')}장소 ${places.length}곳</span><label>${icon('calendar')}<input type="date" data-course-field="date" aria-label="코스 날짜" value="${esc(course.date)}"></label></div>
-      <p class="cx-overview-description">${esc(courseIntro(places))}</p>
-    </section>`;
-  }
   const coursePhotoMotions=new WeakMap();
   function coursePhotoPages(button){
-    if(button.hasAttribute('data-course-hero-next')){
-      const places=heroPlaces(dayStops().map(stop=>findPlace(stop.id)).filter(Boolean));
-      return {index:heroIndex,photos:heroPhotos(places),labels:places.map(place=>`${place.title} 표지`)};
-    }
     const place=findPlace(button.dataset.coursePhotoNext);if(!place)return null;
     const photos=placeCoverPhotos(place);
     return {index:coverIndices.get(place.id)||0,photos:photos.map(photo=>[photo]),labels:photos.map(()=>`${place.title} 사진`)};
@@ -171,8 +146,7 @@
         panels.filter(panel=>panel.offset).forEach(({node})=>node.remove());
         current.style.transform='';coursePhotoMotions.delete(button);
         if(delta&&button.isConnected&&page==='course'){
-          if(button.hasAttribute('data-course-hero-next'))changeHero(button,delta);
-          else changeCover(button,delta);
+          changeCover(button,delta);
         }
       },
       settle(step){
@@ -196,27 +170,20 @@
     coursePhotoMotions.get(button)?.finish();
     prepareCoursePhoto(button)?.settle(delta);
   }
-  function changeHero(button,delta=1){
-    const places=heroPlaces(dayStops().map(stop=>findPlace(stop.id)).filter(Boolean)),photos=heroPhotos(places);if(!photos.length)return;
-    heroIndex=(heroIndex+delta+photos.length)%photos.length;
-    button.querySelector('.cx-photo-panel').outerHTML=coverPanel(photos[heroIndex],`${places[heroIndex].title} 표지`);
-    button.querySelectorAll('.cx-cover-dots i').forEach((dot,i)=>dot.classList.toggle('is-active',i===heroIndex));
-    button.setAttribute('aria-label',`코스 표지 ${heroIndex+1} / ${photos.length}${photos.length>1?', 다음 사진 보기':''}`);
-  }
-  let heroSwipe=null;
+  let photoSwipe=null;
   document.addEventListener('pointerdown',event=>{
-    const button=event.target.closest('[data-course-hero-next],[data-course-photo-next]');
+    const button=event.target.closest('[data-course-photo-next]');
     if(page!=='course'||!button||event.button!==0||event.isPrimary===false)return;
     coursePhotoMotions.get(button)?.finish();
-    heroSwipe={button,id:event.pointerId,x:event.clientX,y:event.clientY,dragged:false,motion:null,hist:[[performance.now(),event.clientX]]};
+    photoSwipe={button,id:event.pointerId,x:event.clientX,y:event.clientY,dragged:false,motion:null,hist:[[performance.now(),event.clientX]]};
   });
   document.addEventListener('pointermove',event=>{
-    const swipe=heroSwipe;if(!swipe||swipe.id!==event.pointerId)return;
+    const swipe=photoSwipe;if(!swipe||swipe.id!==event.pointerId)return;
     const dx=event.clientX-swipe.x,dy=event.clientY-swipe.y;
-    if(!swipe.dragged&&Math.abs(dy)>Math.max(8,Math.abs(dx))){heroSwipe=null;return;}
+    if(!swipe.dragged&&Math.abs(dy)>Math.max(8,Math.abs(dx))){photoSwipe=null;return;}
     if(!swipe.dragged&&Math.abs(dx)>8&&Math.abs(dx)>Math.abs(dy)){
       swipe.motion=prepareCoursePhoto(swipe.button);
-      if(!swipe.motion){heroSwipe=null;return;}
+      if(!swipe.motion){photoSwipe=null;return;}
       swipe.dragged=true;
       try{swipe.button.setPointerCapture(event.pointerId);}catch{}
     }
@@ -226,9 +193,9 @@
       if(event.cancelable)event.preventDefault();
     }
   },{passive:false});
-  function endHeroSwipe(event,cancelled=false){
-    const swipe=heroSwipe;if(!swipe||swipe.id!==event.pointerId)return;
-    heroSwipe=null;
+  function endPhotoSwipe(event,cancelled=false){
+    const swipe=photoSwipe;if(!swipe||swipe.id!==event.pointerId)return;
+    photoSwipe=null;
     if(swipe.dragged){
       suppressClickUntil=Date.now()+350;
       const dx=event.clientX-swipe.x,[time,x]=swipe.hist[0];
@@ -237,12 +204,12 @@
       swipe.motion.settle(advance?(Math.abs(velocity)>.35?velocity<0?1:-1:dx<0?1:-1):0);
     }
   }
-  document.addEventListener('pointerup',event=>endHeroSwipe(event));
-  document.addEventListener('pointercancel',event=>endHeroSwipe(event,true));
-  document.addEventListener('lostpointercapture',event=>endHeroSwipe(event,true));
+  document.addEventListener('pointerup',event=>endPhotoSwipe(event));
+  document.addEventListener('pointercancel',event=>endPhotoSwipe(event,true));
+  document.addEventListener('lostpointercapture',event=>endPhotoSwipe(event,true));
   let photoWheel=null,photoWheelDistance=0,photoWheelLock=0;
   document.addEventListener('wheel',event=>{
-    const button=event.target.closest('[data-course-hero-next],[data-course-photo-next]');
+    const button=event.target.closest('[data-course-photo-next]');
     if(page!=='course'||!button||Math.abs(event.deltaX)<=Math.abs(event.deltaY))return;
     if(event.cancelable)event.preventDefault();
     const now=performance.now();if(now<photoWheelLock)return;
@@ -364,7 +331,6 @@
         <h1><input class="cx-title" data-course-field="title" aria-label="코스 이름, 눌러서 수정" title="눌러서 이름 수정" maxlength="50" value="${esc(course.title)}" readonly></h1>
         </header>
       <div class="cx-body">
-        ${heroMarkup(places)}
         <div class="cx-map course-map-wrap course-map-pattern"><div id="course-map" aria-label="코스 장소와 이동 순서 지도"></div></div>
         ${stops.length?`<div class="cx-route-tip"><span class="cx-tip-symbol" aria-hidden="true"></span><div class="cx-tip-content"><div class="cx-tip-slide" data-course-tip="0"><p class="cx-note">${stops.length<2?'장소를 하나 더 추가하면 보행 경로를 볼 수 있어요.':places.every(coordinates)?'보행 최단경로를 확인하고 있어요.':'좌표가 없는 장소는 보행 경로를 계산할 수 없어요.'}</p>${routeMeta(places,course.id)}</div><p class="cx-tip-slide" data-course-tip="1" hidden>장소 <b>${stops.length}곳</b>을 순서대로 방문해 보세요.</p><p class="cx-tip-slide" data-course-tip="2" hidden>장소 카드를 길게 누르면 <b>방문 순서</b>를 바꿀 수 있어요.</p></div></div><button class="cx-tip-pager" data-course-tip-next aria-label="코스 안내 1 / 3, 다음 안내 보기"><span class="is-active"></span><span></span><span></span></button>`:''}
         <div class="course-edit-bar" ${editing?'':'hidden'}><span>드래그로 순서 변경, ×로 삭제</span><button data-course-done ${editing?'':'hidden'}>완료</button></div>
@@ -579,7 +545,6 @@
   document.addEventListener('contextmenu',event=>{if(event.target.closest('.course-card,[data-course-drag]'))event.preventDefault()});
   document.addEventListener('click',event=>{if(Date.now()<suppressClickUntil){event.preventDefault();event.stopImmediatePropagation()}},true);
   document.addEventListener('keydown',event=>{
-    const hero=event.target.closest('[data-course-hero-next]');if(hero&&['ArrowLeft','ArrowRight'].includes(event.key)){event.preventDefault();slideCoursePhoto(hero,event.key==='ArrowLeft'?-1:1);return;}
     const cover=event.target.closest('[data-course-photo-next]');if(cover&&['ArrowLeft','ArrowRight'].includes(event.key)){event.preventDefault();slideCoursePhoto(cover,event.key==='ArrowLeft'?-1:1);return;}
     const card=event.target.closest('.course-card,[data-course-drag]');if(!card||event.target!==card)return;
     const handle=card.hasAttribute('data-course-drag');
@@ -615,8 +580,6 @@
       return;
     }
     if(page!=='course')return;
-    const heroStep=event.target.closest('[data-course-hero-step]');if(heroStep){slideCoursePhoto(heroStep.closest('.cx-hero-carousel').querySelector('[data-course-hero-next]'),Number(heroStep.dataset.courseHeroStep));return;}
-    const hero=event.target.closest('[data-course-hero-next]');if(hero){slideCoursePhoto(hero);return;}
     const cover=event.target.closest('[data-course-photo-next]');if(cover){openStopMap(findPlace(cover.dataset.coursePhotoNext));return;}
     const current=event.target.closest('[data-course-current]');if(current){selectCurrentStop(current.dataset.courseCurrent);return;}
     if(event.target.closest('[data-course-tip-next]')){const button=event.target.closest('[data-course-tip-next]'),slides=[...document.querySelectorAll('[data-course-tip]')],current=slides.findIndex(slide=>!slide.hidden),next=(current+1)%slides.length;slides.forEach((slide,index)=>slide.hidden=index!==next);[...button.children].forEach((dot,index)=>dot.classList.toggle('is-active',index===next));button.setAttribute('aria-label',`코스 안내 ${next+1} / ${slides.length}, 다음 안내 보기`);return;}

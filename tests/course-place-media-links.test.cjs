@@ -1,6 +1,6 @@
 const {test}=require('node:test'),assert=require('node:assert/strict'),fs=require('node:fs'),vm=require('node:vm');
 const source=fs.readFileSync('course.js','utf8');
-test('place cards start with their own detail cover while the hero keeps the source gallery',()=>{
+test('place cards start with their own detail cover and fall back to the source gallery',()=>{
   const post={photo:'https://example.test/post.jpg',photos:['https://example.test/page1.jpg','https://example.test/page2.jpg']};
   const a={photo:'https://example.test/place-a.jpg',sourceItem:post},b={photo:'https://example.test/place-b.jpg',sourceItem:post};
   const c=vm.createContext({PM_ENV:{placeholderImage:'placeholder'},thumbnail:p=>p.photo||p.sourceItem?.photo,esc:String,coverIndices:new Map()});
