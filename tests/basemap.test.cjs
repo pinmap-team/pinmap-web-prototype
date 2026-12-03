@@ -3,7 +3,7 @@ const assert=require('node:assert/strict');
 const fs=require('node:fs');
 const vm=require('node:vm');
 
-function setup(config,{naverAvailable=true,naverReadyAfterCallback=false,mainMap=false,queueFrames=false}={}){
+function setup(config,{naverAvailable=true,naverReadyAfterCallback=false,mainMap=false,queueFrames=false,naverThrows=false}={}){
   const elements=[];
   const element=tag=>({tag,style:{},dataset:{},children:[],setAttribute(){},remove(){},prepend(child){this.children.unshift(child)},append(child){this.children.push(child)},replaceChildren(...children){this.children=children},querySelector(selector){return selector==='.pm-map-error'?this.children.find(child=>child.className==='pm-map-error')||null:null}});
   const host=element('div');
@@ -16,7 +16,7 @@ function setup(config,{naverAvailable=true,naverReadyAfterCallback=false,mainMap
   let googleOptions,naverOptions,updatedOptions;
   const cameraMoves=[],naverMoves=[],frames=[];
   const google={maps:{RenderingType:{VECTOR:'VECTOR'},Map:class{constructor(surface,options){googleOptions=options;this.surface=surface}moveCamera(options){cameraMoves.push(options)}getZoom(){return cameraMoves.at(-1)?.zoom??googleOptions.zoom}getCenter(){const center=cameraMoves.at(-1)?.center??googleOptions.center;return {lat:()=>center.lat,lng:()=>center.lng}}setOptions(options){updatedOptions=options}},event:{clearInstanceListeners(){}}}};
-  const naver={maps:{LatLng:class{constructor(lat,lng){this.lat=lat;this.lng=lng}},Size:class{constructor(width,height){this.width=width;this.height=height}},Map:class{constructor(surface,options){naverOptions=options;this.surface=surface}setSize(size){naverMoves.push({size})}setCenter(center){naverMoves.push({center})}getZoom(){return naverMoves.findLast(move=>move.zoom!==undefined)?.zoom??naverOptions.zoom}setZoom(zoom,effect){naverMoves.push({zoom,effect})}}}};
+  const naver={maps:{LatLng:class{constructor(lat,lng){this.lat=lat;this.lng=lng}},Size:class{constructor(width,height){this.width=width;this.height=height}},Map:class{constructor(surface,options){if(naverThrows)throw new TypeError("Cannot read properties of null (reading 'Map')");naverOptions=options;this.surface=surface}setSize(size){naverMoves.push({size})}setCenter(center){naverMoves.push({center})}getZoom(){return naverMoves.findLast(move=>move.zoom!==undefined)?.zoom??naverOptions.zoom}setZoom(zoom,effect){naverMoves.push({zoom,effect})}}}};
   const document={documentElement:{dataset:{theme:'light'}},createElement:tag=>{const node=element(tag);elements.push(node);return node},head:{append(script){if(script.src.includes('maps.googleapis.com'))window.__pinmapGoogleMapsReady();else if(!naverAvailable)script.onerror();else {if(!naverReadyAfterCallback)window.naver=naver;window.__pinmapNaverMapsReady();if(naverReadyAfterCallback)setTimeout(()=>{window.naver=naver},5)}}}};
   const context={window,document,google,naver,fetch:async()=>({ok:true,json:async()=>config}),setTimeout,clearTimeout,requestAnimationFrame:callback=>{if(queueFrames){frames.push(callback);return frames.length}callback();return 1},cancelAnimationFrame(){}};
   vm.runInNewContext(fs.readFileSync('map-providers.js','utf8'),context);
@@ -183,4 +183,44 @@ test('Google zoom passes through fractional levels before reaching the target',a
   assert.ok(app.cameraMoves.at(-1).zoom>14&&app.cameraMoves.at(-1).zoom<15);
   app.runFrame(550);
   assert.equal(app.cameraMoves.at(-1).zoom,14);
+});
+
+test('category bounds may center offshore without switching the retained Naver map',async()=>{
+ const app=setup(config,{mainMap:true});
+ const controller=app.window.PinmapMapProviders.attach(app.map);await flush();
+ controller.retainCurrentProvider?.();
+ app.map.getCenter=()=>({lat:36.3,lng:129.8});
+ app.mapListeners.moveend();await flush();
+ assert.equal(controller.current,'naver','fitting domestic islands must not switch to Google');
+ app.mapListeners.dragstart?.();
+ app.map.getCenter=()=>({lat:35.68,lng:139.69});
+ app.mapListeners.moveend();await flush();
+ assert.equal(controller.current,'google','a real map gesture can still cross into the overseas map');
+});
+
+test('a retained Google category view does not switch to Naver when its bounds center in Korea',async()=>{
+ const app=setup(config,{mainMap:true});
+ const controller=app.window.PinmapMapProviders.attach(app.map);await flush();
+ controller.setPreferredProvider('google');await flush();
+ controller.retainCurrentProvider?.();
+ app.map.getCenter=()=>({lat:35.68,lng:139.69});app.mapListeners.moveend();await flush();
+ app.map.getCenter=()=>({lat:37.5,lng:127});app.mapListeners.moveend();await flush();
+ assert.equal(controller.current,'google');
+ app.mapListeners.dragstart?.();app.mapListeners.moveend();await flush();assert.equal(controller.current,'naver');
+});
+
+test('account rerender restores a retained category provider before the map SDK becomes ready',async()=>{
+ const app=setup(config,{mainMap:true});
+ const controller=app.window.PinmapMapProviders.attach(app.map,()=>{},{preferredProvider:'google'});
+ await flush();
+ assert.equal(controller.current,'google');assert.equal(controller.requested,'google');
+});
+
+
+test('a broken map SDK shows a provider-specific message without internal JavaScript errors',async()=>{
+ const app=setup(config,{mainMap:true,naverThrows:true});
+ app.window.PinmapMapProviders.attach(app.map);await flush();
+ const error=app.elements.find(node=>node.className==='pm-map-error');
+ assert.equal(error.textContent,'네이버 지도 연결을 확인해 주세요.');
+ assert.equal(app.getGoogleOptions(),undefined);
 });

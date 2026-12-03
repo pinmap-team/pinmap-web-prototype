@@ -416,3 +416,26 @@ test('account records restore ordered gallery images and keep legacy covers',()=
  const old=vm.runInNewContext(`${source}\npinmapAccountItem(record,7)`,{record:{...eventRecord,cover_data_url:b}});
  assert.equal(old.photo,b);assert.equal(old.photos.length,0);
 });
+
+test('compact transport restores every post, gallery and unique place image without changing metadata',()=>{
+ const source=accountSource.split('\nif (PM_ENV.requiresAuth)')[0];
+ const media=['data:image/jpeg;base64,AAAA','data:image/webp;base64,QkJC'];
+ const packed={items:[{...eventRecord,ai_title:'pinmap-media:0',cover_data_url:{$pinmapMedia:0},
+  gallery_images:[{$pinmapMedia:0},{$pinmapMedia:1}],places:[{name:'장소',image_data_url:{$pinmapMedia:1}}],
+  map_locations:[{image_data_url:{$pinmapMedia:1}}]}],next_offset:2,media};
+ const before=JSON.stringify(packed);
+ const expanded=vm.runInNewContext(`${source}\npinmapExpandAccountMedia(packed)`,{packed});
+ assert.equal(expanded.items[0].cover_data_url,media[0]);
+ assert.deepEqual(Array.from(expanded.items[0].gallery_images),media);
+ assert.equal(expanded.items[0].places[0].image_data_url,media[1]);
+ assert.equal(expanded.items[0].map_locations[0].image_data_url,media[1]);
+ assert.equal(expanded.items[0].ai_title,'pinmap-media:0');
+ assert.equal(expanded.next_offset,2);
+ assert.equal(expanded.media,undefined);
+ assert.equal(JSON.stringify(packed),before);
+ const legacy={items:[eventRecord]};
+ assert.equal(vm.runInNewContext(`${source}\npinmapExpandAccountMedia(legacy)`,{legacy}),legacy);
+ for(const invalid of [{$pinmapMedia:-1},{$pinmapMedia:3},{$pinmapMedia:'0'}])
+  assert.throws(()=>vm.runInNewContext(`${source}\npinmapExpandAccountMedia(packed)`,{packed:{items:[invalid],media}}));
+ assert.throws(()=>vm.runInNewContext(`${source}\npinmapExpandAccountMedia(packed)`,{packed:{items:[],media:['https://untrusted.test/photo']}}));
+});

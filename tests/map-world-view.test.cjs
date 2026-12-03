@@ -11,7 +11,7 @@ test('choosing Google uses the viewport-safe world view and returning to Naver r
   const flights=[];
   const context=vm.createContext({
     $:()=>null,syncProviderTabs(){},syncMarkerVisibility(){},markers(){},showResults(){},renderCourseRoute(){},
-    listOpen:false,pinLayer:{},activeVisibleProvider:'naver',pendingProviderView:'google',
+    listOpen:false,pinLayer:{},activeVisibleProvider:'naver',pendingProviderView:'google',waitingCategoryProvider:false,categoryProvider:'',
     worldView:{center:[0,0],zoom:1.9},lastDomesticView:{center:[37.55,126.92],zoom:14},
     liveMap:{flyTo(...args){flights.push(args)}}
   });
@@ -22,6 +22,7 @@ test('choosing Google uses the viewport-safe world view and returning to Naver r
   context.pendingProviderView='naver';
   context.updateMapState({current:'naver'});
   assert.deepEqual(JSON.parse(JSON.stringify(flights[1])),[[37.55,126.92],14,{duration:.7}]);
+  let fits=0;context.pendingProviderView='google';context.categoryProvider='google';context.waitingCategoryProvider=true;context.requestAnimationFrame=fn=>fn();context.fitCategoryPlaces=()=>fits++;context.updateMapState({current:'google'});assert.equal(flights.length,2);assert.equal(fits,1);assert.equal(context.waitingCategoryProvider,false);
   assert.match(source,/zoomSnap:\.1,zoomDelta:\.5/);
   assert.match(source,/maxBounds:\[\[-85\.05112878,-540\],\[85\.05112878,540\]\]/);
 });

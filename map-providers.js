@@ -107,7 +107,7 @@
     return domestic?'naver':'google';
   };
 
-  function attach(map, onChange) {
+  function attach(map, onChange, {preferredProvider = ''} = {}) {
     const host = map.getContainer();
     const userControlled = Boolean(host.closest('.lm-drawn-map'));
     const header = host.closest('.live-map')?.querySelector('.lm-header');
@@ -119,6 +119,11 @@
     let nativeMap = null, activeProvider = '', disposed = false, naverAuthObserver = null;
     let config = null, selectedPlace = null, requestId = 0, naverFailed = false;
     let manualProvider = '', automaticProvider = '';
+    let overviewProvider = userControlled && ['naver','google'].includes(preferredProvider) ? preferredProvider : '';
+    const releaseOverview = () => { if(overviewProvider)manualProvider='';overviewProvider=''; };
+    map.on('dragstart', releaseOverview);
+    host.addEventListener?.('pointerdown', releaseOverview, {passive:true});
+    host.addEventListener?.('wheel', releaseOverview, {passive:true});
     let zoomAnimationActive = false, cameraFrame = 0, cameraAnimationId = 0;
     let animatedNaverZoom = null;
 
@@ -220,6 +225,8 @@
       disposed = true;
       stopCameraAnimation();
       headerObserver?.disconnect();
+      host.removeEventListener?.('pointerdown', releaseOverview);
+      host.removeEventListener?.('wheel', releaseOverview);
       naverAuthObserver?.disconnect();
       failureListeners.delete(onFailure);
       if (activeProvider === 'google' && nativeMap) window.google?.maps?.event?.clearInstanceListeners?.(nativeMap);
@@ -278,9 +285,9 @@
       if (!config || disposed) return;
       const id = ++requestId;
       const regionProvider = needsGoogle(userControlled ? map.getCenter() : selectedPlace || map.getCenter()) ? 'google' : 'naver';
-      if (automaticProvider && automaticProvider !== regionProvider) manualProvider = '';
+      if (!overviewProvider && automaticProvider && automaticProvider !== regionProvider) manualProvider = '';
       automaticProvider = regionProvider;
-      const target = manualProvider || regionProvider;
+      const target = overviewProvider || manualProvider || regionProvider;
       const hasNaver = config.available?.naver && config.naverClientId && !naverFailed;
       const hasGoogle = config.available?.google && config.googleBrowserKey;
       const clearWrongMap = () => {
@@ -301,7 +308,7 @@
         if (id !== requestId || disposed) return;
         if (target === 'naver') naverFailed = true;
         clearWrongMap();
-        showError(error.message || '지도 연결을 확인해 주세요.');
+        showError(/^(네이버|구글|지도)/.test(error?.message||'') ? error.message : `${target==='naver'?'네이버':'구글'} 지도 연결을 확인해 주세요.`);
       }
     }
 
@@ -319,6 +326,12 @@
 
     return {
       get current() { return activeProvider || 'loading'; },
+      get requested() { return overviewProvider || manualProvider || automaticProvider || activeProvider || 'loading'; },
+      retainCurrentProvider(provider = manualProvider || activeProvider || automaticProvider) {
+        overviewProvider = ['naver','google'].includes(provider) ? provider : '';
+        return overviewProvider;
+      },
+      releaseRetainedProvider() { releaseOverview(); },
       setPreferredProvider(provider) {
         if (!['google','naver'].includes(provider)) return {error:'지도 종류를 확인해 주세요.'};
         if (!config) return {error:'지도를 연결한 뒤 다시 눌러 주세요.'};
@@ -327,6 +340,7 @@
         if (provider === 'google' && (!config.available?.google || !config.googleBrowserKey))
           return {error:'구글 지도 연결을 확인해 주세요.'};
         manualProvider = provider;
+        overviewProvider = '';
         refreshProvider();
         return {current:provider};
       },
