@@ -1176,6 +1176,12 @@ html.auth-pending #app{visibility:hidden;pointer-events:none}
 .dtbtn.dtfavorite.is-active,.live-map button.lm-carousel-heart.is-active{color:var(--color-primary)!important}
 .dt-extraction-map-button{position:relative;isolation:isolate;display:grid;place-items:center;flex:0 0 68px;width:68px;height:68px;overflow:hidden;padding:0;border:0;border-radius:var(--rounded-sm);background:var(--color-surface);cursor:pointer}
 .dt-extraction-place .dt-extraction-map-link{display:flex;align-items:center;flex:1;min-width:0;gap:var(--space-md);padding:0;border:0;background:transparent;color:inherit;text-align:left;font:inherit;cursor:pointer}
+.dt-extraction-place a.dt-extraction-map-link{text-decoration:none}
+.dt-extraction-place .dt-extraction-map-link:hover .dt-extraction-copy strong,.dt-extraction-place .dt-extraction-map-link:hover .dt-extraction-address>span{text-decoration:underline;text-decoration-thickness:1px;text-underline-offset:3px}
+.dt-extraction-place .dt-extraction-map-link:hover .dt-extraction-cover{filter:brightness(.86)}
+.dt-extraction-place .dt-extraction-no-map{cursor:default}
+.dt-extraction-place .dt-extraction-no-map:hover .dt-extraction-copy strong,.dt-extraction-place .dt-extraction-no-map:hover .dt-extraction-address>span{text-decoration:none}
+.dt-extraction-place .dt-extraction-no-map:hover .dt-extraction-cover{filter:none}
 .dt-extraction-place .dt-extraction-map-link:focus-visible{outline:2px solid var(--color-primary);outline-offset:2px;border-radius:var(--rounded-sm)}
 .dt-extraction-cover{display:block;width:100%;height:100%;object-fit:cover}
 .dt-extraction-map-indicator{position:absolute;right:3px;bottom:3px;box-sizing:border-box;display:grid;place-items:center;width:20px;height:20px;padding:0;border:1px solid rgba(255,255,255,.4);border-radius:50%;background:rgba(255,255,255,.18);-webkit-backdrop-filter:blur(10px) saturate(1.35);backdrop-filter:blur(10px) saturate(1.35);color:#fff;box-shadow:var(--shadow-sm)}
@@ -1183,11 +1189,7 @@ html.auth-pending #app{visibility:hidden;pointer-events:none}
 .dt-extraction-map-indicator .icon path{fill:currentColor;fill-rule:evenodd;stroke:none}
 .dt-extraction-place .dt-extraction-heading strong{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:1;overflow:hidden}
 .dt-extraction-place .dt-extraction-address>span{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden}
-.dt-extraction-photo-only{cursor:default}
 .dt-extraction-map-button:focus-visible{outline:2px solid var(--color-primary);outline-offset:2px}
-.dt-extraction-naver-search{display:inline-flex;align-items:center;gap:var(--space-xs);min-height:32px;margin-top:var(--space-xs);padding:0 var(--space-sm);border-radius:var(--rounded-md);background:var(--color-surface);color:var(--color-on-surface);font:var(--type-label-md);text-decoration:none;white-space:nowrap}
-.dt-extraction-naver-search .icon{flex:none;width:15px;height:15px;stroke-width:1.5}
-.dt-extraction-naver-search:focus-visible{outline:2px solid var(--color-primary);outline-offset:2px}
 .dt-extraction-place .dt-extraction-heart,.dtlocation .dt-extraction-heart{position:relative;flex:0 0 44px;width:44px;height:44px;display:grid;place-items:center;border:0;background:transparent;color:var(--color-on-surface);cursor:pointer}
 .dt-extraction-place .dt-extraction-heart.is-active,.dtlocation .dt-extraction-heart.is-active{color:var(--color-primary)}
 .dt-extraction-place .dt-extraction-heart .lm-heart-glyph{color:inherit}
