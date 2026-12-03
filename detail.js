@@ -90,12 +90,12 @@ detail = function(){
     const address=String((index>=0?locations[index]?.address:'')||place.address||'').trim();
     const addressInfo=address ? `<span class="dt-extraction-address"><span>${esc(address)}</span></span>` : '';
     const cover=`<img class="dt-extraction-cover" src="${esc(favorite.photo||PM_ENV.placeholderImage)}" alt="">`;
-    const placeCover=`<span class="dt-extraction-map-button${located?'':' dt-extraction-photo-only'}">${cover}${located?`<span class="dt-extraction-map-indicator" aria-hidden="true">${icon('pin')}</span>`:''}</span>`;
-    const searchName=String(place.name||'').trim();
-    const naverSearch=!located&&searchName ? `<a class="dt-extraction-naver-search" href="https://map.naver.com/p/search/${encodeURIComponent(searchName)}" target="_blank" rel="noopener noreferrer" aria-label="${esc(searchName)} 네이버지도에서 검색">${icon('search')}네이버지도에서 검색</a>` : '';
-    const placeCopy=located ? `<span class="dt-extraction-copy"><span class="dt-extraction-heading"><strong>${esc(place.name || '이름 확인 필요')}</strong></span>${addressInfo}</span>` : '';
+    const placeCover=`<span class="dt-extraction-map-button">${cover}${located?`<span class="dt-extraction-map-indicator" aria-hidden="true">${icon('pin')}</span>`:''}</span>`;
+    const searchName=String(place.name||address||'').trim();
+    const placeCopy=`<span class="dt-extraction-copy"><span class="dt-extraction-heading"><strong>${esc(place.name || '이름 확인 필요')}</strong></span>${addressInfo}</span>`;
     const placeMain=located ? `<button type="button" class="dt-extraction-map-link" data-dt-map-place="${esc(favorite.id)}" aria-label="${esc(favorite.title)} 지도에서 보기">${placeCover}${placeCopy}</button>`
-      : `${placeCover}<div class="dt-extraction-copy"><div class="dt-extraction-heading"><strong>${esc(place.name || '이름 확인 필요')}</strong></div>${addressInfo}${naverSearch}</div>`;
+      : searchName ? `<a class="dt-extraction-map-link" href="https://map.naver.com/p/search/${encodeURIComponent(searchName)}" target="_blank" rel="noopener noreferrer" aria-label="${esc(searchName)} 네이버지도에서 검색">${placeCover}${placeCopy}</a>`
+      : `<span class="dt-extraction-map-link dt-extraction-no-map">${placeCover}${placeCopy}</span>`;
     return `<li class="dt-extraction-place">${placeMain}<button type="button" class="dt-extraction-heart lm-heart-motion t-like${favorite.favorite?' is-active':''}" data-fav-place-id="${esc(favorite.id)}" data-liked="${!!favorite.favorite}" aria-pressed="${!!favorite.favorite}" aria-label="${esc(favorite.title)} 장소 즐겨찾기"><span class="lm-heart-glyph t-like-icon">${likeHeartIcon()}</span></button></li>`;
   }).join('')}</ul></section>` : '';
   const eventInfo=dtEventInfo(x.events);
