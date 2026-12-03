@@ -128,7 +128,7 @@ detail = function(){
           <button class="dtbtn dtmorebtn" data-action="dtmore" aria-label="더보기" aria-haspopup="menu" aria-expanded="false" aria-controls="dtmenu">${icon('more')}</button>
         </div></div>
       <div class="dtsrc dthtitle">
-        <span class="dthpill">${esc(failure?failure.label:x.category || shortType(x.type))}</span>
+        <span class="dthpill"><span class="pm-truncate">${esc(failure?failure.label:x.category || shortType(x.type))}</span></span>
         <h1>${esc(failure&&x.title==='Instagram 게시물'?'분석 결과가 없는 게시물':x.title)}</h1>
         <small>${esc(src)}, ${esc(savedAgo(x))} 저장</small>
       </div>

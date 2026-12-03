@@ -169,7 +169,7 @@ function calRow(x){
   const badge = candidate ? '확인 필요' : n < 0 ? '지난 일정' : n === 0 ? 'D-day' : 'D-' + n;
   return `<button class="calrow" data-detail="${x.id}">
     <span class="calthumb">${libThumb(x)}</span>
-    <span class="caltext"><b>${esc(x.title)}</b><small>${icon('clock')}${fmtDay(d)} ${esc(x.dueLabel || (x.period ? '운영 종료' : '마감'))}${candidate ? ', 추출 일정 후보' : ''}</small></span>
+    <span class="caltext"><b>${esc(x.title)}</b><small>${icon('clock')}<span class="pm-truncate">${fmtDay(d)} ${esc(x.dueLabel || (x.period ? '운영 종료' : '마감'))}${candidate ? ', 추출 일정 후보' : ''}</span></small></span>
     <span class="calbadge ${!candidate && n >= 0 && n <= 3 ? 'soon' : ''}">${badge}</span>
   </button>`;
 }
