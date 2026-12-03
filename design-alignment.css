@@ -1458,7 +1458,7 @@ html body .mypage .cal-week-options .calendar-week-option{
 .connectionpage .accoff{color:var(--color-on-surface)!important}
 .live-map .lm-map-credits{left:60px}
 /* Photo text remains white above the final card scrim. */
-.mainpick .pick:not(.pick-placeholder) .pickword{color:#fff;opacity:1;text-shadow:0 1px 6px rgba(0,0,0,.7)}
+.mainpick .pick:not(.pick-placeholder) .pickword{color:#fff;opacity:1;text-shadow:none}
 
 /* All application-owned loading indicators share geometry, speed and easing. */
 .pm-loading{display:flex;justify-content:center;align-items:center;min-height:120px;padding:var(--space-xl)}
@@ -1508,8 +1508,8 @@ html,body{overscroll-behavior-y:contain}
 .pm-save-status p,#sheet .esprogress p{margin:var(--space-sm) 0 0;font:var(--type-body-sm);color:var(--color-secondary)}
 @media(prefers-reduced-motion:reduce){.pm-save-meter>span{transition:none}}
 
-/* Darken only the bottom text area; keep the rest of the carousel photo clear. */
-.mainpick .pick:not(.pick-placeholder) .pickimg::after{background:linear-gradient(180deg,transparent 0%,transparent 65%,rgba(0,0,0,.42) 74%,rgba(0,0,0,.8) 88%,rgba(0,0,0,.92) 100%)!important}
+/* A short upper scrim holds the category; the photo middle stays clear. */
+.mainpick .pick:not(.pick-placeholder) .pickimg::after{background:linear-gradient(180deg,rgba(0,0,0,.58) 0%,rgba(0,0,0,.48) 9%,rgba(0,0,0,0) 19%,transparent 65%,rgba(0,0,0,.42) 74%,rgba(0,0,0,.8) 88%,rgba(0,0,0,.92) 100%)!important}
 
 /* Date selection displays only that day's events. */
 .calw-days{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:var(--space-xs);margin:var(--space-md) 0}
