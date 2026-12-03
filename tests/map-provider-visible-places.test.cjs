@@ -18,11 +18,13 @@ test('manual Google map hides saved Korean places even while centered in Korea',
   const controller={current:'naver'};
   const context=vm.createContext({window,liveMap:{getCenter:()=>({lat:37.55,lng:126.92})},
     mapProviderController:controller,center:[37.55,126.92],searchResults:places,savedPlaces:()=>places,providerPlaces:()=>places,
-    category:'all',favoritesOnly:false,PinmapCategories:{get:()=>null}});
+    category:'all',categoryOverview:false,favoritesOnly:false,PinmapCategories:{get:()=>null}});
   vm.runInContext(`${declarations}\nthis.visiblePlaces=visiblePlaces;this.searchResultPlaces=searchResultPlaces`,context);
   assert.deepEqual(Array.from(context.visiblePlaces()),[places[0]]);
   assert.deepEqual(Array.from(context.searchResultPlaces()),[places[0]]);
   controller.current='google';
   assert.deepEqual(Array.from(context.visiblePlaces()),[places[2]]);
   assert.deepEqual(Array.from(context.searchResultPlaces()),[places[2]]);
+  context.categoryOverview=true;
+  assert.deepEqual(Array.from(context.visiblePlaces()),[places[0],places[2]],'a category overview can show verified domestic and overseas places together');
 });

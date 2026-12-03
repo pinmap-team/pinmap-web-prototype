@@ -256,8 +256,8 @@ const accountResultCards = function(){
       <span class="cf-addplus">${icon('plus')}</span>
     </span>
   </button>`];
-  const allFolder = q ? [] : [CollectionFolder({...CF_ALL_FOLDER,count:items.length,thumbnails:cfThumbs(items)})];
-  const ai=cfOrderFolders(cfFolderData(list)),manual=cfOrderFolders(mine);
+  const allFolder = q ? [] : [CollectionFolder({...CF_ALL_FOLDER,icon:'none',count:items.length,thumbnails:cfThumbs(items)})];
+  const ai=cfOrderFolders(cfFolderData(list).map(folder=>({...folder,icon:'none'}))),manual=cfOrderFolders(mine);
   const pins=q?[]:cfPinned();
   const grouped=folders=>[...folders.filter(f=>pins.includes(cfFolderKey(f))),...folders.filter(f=>!pins.includes(cfFolderKey(f)))].map(f=>CollectionFolder({...f,pinned:pins.includes(cfFolderKey(f))}));
   const aiTiles=[...allFolder,...grouped(ai)];
@@ -327,7 +327,7 @@ pages.library = function(){
     </div>` : '';
   return `<div class="libpage cfpage ${open ? 'cf-infolder' : ''} ${cfSel ? 'cf-selecting' : ''}">${CF_DEFS}
     <div class="cf-search-header">
-    <div class="libhead cf-fhead${back ? ' hasback' : ''}">${back}<h1>${esc(open || '컬렉션')}</h1>${open ? `<span class="cf-hcount" aria-label="저장 ${cfTotal()}개">${cfTotal()}</span>` : ''}${collection && cfCustom().includes(collection) && !cfSel ? `<div class="cf-folder-actions"><button type="button" class="cf-editfolder" data-action="cfeditfolder" aria-label="‘${esc(collection)}’ 폴더 이름 수정">${icon('edit')}</button><button type="button" class="cf-delfolder" data-action="cfdelfolder" aria-label="‘${esc(collection)}’ 폴더 삭제">${icon('trash')}</button></div>` : ''}</div>
+    <div class="libhead cf-fhead${back ? ' hasback' : ''}">${back}<h1>${esc(open || '컬렉션')}</h1>${open ? `<span class="cf-hcount" aria-label="저장 ${cfTotal()}개">${cfTotal()}</span>` : ''}${collection && cfCustom().includes(collection) && !cfSel ? `<div class="cf-folder-actions"><button type="button" class="cf-editfolder" data-action="cfeditfolder" aria-label="‘${esc(collection)}’ 폴더 이름 수정">${icon('edit')}</button><button type="button" class="cf-delfolder" data-action="cfdelfolder" aria-label="‘${esc(collection)}’ 폴더 삭제">${icon('trash').replace('viewBox="0 0 24 24"','viewBox="1.5 1.5 21 21"')}</button></div>` : ''}</div>
       <div class="cf-search-row${cfSearchOpen?' is-open':''}" id="cf-search-row" aria-hidden="${!cfSearchOpen}" ${cfSearchOpen?'':'inert'}>
         <label class="libsearch"><input id="search" type="search" enterkeyhint="search" aria-label="${esc(ph)}" placeholder="${esc(ph)}" value="${esc(query)}" autocomplete="off" maxlength="80" ${cfSearchOpen?'':'tabindex="-1"'}></label>
       </div>

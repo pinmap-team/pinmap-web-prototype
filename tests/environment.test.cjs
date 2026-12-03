@@ -105,7 +105,7 @@ test('map search updates on one character using saved places without external re
     searchQuery:'',searchResults:null,PinmapContentSearch:require('../search-content.js'),
     savedPlaces:()=>[{id:1,title:'카페 A',lat:37.546,lng:127.044,saved:true},
       {id:2,title:'카페 B',lat:37.7,lng:127.1,saved:true}],
-    selectCategory:()=>{},markers:()=>{rendered++;},showResults:()=>{},refreshRecentSearches:()=>{},
+    selectCategory:()=>{},markers:()=>{rendered++;},showResults:()=>{},refreshRecentSearches:()=>{},updateWorldFloor:()=>{},
     fetch:()=>{networkCalls++;throw Error('Unexpected network');}});
   const search=source.slice(source.indexOf('  function searchPlaces('),source.indexOf("  document.addEventListener('click',event =>"));
   vm.runInContext(search,context);

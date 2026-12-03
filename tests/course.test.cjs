@@ -269,7 +269,7 @@ test('drawn map course preview shows each saved stop photo beside its route poin
 test('course covers deduplicate the lead photo and cycle both ways with matching dots', () => {
   const helper=source.slice(source.indexOf('  const coverPhotos='),source.indexOf('  function selectCurrentStop'));
   const place={id:'p',title:'장소',photo:'https://example.test/a.jpg',sourceItem:{photos:['https://example.test/a.jpg','https://example.test/b.jpg','https://example.test/c.jpg']}};
-  const context=vm.createContext({thumbnail:p=>p.photo,findPlace:()=>place,coverIndices:new Map(),esc:v=>v});
+  const context=vm.createContext({PM_ENV:{placeholderImage:'placeholder'},thumbnail:p=>p.photo,findPlace:()=>place,coverIndices:new Map(),esc:v=>v});
   vm.runInContext(helper,context);
   context.place=place;
   assert.deepEqual([...vm.runInContext('coverPhotos(place)',context)],['https://example.test/a.jpg','https://example.test/b.jpg','https://example.test/c.jpg']);
@@ -378,13 +378,13 @@ test('cover panels limit multiple portraits and use the same image behind a sing
   assert.equal((single.match(/https:\/\/example.test\/a.jpg/g)||[]).length,2);
 });
 
-test('timeline selection updates both the current row and the mounted map selection',()=>{
+test('timeline selection updates the current row without touching the map',()=>{
   const current=[],past=[],aria=[];
   const rows=['a','b','c'].map((id,i)=>({dataset:{courseId:id},classList:{toggle(name,value){(name==='is-current'?current:past)[i]=value;}},querySelector:()=>({setAttribute(_name,value){aria[i]=value;},removeAttribute(){aria[i]=null;}})}));
   let updates=0;
-  const context=vm.createContext({currentStopId:null,updateCourseMapSelection:()=>updates++,document:{querySelectorAll:()=>rows}});
+  const context=vm.createContext({currentStopId:null,updateCourseMapSelection:()=>updates++,document:{querySelectorAll:()=>rows,querySelector:()=>null}});
   vm.runInContext(source.slice(source.indexOf('  function selectCurrentStop('),source.indexOf('  // Several stops')),context);
   context.selectCurrentStop('b');
-  assert.equal(context.currentStopId,'b');assert.equal(updates,1);
+  assert.equal(context.currentStopId,'b');assert.equal(updates,0);
   assert.deepEqual(current,[false,true,false]);assert.deepEqual(past,[true,false,false]);assert.equal(aria[1],'step');
 });

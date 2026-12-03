@@ -14,7 +14,7 @@ test('favorite filter keeps the current sheet height and selected tab',()=>{
     document:{addEventListener(type,handler){if(type==='click')click=handler}},
     favoritesOnly:false,sheetStage:'half',sheetHeight:null,panelTab:'courses',
     playHeartMotion(){},selectCategory(){},showResults(){},refreshRecentSearches(){},markers(){},
-    setSheetStage(stage){stages.push(stage)},requestAnimationFrame(){},fitFavoritePlaces(){},
+    setSheetStage(stage){stages.push(stage)},requestAnimationFrame(){},fitFavoritePlaces(){},updateWorldFloor(){},
     $:selector=>selector==='#lm-search input'?input:selector==='#app .live-map'?{classList:{remove(){}}}:{setAttribute(){}},
     switchPanelTab(){throw Error('favorite filter must keep the selected tab')}
   });
@@ -33,7 +33,7 @@ test('favorite filter keeps the current sheet height and selected tab',()=>{
 });
 
 test('favorite overview fits all provider-visible places between header and sheet controls',()=>{
-  const code=source.match(/  function fitFavoritePlaces\(\) \{[\s\S]*?\n  \}/)?.[0];
+  const code=source.slice(source.indexOf('  function fitMapPlaces('),source.indexOf('  function fitCategoryPlaces('));
   assert.ok(code);
   const calls=[];
   const places=[
