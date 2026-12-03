@@ -719,19 +719,47 @@ if (PM_ENV.requiresAuth) (() => {
       toast('폴더를 삭제했어요. 콘텐츠는 그대로 남아 있어요.');
     });}catch(error){toast(error.message||'폴더를 삭제하지 못했어요.');}
   };
+  actions.newfolder=async()=>{
+    if(cfCustom().length>=100){toast('폴더는 100개까지 만들 수 있어요.');return;}
+    const name=cfDefaultFolderName(),button=document.querySelector('[data-action="newfolder"]');
+    if(!name||!button)return;
+    try{await PinmapButton.run(button,async()=>{
+      await saveFolder({type:'create',name});cfRefreshFolderList();
+      toast(`‘${name}’ 폴더를 만들었어요.`);
+    },'폴더 만드는 중');}catch(error){toast(error.message||'폴더를 만들지 못했어요.');}
+  };
   document.addEventListener('submit',async event=>{
-    const form=event.target;if(!['cfnewform','cfpickform'].includes(form.id))return;
+    const form=event.target;if(!['cfnewform','cfrenameform','cfpickform'].includes(form.id))return;
     event.preventDefault();event.stopImmediatePropagation();
+    if(form.id==='cfrenameform'){
+      const oldName=form.dataset.oldName,name=String(new FormData(form).get('name')||'').trim().replace(/\s+/g,' ');
+      const errorNode=form.querySelector('#cferr');
+      if(!cfCustom().includes(oldName)){errorNode.textContent='폴더를 찾지 못했어요. 목록을 새로고침해 주세요.';return;}
+      const error=cfFolderNameError(name,oldName);
+      if(error){errorNode.textContent=error;form.querySelector('#cfname')?.focus();return;}
+      if(name===oldName){document.getElementById('sheet').close();return;}
+      const button=form.querySelector('[type="submit"]');
+      try{await PinmapButton.run(button,async()=>{
+        await saveFolder({type:'rename',name:oldName,nextName:name});
+        cfRenamePreferences(oldName,name);await afterChange();
+        document.getElementById('sheet').close();collection=name;render();
+        toast(`폴더 이름을 ‘${name}’(으)로 바꿨어요.`);
+      },'폴더 저장 중');}catch(error){errorNode.textContent=error.message||'폴더 이름을 바꾸지 못했어요.';}
+      return;
+    }
     const creating=form.id==='cfnewform',data=new FormData(form);
     const name=creating?String(data.get('name')||'').trim().replace(/\s+/g,' '):collection;
-    if(creating&&(!name||[...cfCategories().map(x=>x.id),'전체',...cfCustom()].includes(name))){
-      document.getElementById('cferr').textContent=name?'같은 이름의 폴더가 이미 있어요.':'폴더 이름을 입력해 주세요.';return;
+    if(creating){
+      const error=cfFolderNameError(name);
+      if(error){document.getElementById('cferr').textContent=error;return;}
     }
     const button=form.querySelector('[type="submit"]');
     try{await PinmapButton.run(button,async()=>{
       await saveFolder({type:creating?'create':'assign',name,ids:data.getAll('pick').map(Number)});
-      document.getElementById('sheet').close();page='library';detailId=null;filter='전체';query='';collection=name;render();window.scrollTo(0,0);
-      toast(creating?'폴더를 만들었어요. 콘텐츠를 담아 보세요.':'폴더에 담은 콘텐츠를 저장했어요.');
+      document.getElementById('sheet').close();
+      if(creating)cfRefreshFolderList();
+      else{page='library';detailId=null;filter='전체';query='';collection=name;render();window.scrollTo(0,0);}
+      toast(creating?'폴더를 만들었어요.':'폴더에 담은 콘텐츠를 저장했어요.');
     },'폴더 저장 중');}catch(error){
       const errorNode=form.querySelector('#cferr');
       if(errorNode)errorNode.textContent=error.message||'폴더를 저장하지 못했어요.';

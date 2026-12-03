@@ -1,12 +1,12 @@
 // 마이 하위 페이지: 프로필 편집 (home.js 다음에 불러와요)
-// 하단 시트가 아니라 페이지로 넘어가고, 왼쪽 위 ← 버튼으로 마이로 돌아가요.
+// 왼쪽 위 ← 버튼은 프로필을 열었던 마이 또는 계정 관리로 돌아가요.
 
 /* ---------- 프로필 사진 ---------- */
 const avatarHtml = (cls = '') => `<span class="pavatar ${cls}${settings.avatar ? '' : ' is-default'}" aria-hidden="true">${settings.avatar ? `<img src="${settings.avatar}" alt="">` : '<img class="pavatar-light" src="img/profile-default.svg" alt=""><img class="pavatar-dark" src="img/profile-default-dark.svg" alt="">'}</span>`;
-const subHead = (title, back = 'my') => `<div class="subhead"><button class="subback" data-page="${back}" aria-label="${back === 'guide' ? '이용 가이드로' : back === 'account' ? '프로필 및 계정으로' : back === 'calsettings' ? '캘린더 설정으로' : back === 'settingspage' ? '설정으로' : '마이로'} 돌아가기">${icon('back')}</button><h1>${title}</h1></div>`;
+const subHead = (title, back = 'my') => `<div class="subhead"><button class="subback" data-page="${back}" aria-label="${back === 'home' ? '홈으로' : back === 'guide' ? '이용 가이드로' : back === 'account' ? '계정 관리로' : back === 'calsettings' ? '캘린더 설정으로' : back === 'settingspage' ? '설정으로' : '마이로'} 돌아가기">${icon('back')}</button><h1>${title}</h1></div>`;
 
 pages.profile = function(){
-  return subHead('프로필 편집', 'account') + `
+  return subHead('프로필 편집', screenReturns.back('profile')) + `
   <div class="pfedit">
     <div class="pfphoto">${avatarHtml('big')}
       <label class="pfchange" aria-label="프로필 사진 변경">${imageFillIcon()}<input type="file" id="avatarfile" accept="image/*" hidden></label>

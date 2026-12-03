@@ -2,12 +2,12 @@
 (() => {
   PARENT_TAB.addresses='map'; PARENT_TAB.addressedit='map';
   pageName.addresses='위치 편집'; pageName.addressedit='위치 편집';
-  // 마이 > 위치 편집: 같은 위치 정보·화면을 쓰는 별도 페이지. 뒤로 가면 마이로 돌아가요.
+  // 설정 > 위치 편집: 같은 위치 정보를 쓰며 설정으로 돌아가요.
   PARENT_TAB.myaddresses='my'; PARENT_TAB.myaddressedit='my';
   pageName.myaddresses='위치 편집'; pageName.myaddressedit='위치 편집';
   let searchMatches=[], draftAddress='', draftCoords=null, draftName='';
-  let queryText='', editing=false, editKey=null, pendingDelete=null, origin='map';
-  const fromMy=()=>origin==='my';
+  let queryText='', editing=false, editKey=null, pendingDelete=null;
+  const fromMy=()=>page.startsWith('myaddress');
   const textValue=value=>typeof value==='string'?value:'';
   function recordOf(name){
     const detail=Object.hasOwn(settings.placeDetails||{},name)?settings.placeDetails[name]:null;
@@ -135,8 +135,8 @@
   }
   function openEditor(name){editKey=name;go(fromMy()?'myaddressedit':'addressedit');focusHeading();}
   Object.assign(actions,{
-    mapaddresses:()=>{origin='map';queryText='';editing=false;showList();},
-    myaddresses:()=>{origin='my';queryText='';editing=false;showList();},
+    mapaddresses:()=>{queryText='';editing=false;go('addresses');focusHeading();},
+    myaddresses:()=>{queryText='';editing=false;go('myaddresses');focusHeading();},
     addresslist:showList,
     addressback:()=>{if(fromMy()){go('settingspage');requestAnimationFrame(()=>$('#app [data-action="placesheet"]')?.focus());return;}go('map');requestAnimationFrame(()=>$('#app .lm-location-title')?.focus());},
     addressmanage:()=>{editing=true;queryText='';showList();},
