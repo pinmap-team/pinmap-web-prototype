@@ -33,7 +33,7 @@ test('AI recommendation opens an editable course draft without saving it', async
 test('walking route keeps successful legs visible when another leg fails', async () => {
   const drawSource = source.match(/  async function drawWalkingRoute\([\s\S]*?\n  }\n  \/\/ 지도 화면/);
   assert(drawSource, 'course route renderer exists');
-  const lines = [], label = {}, note = {};
+  const lines = [];
   const map = { fitBounds() {} };
   const context = {
     fetch: () => {},
@@ -42,16 +42,16 @@ test('walking route keeps successful legs visible when another leg fails', async
       return { path: [start, [start[0] + 0.1, start[1] + 0.1]], meters: 100 };
     },
     L: { polyline(path) { lines.push(path); return { addTo() {} }; } },
-    document: { querySelector(selector) { return selector === '.cx-note' ? note : label; } },
-    CSS: { escape: value => value }, icon: () => '', legText: () => '', courseMap: map
+    document: { querySelector() { throw Error('removed route tip must not be queried'); } },
+    courseMap: map
   };
   context.map = map;
   const vmContext = vm.createContext(context);
   vm.runInContext(drawSource[0].replace(/\n  \/\/ 지도 화면$/, ''), vmContext);
-  await vm.runInContext('drawWalkingRoute(map, [[1,1],[2,2],[3,3]], {}, "route", () => true)', vmContext);
+  const paths = await vm.runInContext('drawWalkingRoute(map, [[1,1],[2,2],[3,3]], {}, "route", () => true)', vmContext);
   assert.equal(lines.length, 1);
-  assert.match(label.textContent, /1\/2구간 표시/);
-  assert.match(note.innerHTML, /다시 시도/);
+  assert.equal(paths.length, 1);
+  assert.deepEqual(Array.from(paths[0][0]), [1,1]);
 });
 const appSource = fs.readFileSync(require('node:path').join(__dirname, '../app.js'), 'utf8');
 const formatDaySource = appSource.match(/^const fmtDay = .+;$/m)?.[0];
@@ -74,7 +74,8 @@ function app(seed = {}, development = false) {
     isPlace: () => true, esc: value => String(value), icon: () => '', dtAiSparkIcon: () => '',
     page: 'courses', pageName: {}, pages: {},
     document: { addEventListener: (type, fn) => (listeners[type] ??= []).push(fn), querySelector: () => null, querySelectorAll: () => [], body: { classList: { remove() {} } } },
-    window: { addEventListener() {}, scrollY: 0, scrollTo() {} },
+    window: { addEventListener() {}, scrollY: 0, scrollTo() {}, open: url => { context.openedMap = url; } },
+    openDetail: (id, trigger) => { context.openedContent = {id, trigger}; },
     render() {}, requestAnimationFrame: fn => fn(), cancelAnimationFrame() {}, setTimeout, clearTimeout,
     toast: message => { context.message = message; },
     go: page => { context.page = page; }
@@ -90,7 +91,7 @@ function app(seed = {}, development = false) {
     async click(attribute, value = '') {
       const datasetKey = attribute.slice(5).replace(/-([a-z])/g, (_, char) => char.toUpperCase());
       const button = { dataset: { [datasetKey]: value }, hasAttribute: name => name === attribute };
-      const event = { target: { closest: selectors => selectors.split(',').some(selector => selector === `[${attribute}]`) ? button : null } };
+      const event = { preventDefault() {}, target: { closest: selectors => selectors.split(',').some(selector => selector === `[${attribute}]`) ? button : null } };
       for (const fn of listeners.click) await fn(event);
     },
     input(title) { for (const fn of listeners.input ?? []) fn({ target: { dataset: { courseField: 'title' }, value: title } }); }
@@ -349,13 +350,75 @@ test('cover panels limit multiple portraits and use the same image behind a sing
   assert.equal((single.match(/https:\/\/example.test\/a.jpg/g)||[]).length,2);
 });
 
-test('timeline selection updates the current row without touching the map',()=>{
+test('timeline selection updates route styling without moving the map',()=>{
   const current=[],past=[],aria=[];
   const rows=['a','b','c'].map((id,i)=>({dataset:{courseId:id},classList:{toggle(name,value){(name==='is-current'?current:past)[i]=value;}},querySelector:()=>({setAttribute(_name,value){aria[i]=value;},removeAttribute(){aria[i]=null;}})}));
   let updates=0;
-  const context=vm.createContext({currentStopId:null,updateCourseMapSelection:()=>updates++,document:{querySelectorAll:()=>rows,querySelector:()=>null}});
+  const context=vm.createContext({currentStopId:null,courseRouteSegments:[],dayStops:()=>[],updateCourseMapSelection:()=>updates++,document:{querySelectorAll:()=>rows,querySelector:()=>null}});
   vm.runInContext(source.slice(source.indexOf('  function selectCurrentStop('),source.indexOf('  const coursePhotoMotions=')),context);
   context.selectCurrentStop('b');
   assert.equal(context.currentStopId,'b');assert.equal(updates,0);
   assert.deepEqual(current,[false,true,false]);assert.deepEqual(past,[true,false,false]);assert.equal(aria[1],'step');
+});
+
+
+test('course covers open their source post while addresses search the place name on Naver', async () => {
+  const a=app();
+  a.context.items.push({id:20,backendId:'post-20',title:'카페 모음',type:'맛집/카페',mapLocations:[
+    {name:'첫 카페',address:'서울 첫길 1',coordinates:{lat:37.5,lng:127.01}},
+    {name:'둘째 카페',address:'서울 둘길 2',coordinates:{lat:37.51,lng:127.02}}
+  ]});
+  await a.click('data-course-new');
+  await a.click('data-course-add','place:post-20:0');
+  await a.click('data-course-add','place:post-20:1');
+  assert.match(a.html('course'),/data-course-address="place:post-20:1"/);
+  await a.click('data-course-photo-next','place:post-20:1');
+  assert.equal(a.context.openedContent.id,20,'uses the parent post, not the extracted place id');
+  assert.equal(a.context.window.pmDetailPlace,null);
+  assert.equal(a.context.openedMap,undefined,'cover click does not open a map');
+  a.context.openedContent=null;
+  await a.click('data-course-address','place:post-20:1');
+  assert.equal(a.context.openedMap,`https://map.naver.com/p/search/${encodeURIComponent('둘째 카페')}`);
+  assert.equal(a.context.openedContent,null,'address click does not also open the post');
+});
+
+
+test('course map photo badges open the original post without launching a map search', async () => {
+  const a=app();
+  await a.click('data-course-new');
+  await a.click('data-course-add','place:1:0');
+  const markers=[];
+  const map={setView(){return this},createPane:()=>({style:{}}),on(){},invalidateSize(){},
+    getSize:()=>({x:354,y:216}),latLngToContainerPoint:()=>({x:177,y:108})};
+  const layer=()=>({addTo(){return this}});
+  const L={map:()=>map,control:{zoom:layer},circleMarker:layer,divIcon:options=>options,
+    marker:(_point,options)=>{const marker={...layer(),options,setIcon(){},on(_event,handler){this.click=handler;return this}};markers.push(marker);return marker}};
+  a.context.L=L;a.context.window.L=L;
+  a.context.window.attachPinmapBasemap=()=>{};
+  a.context.window.PinmapMapProviders={placeProvider:()=> 'naver'};
+  a.context.document.getElementById=()=>({});
+  a.context.window.mountCourseMap();
+  assert.equal(markers.length,1);
+  assert.match(markers[0].options.title,/게시물 상세 보기/);
+  markers[0].click({originalEvent:{target:{}}});
+  assert.equal(a.context.openedContent.id,1);
+  assert.equal(a.context.openedMap,undefined);
+});
+
+
+test('route emphasis stops at the selected destination and resets when going back',()=>{
+  const styles=[null,null,null];
+  const context=vm.createContext({currentStopId:null,dayStops:()=>['a','b','c','d'].map(id=>({id})),
+    cssVar:name=>name==='--color-on-surface'?'#333333':'#6c6c6c',
+    courseRouteSegments:['b','c','d'].map((endId,i)=>({endId,layer:{setStyle:style=>styles[i]=style}}))});
+  vm.runInContext(source.slice(source.indexOf('  function updateCourseRouteProgress('),source.indexOf('  function syncTimelineProgress(')),context);
+  context.updateCourseRouteProgress();
+  assert.deepEqual(styles.map(style=>style.weight),[1.5,1.5,1.5]);
+  context.currentStopId='c';context.updateCourseRouteProgress();
+  assert.deepEqual(styles.map(style=>style.weight),[3.5,3.5,1.5]);
+  assert.deepEqual(styles.map(style=>style.color),['#333333','#333333','#6c6c6c']);
+  context.currentStopId='a';context.updateCourseRouteProgress();
+  assert.deepEqual(styles.map(style=>style.weight),[1.5,1.5,1.5]);
+  context.currentStopId='d';context.updateCourseRouteProgress();
+  assert.deepEqual(styles.map(style=>style.weight),[3.5,3.5,3.5]);
 });
