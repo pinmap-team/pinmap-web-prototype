@@ -1,5 +1,7 @@
 # MapMarker / PlaceCarousel / Category 계약
 
+- 지도 제공자의 설정·연결 오류는 상단 카테고리 위의 `.lm-status` 배지와 지도 위의 `.pm-map-error` 문구로 표시하지 않는다. 검색·입력 안내와 지도 자체의 오류 상태 처리는 유지한다.
+
 - 근처 장소 목록의 분류 텍스트는 제목 행 오른쪽 끝에 정렬해 즐겨찾기 별 옆에 둔다. 짧은 장소명 뒤의 남는 공간을 분류 앞에 배치하고, 긴 장소명은 기존 한 줄 말줄임을 유지한다.
 
 - 구현: ../../map-live.js `favoriteButton()`, `searchPlaces()`, 마커·캐러셀 렌더링; ../../map-refresh.css와 ../../ui-unify.css. 공통 보정은 ../../design-alignment.css.
