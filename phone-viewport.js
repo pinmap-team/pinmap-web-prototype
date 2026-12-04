@@ -1,5 +1,5 @@
 (() => {
-  // Keep the mockup chrome available, but omit it from the current release.
+  // Hide the status glyphs while retaining their space above page content.
   const showStatus = false;
   let frame = document.querySelector('[data-phone-viewport]');
   const standalone = document.body.matches('.legal-page,.billing-checkout-page');
@@ -55,8 +55,7 @@
     observer?.disconnect();
     const doc = app.contentDocument;
     if (!doc?.body) return;
-    if (showStatus) doc.documentElement.setAttribute('data-phone-status', '');
-    else doc.documentElement.removeAttribute('data-phone-status');
+    doc.documentElement.setAttribute('data-phone-status', '');
     observer = new MutationObserver(scheduleSurface);
     observer.observe(doc.body, {childList:true, subtree:true});
     observer.observe(doc.documentElement, {attributes:true, attributeFilter:['data-theme']});

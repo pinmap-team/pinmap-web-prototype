@@ -4335,7 +4335,6 @@ html body.legal-page h1{margin-top:0}
 /* Shared mockup chrome for the account app, authentication and standalone pages. */
 body:has(>.phone-mockup){display:grid;grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,1fr);place-items:center;margin:0;width:100%;height:100vh;height:100dvh;max-width:none;padding:0;overflow:hidden;background:var(--color-neutral)}
 .phone-mockup{--phone-status-height:calc(402px * 81 / 524);box-sizing:border-box;position:relative;display:block;width:402px;height:874px;max-width:none;max-height:none;background:var(--phone-surface,var(--color-neutral));box-shadow:0 0 60px #1e33221a;transform:scale(var(--phone-scale,1));transform-origin:center center;overflow:hidden}
-.phone-mockup:not([data-phone-status-visible="true"]){--phone-status-height:0px}
 .phone-status-bar{position:absolute;inset:0 0 auto;z-index:1000;display:none;width:100%;height:var(--phone-status-height);background:transparent;pointer-events:none;user-select:none}
 .phone-mockup[data-phone-status-visible="true"]>.phone-status-bar{display:block}
 .phone-status-bar::before{content:'';position:absolute;inset:0;background:var(--phone-ink,var(--color-on-surface));mask-image:url('mockup/status-bar-mask.svg');mask-mode:alpha;mask-size:100% 100%;mask-repeat:no-repeat}

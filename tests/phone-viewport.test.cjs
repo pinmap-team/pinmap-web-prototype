@@ -57,7 +57,7 @@ test('standalone policy content and links remain in the scrollable page under th
   assert(content.classList.contains('phone-document'));
 });
 
-test('iframe navigation and theme changes extend the current page surface behind transparent glyphs',()=>{
+test('hidden status glyphs retain the content inset across iframe navigation and theme changes',()=>{
   const body=element('body'),shell=element('div','phone-mockup'),frame=element('iframe','phone-frame');
   shell.setAttribute('data-phone-viewport','');shell.append(frame);body.append(shell);
   const surface={background:'rgb(245, 245, 245)'},root={ink:'#333333','data-phone-status':'',setAttribute(key,value){this[key]=value;},removeAttribute(key){delete this[key];}};
@@ -65,7 +65,7 @@ test('iframe navigation and theme changes extend the current page surface behind
     defaultView:{getComputedStyle:node=>({backgroundColor:node.background,getPropertyValue:()=>node.ink})}};
   frame.contentDocument=doc;
   const app=boot(body);frame.listeners.load();
-  assert.equal(root['data-phone-status'],undefined);
+  assert.equal(root['data-phone-status'],'');
   assert.equal(shell.attributes.get('data-phone-status-visible'),'false');
   assert.equal(shell.values.get('--phone-surface'),'rgb(245, 245, 245)');
   surface.background='rgb(30, 30, 30)';root.ink='#f4f4f4';app.observers[0].callback();
