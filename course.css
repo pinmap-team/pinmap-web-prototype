@@ -41,11 +41,8 @@ body:has(.coursepage) .topbar{display:none}
 .course-card-foot>span{min-width:0;flex:1;max-height:29px;overflow:hidden;color:var(--color-secondary);font:var(--type-body-sm)}
 .course-card-foot label{display:flex;align-items:center;gap:var(--space-xs);flex:none;color:var(--color-secondary);font:var(--type-label-md)}
 .course-card-foot input{width:76px;height:25px;border:0;background:var(--color-neutral);color:var(--color-secondary);border-radius:var(--rounded-sm);padding:0 var(--space-xs);font:var(--type-body-sm)}
-.course-edit-bar{display:flex;align-items:center;justify-content:space-between;min-height:32px;margin-top:var(--space-md);color:var(--color-secondary);font:var(--type-body-sm)}
-.course-edit-bar button{border:0;border-radius:var(--rounded-lg);padding:var(--space-sm) var(--space-lg);background:var(--color-secondary);color:white;font:var(--type-label-md);cursor:pointer}
 .course-card{position:relative;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;cursor:grab}
 .course-card img{pointer-events:none;-webkit-user-drag:none}
-[data-course-done][hidden]{display:none!important}
 .is-editing .course-card{border-color:var(--color-disabled);touch-action:none}
 .course-drag-placeholder{opacity:.25}
 .course-drag-ghost{position:fixed!important;z-index:10001!important;margin:0!important;pointer-events:none;opacity:.96;filter:drop-shadow(0 10px 14px #21372d33)}

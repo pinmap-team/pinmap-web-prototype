@@ -43,12 +43,12 @@ body.live-map-page:before,body:has(.coursepage):before{display:none!important}
 .lm-location-label{background:#ffffffe0;border:1px solid var(--color-surface);border-radius:var(--rounded-md);color:var(--color-secondary);font:var(--type-body-sm);box-shadow:var(--shadow-sm)}
 .coursepage{color:var(--color-on-surface);background:var(--color-surface)}
 .course-body{color:var(--color-on-surface)}
-.course-eyebrow,.course-days .course-day-add,.course-card-foot label,.is-editing .course-edit-bar>span:after{color:var(--color-secondary)}
+.course-eyebrow,.course-days .course-day-add,.course-card-foot label{color:var(--color-secondary)}
 .course-title-row>div input{color:var(--color-on-surface)}
 .course-title-row>label,.course-card-head small,.course-day-heading span,.course-note,.course-option small{color:var(--color-secondary)}
 .course-title-row>label input,.course-card-foot input{color:var(--color-secondary);background:var(--color-neutral);border-color:var(--color-disabled)}
 .course-days button{color:var(--color-secondary);border-color:var(--color-disabled)}
-.course-days button.selected,.course-edit-bar button{background:var(--color-secondary);border-color:var(--color-border);color:#fff}
+.course-days button.selected{background:var(--color-secondary);border-color:var(--color-border);color:#fff}
 .course-timeline:before{background:var(--color-disabled)}
 .course-card{box-shadow:var(--shadow-sm);border-color:var(--color-disabled)}
 .course-card-foot{border-color:var(--color-disabled)}.course-card-foot>span{color:var(--color-secondary)}
@@ -56,7 +56,7 @@ body.live-map-page:before,body:has(.coursepage):before{display:none!important}
 .is-editing .course-card{border-color:var(--color-border)}.course-picker{background:var(--color-neutral)}
 .course-picker-heading button,.course-option>button{background:var(--color-disabled);color:var(--color-secondary)}
 .course-option{border-color:var(--color-disabled)}.course-add-place{color:var(--color-secondary)!important;background:var(--color-neutral)!important;border-color:var(--color-disabled)!important}
-.course-edit-bar,.course-empty{color:var(--color-secondary)}
+.course-empty{color:var(--color-secondary)}
 
 /* Hide the embedded viewer controls outside the app viewport; retain our visible attribution. */
 .pm-basemap{inset:-80px;width:calc(100% + 160px);height:calc(100% + 160px)}
@@ -99,8 +99,6 @@ body:has(.main .strip)::before{display:none!important}
 .live-map .lm-bottom:before{top:-108px;background:linear-gradient(180deg,rgba(255,255,255,0),rgba(255,255,255,.31) 32%,rgba(255,255,255,.52) 65%,rgba(255,255,255,.60));mask-image:linear-gradient(transparent,#000 32%);-webkit-mask-image:linear-gradient(transparent,#000 32%)}
 
 /* Compact course editor: photos, place names and a centered add control. */
-.course-edit-bar[hidden]{display:none!important}
-.course-edit-bar{justify-content:flex-end}
 .course-add-place{display:flex!important;align-items:center;justify-content:center;width:48px!important;height:48px;min-height:48px;padding:0!important;border-radius:50%!important;margin:var(--space-xl) auto!important}
 .course-add-place svg{width:24px;height:24px}
 
@@ -205,9 +203,7 @@ body:not(.onboarding-open):not(:has(.dt)):not(.live-map-page)::before{display:no
 .course-drag-handle:hover,.course-drag-handle:focus-visible{color:var(--color-secondary);background:var(--color-neutral)}
 .course-drag-handle:active{cursor:grabbing}
 
-/* Editing controls must not shift the rows while a grip is being dragged. */
 .course-body{position:relative}
-.course-edit-bar{position:absolute;right:20px;top:-48px;margin:0;z-index:410}
 
 .lm-expanded-pin{flex-direction:row;align-items:center;gap:var(--space-md);width:240px;height:88px;padding:var(--space-md) var(--space-xl) var(--space-md) var(--space-sm);overflow:hidden;transform-origin:23px center}
 .lm-pin-photo,.lm-pin-photo-placeholder{display:block;width:60px;height:60px;flex:0 0 60px;object-fit:cover;border-radius:11px}
