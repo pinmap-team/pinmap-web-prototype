@@ -127,8 +127,7 @@
     if(state.error){pendingProviderView='';waitingCategoryProvider=false;}
     if(['google','naver'].includes(state.current))syncProviderTabs(state.current);
     if(credit&&['google','naver'].includes(state.current))credit.textContent=`지도 © ${state.current==='naver'?'NAVER':'Google'}`;
-    if(state.error&&notice){notice.textContent=state.error;notice.hidden=false;}
-    else if(notice && /^(구글 지도|네이버 지도|지도 설정|지도 연결)/.test(notice.textContent)){
+    if(notice && /^(구글 지도|네이버 지도|지도 설정|지도 연결)/.test(notice.textContent)){
       notice.textContent='';
       notice.hidden=true;
     }

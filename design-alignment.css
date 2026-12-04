@@ -4349,6 +4349,7 @@ html[data-theme="dark"] .phone-mockup:has(.auth-shell[data-screen="welcome"])>.p
 html body .auth-shell:not([data-screen="welcome"]) .auth-panel{padding-top:0}
 html body .auth-shell .auth-hero{padding-top:0}
 html body .lm-drawn-map .lm-header::before,html[data-theme="dark"] body .lm-drawn-map .lm-header::before{background:linear-gradient(180deg,var(--color-neutral),transparent)}
+html body .lm-drawn-map .pm-map-error{display:none}
 
 /* Keep the page viewport continuous behind transparent status glyphs. */
 html[data-phone-status]{--top:calc(402px * 81 / 524)}
