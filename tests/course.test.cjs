@@ -354,7 +354,7 @@ test('timeline selection updates route styling without moving the map',()=>{
   const current=[],past=[],aria=[];
   const rows=['a','b','c'].map((id,i)=>({dataset:{courseId:id},classList:{toggle(name,value){(name==='is-current'?current:past)[i]=value;}},querySelector:()=>({setAttribute(_name,value){aria[i]=value;},removeAttribute(){aria[i]=null;}})}));
   let updates=0;
-  const context=vm.createContext({currentStopId:null,courseRouteSegments:[],dayStops:()=>[],updateCourseMapSelection:()=>updates++,document:{querySelectorAll:()=>rows,querySelector:()=>null}});
+  const context=vm.createContext({currentStopId:null,courseMap:null,courseRouteSegments:[],dayStops:()=>[],updateCourseMapSelection:()=>updates++,document:{querySelectorAll:()=>rows,querySelector:()=>null}});
   vm.runInContext(source.slice(source.indexOf('  function selectCurrentStop('),source.indexOf('  const coursePhotoMotions=')),context);
   context.selectCurrentStop('b');
   assert.equal(context.currentStopId,'b');assert.equal(updates,0);
@@ -376,6 +376,10 @@ test('course covers open their source post while addresses search the place name
   assert.equal(a.context.openedContent.id,20,'uses the parent post, not the extracted place id');
   assert.equal(a.context.window.pmDetailPlace,null);
   assert.equal(a.context.openedMap,undefined,'cover click does not open a map');
+  a.context.openedContent=null;
+  await a.click('data-course-stop','place:post-20:1');
+  assert.equal(a.context.openedContent.id,20,'title and card body also open the source post');
+  assert.equal(a.context.openedMap,undefined);
   a.context.openedContent=null;
   await a.click('data-course-address','place:post-20:1');
   assert.equal(a.context.openedMap,`https://map.naver.com/p/search/${encodeURIComponent('둘째 카페')}`);
@@ -408,17 +412,55 @@ test('course map photo badges open the original post without launching a map sea
 
 test('route emphasis stops at the selected destination and resets when going back',()=>{
   const styles=[null,null,null];
-  const context=vm.createContext({currentStopId:null,dayStops:()=>['a','b','c','d'].map(id=>({id})),
+  const context=vm.createContext({currentStopId:null,courseMap:null,dayStops:()=>['a','b','c','d'].map(id=>({id})),
     cssVar:name=>name==='--color-on-surface'?'#333333':'#6c6c6c',
     courseRouteSegments:['b','c','d'].map((endId,i)=>({endId,layer:{setStyle:style=>styles[i]=style}}))});
-  vm.runInContext(source.slice(source.indexOf('  function updateCourseRouteProgress('),source.indexOf('  function syncTimelineProgress(')),context);
+  vm.runInContext(source.slice(source.indexOf('  function courseRouteGray('),source.indexOf('  function syncTimelineProgress(')),context);
   context.updateCourseRouteProgress();
   assert.deepEqual(styles.map(style=>style.weight),[1.5,1.5,1.5]);
   context.currentStopId='c';context.updateCourseRouteProgress();
   assert.deepEqual(styles.map(style=>style.weight),[3.5,3.5,1.5]);
-  assert.deepEqual(styles.map(style=>style.color),['#333333','#333333','#6c6c6c']);
+  assert.deepEqual(styles.map(style=>style.color),['#4d4d4d','#4d4d4d','#737373']);
   context.currentStopId='a';context.updateCourseRouteProgress();
   assert.deepEqual(styles.map(style=>style.weight),[1.5,1.5,1.5]);
   context.currentStopId='d';context.updateCourseRouteProgress();
   assert.deepEqual(styles.map(style=>style.weight),[3.5,3.5,3.5]);
+});
+
+
+test('selected route SVG gradients join continuously and stay anchored after zoom',()=>{
+  let svg,scale=1,serial=0;const styles=[];
+  const node=()=>({children:[],attrs:{},ownerSVGElement:svg,setAttribute(k,v){this.attrs[k]=String(v)},append(n){this.children.push(n)}});
+  svg={defs:null,querySelector(){return this.defs},insertBefore(n){this.defs=n}};
+  const segments=['b','c'].map((endId,i)=>({endId,length:i?3:1,path:[[i,0],[i+1,1]],layer:{getElement:()=>({ownerSVGElement:svg}),setStyle:style=>styles[i]=style}}));
+  const context=vm.createContext({currentStopId:'b',courseRouteSegments:segments,
+    courseMap:{latLngToLayerPoint:p=>({x:p[0]*scale,y:p[1]*scale})},
+    dayStops:()=>['a','b','c'].map(id=>({id})),document:{createElementNS:node},crypto:{randomUUID:()=>String(++serial)}});
+  vm.runInContext(source.slice(source.indexOf('  function courseRouteGray('),source.indexOf('  function syncTimelineProgress(')),context);
+  context.updateCourseRouteProgress();
+  assert.match(styles[0].color,/^url\(#course-route-/);assert.equal(styles[1].color,'#737373');
+  assert.equal(segments[0].gradient.children[0].attrs['stop-color'],'#b4b4b4');
+  assert.equal(segments[0].gradient.children[1].attrs['stop-color'],'#4d4d4d');
+  context.currentStopId='c';context.updateCourseRouteProgress();
+  assert.equal(segments[0].gradient.children[1].attrs['stop-color'],segments[1].gradient.children[0].attrs['stop-color']);
+  assert.equal(segments[1].gradient.children[1].attrs['stop-color'],'#4d4d4d');
+  assert.equal(segments[0].gradient.attrs.gradientUnits,'userSpaceOnUse');
+  const before=Number(segments[1].gradient.attrs.x2);scale=2;context.updateCourseRouteProgress();
+  assert.equal(Number(segments[1].gradient.attrs.x2),before*2);
+  assert.equal(svg.defs.children.length,2,'selection and zoom reuse each gradient');
+  context.currentStopId='a';context.updateCourseRouteProgress();
+  assert.deepEqual(styles.map(s=>s.weight),[1.5,1.5]);
+  assert(styles.every(s=>s.color==='#737373'),'unselected routes do not retain a gradient');
+});
+
+
+test('course retains addressless extracted places with a Naver search fallback and no fabricated map point',async()=>{
+  const a=app();a.context.items.push({id:90,backendId:'post-90',title:'카페 모음',type:'맛집/카페',extractionPlaces:[{name:'플래드커피',address:''}]});
+  await a.click('data-course-new');await a.click('data-course-add','place:post-90:unlocated:0');
+  const html=a.html('course');assert.match(html,/>네이버 지도 검색<\/a>/);assert.match(html,/플래드커피/);
+  assert.equal(a.context.window.PinmapCourses.list().length,0,'adding does not automatically save a course');
+  await a.click('data-course-address','place:post-90:unlocated:0');
+  assert.equal(a.context.openedMap,'https://map.naver.com/p/search/'+encodeURIComponent('플래드커피'));
+  await a.click('data-course-save');
+  assert.equal(JSON.parse(a.storage.get('pinmap-courses-v1'))[0].days[0][0].id,'place:post-90:unlocated:0');
 });

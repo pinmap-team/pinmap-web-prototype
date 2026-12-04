@@ -106,3 +106,14 @@ test('rapid settings updates are serialized and a failed earlier write cannot ro
  assert.equal(context.settings.notiNearby,true);assert.equal(context.settings.notiReminder,true);
  assert.equal(db.users.a.user_metadata.pinmap_preferences.settings.notiReminder,true);
 });
+
+
+test('addressless course references survive account serialization and reloading',()=>{
+  const item={id:7,backendId:'post-addressless',extractionPlaces:[{name:'플래드커피'}]};
+  const courses=[{id:'course',title:'코스',date:'2026-12-04',days:[[{id:'place:post-addressless:unlocated:0',time:'10:00'}]]}];
+  const stored=State.encodeCourses(courses,[item]);
+  assert.equal(stored[0].days[0][0].placeId,'place:post-addressless:unlocated:0');
+  const restored=State.decodeCourses(stored,[{...item,id:70}]);
+  assert.equal(restored[0].days[0][0].id,'place:post-addressless:unlocated:0');
+  assert.deepEqual(State.encodeCourses(restored,[]),stored,'missing original posts remain recoverable');
+});
