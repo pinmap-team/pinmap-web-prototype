@@ -2355,9 +2355,6 @@ html body .course-map-wrap .leaflet-control-zoom a{width:32px;height:32px;line-h
 html body .course-map-wrap .leaflet-control-zoom a+a{border-top:1px solid var(--color-disabled)}
 html body .coursepage .cx-add{display:flex!important;align-items:center;justify-content:center;gap:var(--space-sm);width:100%!important;height:48px!important;min-height:48px;margin:var(--space-xl) 0 0!important;padding:0!important;border:0!important;border-radius:var(--rounded-md)!important;background:var(--color-surface)!important;color:var(--color-on-surface)!important;font:var(--type-label-md);box-shadow:var(--shadow-sm)!important}
 html body .coursepage .cx-add svg{width:20px;height:20px}
-html body .coursepage .course-edit-bar{display:flex;align-items:center;justify-content:space-between;min-height:44px;margin:var(--space-md) 0 0;font:var(--type-body-sm);color:var(--color-secondary)}
-html body .coursepage .course-edit-bar[hidden]{display:none}
-html body .coursepage .course-edit-bar button{height:36px;padding:0 var(--space-lg);border:0;border-radius:999px;background:var(--color-primary);color:var(--color-neutral);font:var(--type-label-md)}
 html body .coursepage .course-empty{margin-top:var(--space-xl)}
 /* 2026-11-24 코스 v3 — 레퍼런스처럼 낮고 촘촘한 순서 카드, 왼쪽 6점 손잡이, 원형 사진 핀
    카드: 안쪽 여백 sm(8) 사방 동일 · 사진 rounded-sm(8) · 바깥 rounded-lg(16). 글은 한 줄씩 자르고 사진이 카드 높이를 채운다. */
@@ -2387,6 +2384,7 @@ html body .coursepage .cx-stop-copy>small{font:var(--type-body-sm);color:var(--c
 html body .coursepage .cx-stop-copy>b{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font:var(--type-body-md);font-weight:var(--weight-bold);color:var(--color-on-surface)}
 html body .coursepage .cx-stop-address{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font:var(--type-body-sm);color:var(--color-secondary)}
 html body .coursepage a.cx-stop-address{display:block;text-decoration:none}
+html body .coursepage a.cx-stop-address:hover,html body .coursepage a.cx-stop-address:focus-visible{text-decoration:underline;text-underline-offset:2px}
 html body .coursepage .cx-stop-copy>.cx-chips{flex-wrap:nowrap;overflow:hidden;margin-top:var(--space-sm);padding:0}
 html body .coursepage .cx-stop-photo{align-self:stretch;width:104px;height:auto;min-height:88px;contain:size;object-fit:cover;border-radius:var(--rounded-sm);background:var(--color-neutral)}
 html body .coursepage.is-editing .cx-timeline .course-row{grid-template-columns:24px minmax(0,1fr)}

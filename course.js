@@ -367,7 +367,6 @@
         </header>
       <div class="cx-body">
         <div class="cx-map course-map-wrap course-map-pattern"><div id="course-map" aria-label="코스 장소와 이동 순서 지도"></div></div>
-        <div class="course-edit-bar" ${editing?'':'hidden'}><span>드래그로 순서 변경</span><button data-course-done ${editing?'':'hidden'}>완료</button></div>
         ${stops.length?`<div class="cx-section-head"><h2>코스 순서</h2><span class="cx-meta"><span>${icon('route')}장소 ${stops.length}곳</span></span></div>
         <ol class="course-timeline cx-timeline">${stops.map((stop,index)=>`<li class="course-row${index===currentIndex?' is-current':index<currentIndex?' is-past':''}" data-course-id="${esc(stop.id)}"><button type="button" class="cx-step-control" data-course-current="${esc(stop.id)}" aria-label="${index+1}번째 ${esc(stop.place.title)}, 현재 순서로 선택" ${index===currentIndex?'aria-current="step"':''}><span class="cx-num">${index+1}</span></button><article class="course-card cx-stop" tabindex="0" data-course-stop="${esc(stop.id)}" aria-label="${index+1}번째, ${esc(stop.place.title)}. 눌러서 게시물 상세 보기, 왼쪽 손잡이로 순서 변경"><button class="course-drag-handle cx-grip" data-course-drag aria-label="${esc(stop.place.title)} 순서 변경" title="끌어서 순서 변경, 방향키 위/아래로 이동"><svg class="cx-grip-dots" viewBox="0 0 24 24" aria-hidden="true" fill="currentColor" stroke="none"><circle cx="8" cy="6" r="1.5"/><circle cx="16" cy="6" r="1.5"/><circle cx="8" cy="12" r="1.5"/><circle cx="16" cy="12" r="1.5"/><circle cx="8" cy="18" r="1.5"/><circle cx="16" cy="18" r="1.5"/></svg></button><span class="cx-stop-copy"><b>${esc(stop.place.title)}</b><a class="cx-stop-address" data-course-address="${esc(stop.id)}" href="https://map.naver.com/p/search/${encodeURIComponent(stop.place.title)}" target="_blank" rel="noopener noreferrer" aria-label="${esc(stop.place.title)} 네이버 지도 검색">${esc(stop.place.address?.trim()||'네이버 지도 검색')}</a><span class="cx-chips">${chip(stop.place)}</span></span>${coverMarkup(stop.place)}</article></li>`).join('')}</ol>
         `:'<div class="course-empty">코스가 비어 있어요.<br>저장한 장소를 추가해 보세요.</div>'}
@@ -507,8 +506,6 @@
   const enterEdit=()=>{
     editing=true;
     document.querySelector('.coursepage')?.classList.add('is-editing');
-    document.querySelector('.course-edit-bar')?.removeAttribute('hidden');
-    document.querySelectorAll('[data-course-done]').forEach(el=>el.hidden=false);
   };
   function dragTick(){
     if(!gesture?.active)return;
@@ -559,6 +556,7 @@
     const g=gesture;gesture=null;if(!g)return;
     g.ghost?.remove();g.row.classList.remove('course-drag-placeholder');document.body.classList.remove('course-dragging');
     if(!g.active)return;
+    editing=false;
     suppressClickUntil=Date.now()+350;
     if(!cancelled&&g.row.isConnected){
       placeRow(g);
@@ -583,10 +581,10 @@
     const cover=event.target.closest('[data-course-photo-next]');if(cover&&['ArrowLeft','ArrowRight'].includes(event.key)){event.preventDefault();slideCoursePhoto(cover,event.key==='ArrowLeft'?-1:1);return;}
     const card=event.target.closest('.course-card,[data-course-drag]');if(!card||event.target!==card)return;
     const handle=card.hasAttribute('data-course-drag');
-    if(event.key==='Enter'||event.key===' '){event.preventDefault();if(!handle&&!editing){openStopContent(findPlace(card.dataset.courseStop),card);return;}enterEdit();}
+    if(event.key==='Enter'||event.key===' '){event.preventDefault();if(!handle)openStopContent(findPlace(card.dataset.courseStop),card);return;}
     if((editing||handle)&&['ArrowUp','ArrowDown'].includes(event.key)){
-      enterEdit();
       event.preventDefault();const id=card.closest('[data-course-id]').dataset.courseId,list=dayStops(),index=list.findIndex(stop=>stop.id===id),next=index+(event.key==='ArrowUp'?-1:1);
+      editing=false;
       if(next>=0&&next<list.length){[list[index],list[next]]=[list[next],list[index]];refresh();[...document.querySelectorAll('[data-course-id]')].find(row=>row.dataset.courseId===id)?.querySelector(handle?'[data-course-drag]':'.course-card')?.focus()}
     }
     if(event.key==='Escape'){editing=false;render()}
@@ -636,7 +634,7 @@
       if(!PM_ENV.requiresAuth)try{localStorage.removeItem(draftKey)}catch{}
       go('courses');toast('코스를 저장했어요.');return;
     }
-    if(event.target.closest('[data-course-drag]')){enterEdit();return;}
+    if(event.target.closest('[data-course-drag]'))return;
     if(event.target.closest('[data-course-edit-title],.cx-title[readonly]')){
       const title=document.querySelector('[data-course-field="title"]');
       if(title){title.readOnly=false;title.focus();title.select()}
@@ -648,9 +646,8 @@
       else shareFallback(text);
       return;
     }
-    const button=event.target.closest('[data-course-picker],[data-course-add],[data-course-done]');
+    const button=event.target.closest('[data-course-picker],[data-course-add]');
     if(!button){const card=!editing&&event.target.closest('[data-course-stop]');if(card)openStopContent(findPlace(card.dataset.courseStop),card);return;}
-    if(button.hasAttribute('data-course-done')){editing=false;render();return}
     if(button.hasAttribute('data-course-picker')){openPicker();return}
     if(button.dataset.courseAdd){const id=button.dataset.courseAdd;if(findPlace(id)&&!dayStops().some(stop=>stop.id===id)){dayStops().push({id,time:stopTime()});refresh();const sheet=document.querySelector('#sheet');if(sheet?.open&&sheet.classList.contains('course-picker-sheet')){openPicker();sheet.querySelector('[data-course-add]')?.focus();toast?.('코스에 추가했어요.');}}return}
 

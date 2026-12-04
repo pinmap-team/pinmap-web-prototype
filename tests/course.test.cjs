@@ -94,9 +94,25 @@ function app(seed = {}, development = false) {
       const event = { preventDefault() {}, target: { closest: selectors => selectors.split(',').some(selector => selector === `[${attribute}]`) ? button : null } };
       for (const fn of listeners.click) await fn(event);
     },
-    input(title) { for (const fn of listeners.input ?? []) fn({ target: { dataset: { courseField: 'title' }, value: title } }); }
+    input(title) { for (const fn of listeners.input ?? []) fn({ target: { dataset: { courseField: 'title' }, value: title } }); },
+    keydown(event) { for (const fn of listeners.keydown ?? []) fn(event); }
   };
 }
+
+test('reordering a place finishes immediately without a done button or blocking post links', async () => {
+  const a=app();
+  await a.click('data-course-new');
+  await a.click('data-course-add','place:1:0');
+  await a.click('data-course-add','place:8:0');
+  const handle={hasAttribute:name=>name==='data-course-drag'};
+  handle.closest=selector=>selector==='[data-course-id]'?{dataset:{courseId:'place:8:0'}}:handle;
+  a.keydown({key:'ArrowUp',target:handle,preventDefault(){}});
+  const html=a.html('course');
+  assert.ok(html.indexOf('data-course-id="place:8:0"')<html.indexOf('data-course-id="place:1:0"'));
+  assert.doesNotMatch(html,/course-edit-bar|data-course-done|is-editing/);
+  await a.click('data-course-stop','place:8:0');
+  assert.equal(a.context.openedContent.id,8);
+});
 
 test('new course stays a draft until Save; reload and editing update the existing entry', async () => {
   const a = app();
