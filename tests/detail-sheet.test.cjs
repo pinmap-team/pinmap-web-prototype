@@ -3,6 +3,20 @@ const assert=require('node:assert/strict');
 const fs=require('node:fs'),vm=require('node:vm');
 const source=fs.readFileSync(require('node:path').join(__dirname,'../detail.js'),'utf8');
 
+test('photo gallery follows the title and author without shrinking covers or accumulating offsets',()=>{
+  const values=new Map();let baseTop=262,titleBottom=310,hasGallery=true;
+  const track={},title={getBoundingClientRect:()=>({bottom:titleBottom})};
+  const hero={getBoundingClientRect:()=>({top:0}),querySelector:()=>hasGallery?track:null,
+    style:{getPropertyValue:key=>values.get(key),setProperty:(key,value)=>values.set(key,value),removeProperty:key=>values.delete(key)}};
+  const context=vm.createContext({document:{querySelector:selector=>selector.includes('dthero')?hero:title},
+    getComputedStyle:node=>node===track?{top:`${baseTop+(parseFloat(values.get('--dt-hero-extra'))||0)}px`}:{rowGap:'12px'}});
+  vm.runInContext(source.slice(source.indexOf('function dtHeroLayout()'),source.indexOf('function dtSheetLayout()')),context);
+  context.dtHeroLayout();assert.equal(values.get('--dt-hero-extra'),'60px');
+  context.dtHeroLayout();assert.equal(values.get('--dt-hero-extra'),'60px');
+  titleBottom=350;baseTop=220;context.dtHeroLayout();assert.equal(values.get('--dt-hero-extra'),'142px');
+  hasGallery=false;context.dtHeroLayout();assert.equal(values.has('--dt-hero-extra'),false);
+});
+
 test('reel metadata moves with the sheet flow while photo posts keep metadata in the hero',()=>{
   const item={id:1,title:'게시물',type:'맛집/카페',source:'Instagram',authorUsername:'author',url:'https://www.instagram.com/reel/ABC/'};
   const context={items:[item],detailId:1,page:'detail',pages:{},actions:{},paths:{},window:{},

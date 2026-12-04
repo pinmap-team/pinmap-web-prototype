@@ -191,6 +191,7 @@ function render(){
     requestAnimationFrame(() => { if (badge.isConnected) badge.dataset.open = String(open); });
   }
   window.PinmapBottomNav?.mount();
+  window.PinmapCollectionLayout?.();
 }
 const screenReturns=PinmapScreenPolicy.createReturnRoutes();
 function go(p){p=PinmapScreenPolicy.resolve(p,pages);screenReturns.enter(p,page);page=p;detailId=null;collection=null;filter='전체';query='';render();window.scrollTo(0,0)}

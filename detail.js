@@ -232,7 +232,20 @@ function dtSheetStop(){
   const metadataSpace=lead?lead.getBoundingClientRect().height+(parseFloat(getComputedStyle(title).rowGap)||0):0;
   return Math.min(Math.max(120,bottom+metadataSpace+24),Math.max(120,innerHeight-260));
 }
+function dtHeroLayout(){
+  const hero=document.querySelector('.dt-photo .dthero'),title=document.querySelector('.dt-photo .dthtitle');
+  if(!hero||!title)return;
+  const track=hero.querySelector('.dt-gallery-mosaic .dt-gallery-track');
+  if(!track){hero.style.removeProperty('--dt-hero-extra');return;}
+  const previous=parseFloat(hero.style.getPropertyValue('--dt-hero-extra'))||0;
+  const baseTop=parseFloat(getComputedStyle(track).top)-previous;
+  if(!Number.isFinite(baseTop))return;
+  const gap=parseFloat(getComputedStyle(title).rowGap)||0;
+  const contentBottom=title.getBoundingClientRect().bottom-hero.getBoundingClientRect().top;
+  hero.style.setProperty('--dt-hero-extra',`${Math.max(0,contentBottom+gap-baseTop)}px`);
+}
 function dtSheetLayout(){
+  dtHeroLayout();
   const sheet=document.getElementById('detail-info');if(!sheet)return;
   sheet.style.setProperty('--dt-sheet-top',`${dtSheetStop()}px`);
   dtSheetSync();
