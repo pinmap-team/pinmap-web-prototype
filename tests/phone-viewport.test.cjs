@@ -36,7 +36,7 @@ test('authentication gets one status bar without replacing its form or scaling t
   auth.setAttribute('data-phone-viewport','');auth.append(form);body.append(auth);
   const app=boot(body),shell=body.children[0];
   assert.equal(shell.className,'phone-mockup');
-  assert.equal(shell.attributes.get('data-phone-status-visible'),'false');
+  assert.equal(shell.attributes.get('data-phone-status-visible'),'true');
   assert.equal(shell.children[1],auth);
   assert.equal(auth.children[0],form);
   assert(auth.classList.contains('phone-document'));
@@ -57,7 +57,7 @@ test('standalone policy content and links remain in the scrollable page under th
   assert(content.classList.contains('phone-document'));
 });
 
-test('hidden status glyphs retain the content inset across iframe navigation and theme changes',()=>{
+test('visible status glyphs retain the content inset across iframe navigation and theme changes',()=>{
   const body=element('body'),shell=element('div','phone-mockup'),frame=element('iframe','phone-frame');
   shell.setAttribute('data-phone-viewport','');shell.append(frame);body.append(shell);
   const surface={background:'rgb(245, 245, 245)'},root={ink:'#333333','data-phone-status':'',setAttribute(key,value){this[key]=value;},removeAttribute(key){delete this[key];}};
@@ -66,7 +66,7 @@ test('hidden status glyphs retain the content inset across iframe navigation and
   frame.contentDocument=doc;
   const app=boot(body);frame.listeners.load();
   assert.equal(root['data-phone-status'],'');
-  assert.equal(shell.attributes.get('data-phone-status-visible'),'false');
+  assert.equal(shell.attributes.get('data-phone-status-visible'),'true');
   assert.equal(shell.values.get('--phone-surface'),'rgb(245, 245, 245)');
   surface.background='rgb(30, 30, 30)';root.ink='#f4f4f4';app.observers[0].callback();
   assert.equal(shell.values.get('--phone-surface'),'rgb(30, 30, 30)');
