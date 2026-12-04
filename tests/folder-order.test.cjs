@@ -3,6 +3,20 @@ const assert=require('node:assert/strict');
 const vm=require('node:vm');
 const fs=require('node:fs');
 const source=fs.readFileSync(require('node:path').join(__dirname,'../collection.js'),'utf8');
+test('folder separator follows the first visible edge, including photos and width changes',()=>{
+ let callback,activeGrid,blank;
+ const edge=top=>({getBoundingClientRect:()=>({top})});
+ const tile=(offsetTop,edges)=>({offsetTop,querySelectorAll:()=>edges});
+ const first=tile(100,[edge(143)]),second=tile(100,[edge(143)]),later=tile(260,[edge(260)]);
+ const grid={isConnected:true,firstElementChild:first,children:[first,second,later],getBoundingClientRect:()=>({top:100}),style:{setProperty:(_key,value)=>blank=value}};
+ activeGrid=grid;
+ const context=vm.createContext({window:{},document:{querySelector:()=>activeGrid},ResizeObserver:class{constructor(fn){callback=fn;}observe(){}disconnect(){}}});
+ vm.runInContext(source.slice(source.indexOf('let cfDividerGrid='),source.indexOf('const CF_ALL_FOLDER =')),context);
+ context.window.PinmapCollectionLayout();assert.equal(blank,'43px');
+ second.querySelectorAll=()=>[edge(143),edge(111)];callback();assert.equal(blank,'11px');
+ first.querySelectorAll=()=>[edge(151)];second.querySelectorAll=()=>[edge(151)];callback();assert.equal(blank,'51px');
+ activeGrid=null;assert.doesNotThrow(()=>context.window.PinmapCollectionLayout());
+});
 test('new folder names advance past existing default names',()=>{
  const ctx={settings:{customFolders:['새 폴더']},COLLECTIONS:[],items:[],cfCategories:()=>[],collectionNames:()=>[],cfCustom:()=>ctx.settings.customFolders};
  vm.createContext(ctx);

@@ -16,6 +16,25 @@ Object.assign(paths, {
 // 칩과 폴더에 쓰는 카테고리 (순서 = 화면 순서)
 const CF_FOLDERS = PinmapCategories.all.map(c=>({id:c.label,icon:c.id}));
 function cfCategories(){return CF_FOLDERS;}
+// Match the separator gap to the visible folder/photo edge, not the empty photo slot.
+let cfDividerGrid=null;
+function cfAlignFolderDivider(){
+  const grid=cfDividerGrid;
+  if(!grid?.isConnected||!grid.firstElementChild)return;
+  const firstTop=grid.firstElementChild.offsetTop;
+  const edges=[...grid.children].filter(tile=>tile.offsetTop===firstTop)
+    .flatMap(tile=>[...tile.querySelectorAll('.cf-backshape,.cf-photo:not(.cf-empty)')])
+    .map(node=>node.getBoundingClientRect().top);
+  if(!edges.length)return;
+  const blank=Math.max(0,Math.min(...edges)-grid.getBoundingClientRect().top);
+  grid.style.setProperty('--cf-first-row-blank',`${blank}px`);
+}
+const cfDividerResize=typeof ResizeObserver==='function'?new ResizeObserver(cfAlignFolderDivider):null;
+window.PinmapCollectionLayout=()=>{
+  const grid=document.querySelector('.cf-folder-divider+.cf-grid-manual');
+  if(grid!==cfDividerGrid){cfDividerResize?.disconnect();cfDividerGrid=grid;if(grid)cfDividerResize?.observe(grid);}
+  cfAlignFolderDivider();
+};
 const CF_ALL_FOLDER = {id:'전체 저장', title:'전체', icon:'all'};
 function folderOf(x){return PinmapCategories.of(x).label;}
 // 다른 화면에서 넘어온 필터(예: 홈의 '맛집·카페')도 폴더로 바꿔요
