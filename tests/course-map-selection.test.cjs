@@ -10,7 +10,7 @@ test('course photos follow map coordinates with stable offsets while timeline se
     getContainer:()=>container,latLngToContainerPoint:point=>({x:point[0]*scale+shift,y:point[1]*scale+shift}),createPane(name,parent){return panes[name]={style:{},parent,classList:{add(){}}};},on(names,fn){names.split(' ').forEach(name=>events[name]=fn);}};
   const places=[{id:'a',title:'첫 장소',point:[80,80]},{id:'b',title:'둘째 장소',point:[220,120]}];
   const context=vm.createContext({courseMap:null,currentStopId:null,course:{id:'course'},
-    courseTimelineObserver:null,syncTimelineProgress(){},document:{getElementById:()=>({}),querySelector:()=>null},requestAnimationFrame(){},icon:()=>'',cssVar:()=> '#6c6c6c',
+    courseTimelineObserver:null,syncTimelineProgress(){},updateCourseRouteProgress(){},document:{getElementById:()=>({}),querySelector:()=>null},requestAnimationFrame(){},icon:()=>'',cssVar:()=> '#6c6c6c',
     dayStops:()=>places.map(p=>({id:p.id})),findPlace:id=>places.find(p=>p.id===id),sameMapRegion:stops=>stops,coordinates:p=>p.point,
     photoPin:()=>'<span>cover</span>',coursePhotoLayout:points=>points.map(p=>({x:p.x-24,y:p.y-24})),openStopMap(){},
     drawWalkingRoute:async(_map,_points,style)=>{routeStyle=style;return [];},window:{attachPinmapBasemap(){}},
@@ -25,13 +25,13 @@ test('course photos follow map coordinates with stable offsets while timeline se
   context.currentStopId='b';
   assert.deepEqual(markers.map(m=>Array.from(m.options.icon.iconSize)),[[48,48],[48,48]]);
   assert(markers.every(marker=>!marker.el.attrs['aria-current']&&marker.offset===undefined));
-  assert.deepEqual(circles.slice(0,2).map(c=>[c.radius,c.fillOpacity,c.fillColor]),[[7,.15,'#000000'],[7,.15,'#000000']]);
-  assert.deepEqual(circles.slice(2).map(c=>[c.radius,c.fillOpacity]),[[3.5,1],[3.5,1]]);
+  assert.deepEqual(circles.slice(0,2).map(c=>[c.radius,c.fillOpacity,c.fillColor]),[[8,.15,'#000000'],[8,.15,'#000000']]);
+  assert.deepEqual(circles.slice(2).map(c=>[c.radius,c.fillOpacity]),[[4,1],[4,1]]);
   assert.equal(panes['course-points'].style.zIndex,'450');
-  assert.equal(routeStyle.weight,1.5);assert.equal(routeStyle.color,'#6c6c6c');
+  assert.equal(routeStyle.weight,1.5);assert.equal(routeStyle.color,'#737373');
   assert.equal(panes['course-photos'],undefined,'photos use the geographic marker pane, not a screen overlay');
   assert(markers.every(m=>m.options.pane===undefined));
-  assert.equal(events.moveend,undefined);assert.equal(events.zoomend,undefined);
+  assert.equal(events.moveend,undefined);assert.equal(typeof events.zoomend,'function');
   const anchors=markers.map(m=>Array.from(m.options.icon.iconAnchor));
   assert.deepEqual(anchors,[[24,24],[24,24]]);
   const position=m=>{const p=map.latLngToContainerPoint(m.point);return [p.x-m.options.icon.iconAnchor[0],p.y-m.options.icon.iconAnchor[1]];};

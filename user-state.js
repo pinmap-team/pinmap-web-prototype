@@ -55,7 +55,7 @@
     return {settings,preferences:list(v.preferences,24),appearance:['light','dark','system'].includes(v.appearance)?v.appearance:'system',onboardingDone:v.onboardingDone===true};
   }
   function encodeCourses(courses,items){
-    const places=PinmapPlaces.all(items),byId=new Map(places.map(place=>[place.id,place]));
+    const places=[...PinmapPlaces.all(items),...(Array.isArray(items)?items:[]).flatMap(PinmapPlaces.forExtracted)],byId=new Map(places.map(place=>[place.id,place]));
     return courses.map(course=>({id:course.id,title:text(course.title,50),date:course.date,days:course.days.map(day=>day.map(stop=>{
       const placeId=stop.placeId||byId.get(stop.id)?.id||PinmapPlaces.legacyKey(items,stop.id);
       if(typeof placeId!=='string'||!placeId.startsWith('place:')||placeId.length>200)throw Error('코스의 저장 장소를 확인해 주세요.');

@@ -4275,7 +4275,7 @@ html body .cx-detail .cx-cover .cx-photo-panel.is-single .cx-photo-tile>img{widt
 
 
 /* 코스 원형 액션의 실제 연필 획 중심 및 지도 조작 아이콘 정렬. */
-html body .cx-detail .cx-action-edit>svg{display:block;margin:0;translate:.73px -.73px}
+html body .cx-detail .cx-action-edit>svg{display:block;margin:0;transform:none;translate:none}
 html body .cx-detail .course-map-wrap .leaflet-control-zoom a{display:flex;align-items:center;justify-content:center;width:32px;height:32px;padding:0;line-height:1}
 html body .cx-detail .course-map-wrap .leaflet-control-zoom a>svg{display:block;flex:none;width:16px;height:16px;margin:0;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 
