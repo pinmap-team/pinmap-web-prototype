@@ -1,6 +1,6 @@
 (() => {
-  // Hide the status glyphs while retaining their space above page content.
-  const showStatus = false;
+  // Show the transparent mockup glyphs in their existing reserved space.
+  const showStatus = true;
   let frame = document.querySelector('[data-phone-viewport]');
   const standalone = document.body.matches('.legal-page,.billing-checkout-page');
   if ((frame && !frame.classList.contains('phone-mockup')) || (!frame && standalone)) {
