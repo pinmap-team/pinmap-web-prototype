@@ -66,3 +66,19 @@ test('cache prunes expired rows, caps total bytes, and keeps old server response
  const old={items:[row],next_offset:null};assert.equal(await cache.expand(old),old);
  await cache.save();assert.equal(fixture.data.size,0);
 });
+
+test('account deletion clears only the verified owner cache and prevents an in-flight loader from restoring photos',async()=>{
+ const api=runtime(),version=await api.pinmapRecordVersion('owner-a',row);
+ const entry={key:'owner-a:a',owner:'owner-a',id:'a',version,record:row,savedAt:Date.now(),bytes:100};
+ const other={...entry,key:'owner-b:b',owner:'owner-b',id:'b',record:{...row,id:'b',user_id:'owner-b'}};
+ const fixture=storageFixture([entry,other]);
+ const loading=await api.pinmapOpenRecordCache('owner-a',fixture.storage);
+ await loading.expand({items:[row],versions:[version]});
+ assert.equal(await api.pinmapPurgeAccountRecordCache('owner-a',fixture.storage),true);
+ assert(!fixture.data.has(entry.key));assert(fixture.data.has(other.key));
+ await loading.save();assert(!fixture.data.has(entry.key));assert(fixture.data.has(other.key));
+});
+test('cache cleanup reports denied storage without inventing deletion success',async()=>{
+ const api=runtime();assert.equal(await api.pinmapPurgeAccountRecordCache('owner-a',{open(){throw Error('denied');}}),false);
+ assert.equal(await api.pinmapPurgeAccountRecordCache('owner-a',undefined),true);
+});

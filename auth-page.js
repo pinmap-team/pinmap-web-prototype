@@ -168,7 +168,7 @@
         const next = accountDeleted ? 'welcome' : resumeVerification ? 'verify' : mode;
         if (next === 'welcome' && introEntry) await new Promise(resolve => setTimeout(resolve, Math.max(0, 1400 - (Date.now() - introStartedAt))));
         render(next);
-        if (accountDeleted) notice('회원 탈퇴가 완료됐어요.');
+        if (accountDeleted) notice(params.get('cacheCleanup')==='manual' ? '회원 탈퇴가 완료됐어요. 이 기기의 임시 자료는 앱 또는 브라우저의 저장공간에서 정리해 주세요.' : '회원 탈퇴가 완료됐어요.');
       }
     } catch (error) {
       // Keep connection failures distinct from field validation errors.

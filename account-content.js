@@ -198,6 +198,32 @@ async function pinmapAccountRecordReuse(owner, saved = []) {
   };
 }
 
+const pinmapDeletedRecordOwners = new Set();
+async function pinmapPurgeAccountRecordCache(owner, storage=globalThis.indexedDB) {
+  if (typeof owner !== 'string' || !owner || owner.length > 100) return false;
+  // Stop an already-open list loader from writing this account's photos back.
+  pinmapDeletedRecordOwners.add(owner);
+  if (!storage) return true;
+  let db;
+  try {
+    db = await new Promise((resolve,reject) => {
+      const opening=storage.open('pinmap-private-records-v1',1);
+      opening.onupgradeneeded=()=>opening.result.createObjectStore('records',{keyPath:'key'});
+      opening.onsuccess=()=>resolve(opening.result);
+      opening.onerror=()=>reject(opening.error);opening.onblocked=()=>reject(Error('cache_blocked'));
+    });
+    await new Promise((resolve,reject) => {
+      const transaction=db.transaction('records','readwrite'),store=transaction.objectStore('records');
+      const request=store.getAll();
+      request.onsuccess=()=>{for(const entry of request.result)if(entry?.owner===owner&&typeof entry.key==='string')store.delete(entry.key);};
+      request.onerror=()=>reject(request.error);
+      transaction.oncomplete=resolve;transaction.onerror=()=>reject(transaction.error);transaction.onabort=()=>reject(transaction.error);
+    });
+    return true;
+  } catch { return false; }
+  finally { db?.close(); }
+}
+
 async function pinmapOpenRecordCache(owner, storage=globalThis.indexedDB) {
   let db;
   const read = request => new Promise((resolve,reject) => {
@@ -217,6 +243,7 @@ async function pinmapOpenRecordCache(owner, storage=globalThis.indexedDB) {
   const reuse=await pinmapAccountRecordReuse(owner,retained.filter(entry=>entry.owner===owner));
   return {...reuse, async save() {
     if (!db) return;
+    if (pinmapDeletedRecordOwners.has(owner)) {db.close();db=null;return;}
     try {
       // Bound persistent storage across all accounts to 256 rows / 100 MiB.
       const next=new Map(retained.map(entry=>[entry.key,entry]));
