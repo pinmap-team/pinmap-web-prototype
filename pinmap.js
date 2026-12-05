@@ -208,7 +208,7 @@ function obAutoplay(){
   clearInterval(obAuto); // 온보딩을 새로 열면 1단계부터 제 시간만큼 보여줘요.
   obAuto = setInterval(() => {
     if (Date.now() < obHoldUntil || document.hidden) return;
-    document.querySelectorAll('.ob-demo').forEach(demo => obDemoStep(demo, (Number(demo.dataset.stage) || 1) % OB_DEMO.length + 1));
+    document.querySelectorAll('.ob-demo:not(.howtobody .ob-demo)').forEach(demo => obDemoStep(demo, (Number(demo.dataset.stage) || 1) % OB_DEMO.length + 1));
   }, 2400);
 }
 document.addEventListener('pointerdown', e => { if (e.target.closest?.('.ob-demo')) obHoldUntil = Date.now() + 6000; }, true);

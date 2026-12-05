@@ -1,8 +1,18 @@
+// 2026-12-05 Figma 'Pinmap / Companion / route' Style=Fill — 마이 바로가기 누를 때 잠깐 보여 주는 면 아이콘
+const myRouteFillIcon = () => `<svg class="my-route-fill" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M7 5H15C16.0609 5 17.0783 5.42143 17.8284 6.17157C18.5786 6.92172 19 7.93913 19 9C19 10.0609 18.5786 11.0783 17.8284 11.8284C17.0783 12.5786 16.0609 13 15 13H9C8.20435 13 7.44129 13.3161 6.87868 13.8787C6.31607 14.4413 6 15.2044 6 16C6 16.7956 6.31607 17.5587 6.87868 18.1213C7.44129 18.6839 8.20435 19 9 19H17" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/><path d="M7.7 5A2.7 2.7 0 1 0 2.3 5 2.7 2.7 0 0 0 7.7 5ZM21.7 19A2.7 2.7 0 1 0 16.3 19 2.7 2.7 0 0 0 21.7 19Z" fill="currentColor"/></svg>`;
+if (typeof document !== 'undefined') {
+  const myQuickRelease = () => document.querySelectorAll('.myv2-quick-item.is-pressed').forEach(b => b.classList.remove('is-pressed'));
+  document.addEventListener('pointerdown', e => { const b = e.target.closest?.('.myv2-quick-item'); if (b) b.classList.add('is-pressed'); });
+  ['pointerup','pointercancel','pointerleave'].forEach(t => document.addEventListener(t, () => setTimeout(myQuickRelease, 140), true));
+}
 // 마이 페이지 (프로필 · 온보딩 설정 · 모음 · 환경설정) + 알림
 // interestOf, preferences, openOnboarding, STORAGE는 pinmap.js에 있고, 화면을 그릴 때 사용합니다.
 
 /* ---------- 알림 ---------- */
 // 설정에서 켠 알림만 만들어요.
+// 일정 알림 켜짐 여부는 계정에 저장되는 id(backendId)로 기억해요.
+const notiItemKey = x => String(x?.backendId ?? x?.id ?? '');
+const hasSchedule = x => !!x && ((typeof calEventEntries === 'function' && calEventEntries(x).length > 0) || (typeof calDue === 'function' ? !!calDue(x) : !!x.deadline));
 const dueNum = x => Number(String(x.deadline || '').replace(/\D/g, '')); // 'D-3' → 3 (calendar.js보다 먼저 쓰일 수 있어 따로 둬요)
 function notifications(){
   const list = [];
@@ -11,8 +21,14 @@ function notifications(){
     ? (typeof calDueList==='function'?calDueList().filter(x=>!x.eventCandidate&&calDue(x)>=calToday):items.filter(x=>x.deadline))
     : [];
   const seenEvents=new Set();
+  // 2026-12-05: 마감 알림은 콘텐츠 상세에서 종 버튼으로 알림을 켠 일정만 보내요.
+  const notiOnItems=new Set(settings.notiItems||[]);
+  const evKey=e=>e.eventDate+'-'+String(e.title||'').normalize('NFKC').toLocaleLowerCase('ko').replace(/[^\p{L}\p{N}]/gu,'');
+  // 같은 전시를 두 게시물로 저장했으면 달력에는 하나만 남으므로, 어느 쪽에서 알림을 켜도 알려드려요.
+  const notiOnEvents=new Set(items.filter(item=>notiOnItems.has(notiItemKey(item))).flatMap(item=>typeof calEventEntries==='function'?calEventEntries(item).map(evKey):[]));
   dates.forEach(x=>{
     const source=items.find(item=>item.id===x.id)||x,days=typeof calDays==='function'?calDays(x):dueNum(x);
+    if(!notiOnItems.has(notiItemKey(source))&&!(x.eventDate&&notiOnEvents.has(evKey(x))))return;
     if(days>3 || x.dueLabel==='행사 시작')return;
     const dateKey=x.eventDate||x.deadline;
     const eventKey=x.eventDate ? dateKey+'-'+String(x.title||'').normalize('NFKC').toLocaleLowerCase('ko').replace(/[^\p{L}\p{N}]/gu,'') : '';
@@ -58,6 +74,7 @@ pages.my = function(){
   const quotaDetail = PM_ENV.requiresAuth ? billing?.error ? '사용량을 불러오지 못했어요.' : quotaUsed === null ? '사용량을 확인하고 있어요.' : `${quotaUsed}회 사용, ${Math.max(0,quotaLimit-quotaUsed)}회 남음` : '로그인하면 사용량을 확인할 수 있어요.';
   // 2026-11-30 사용자 요청: 참고 이미지 레이아웃(프로필 줄 + 오른쪽 알약 버튼 → 사용량 막대 → 회색 숫자 상자 → 아이콘 4칸 → 접히는 2열 메뉴). 색·글꼴은 기존 토큰 그대로.
   const remain = quotaUsed === null ? null : Math.max(0, quotaLimit - quotaUsed);
+  // 2026-12-05 바로가기(즐겨찾기·내 코스) 아이콘: 누르는 동안 면(칠) 아이콘으로
   const quick = (attr, ic, label) => `<button type="button" class="myv2-quick-item" ${attr}><span class="myv2-quick-ico" aria-hidden="true">${ic}</span><span>${label}</span></button>`;
   const link = (act, label) => `<button type="button" class="myv2-link" data-action="${act}">${label}</button>`;
   return `
@@ -78,7 +95,7 @@ pages.my = function(){
     </div>
     <nav class="myv2-quick" aria-label="바로가기">
       ${quick('data-page="favorites"', likeHeartIcon(), '즐겨찾기')}
-      ${quick('data-page="courses"', icon('route'), '내 코스')}
+      ${quick('data-page="courses"', icon('route') + myRouteFillIcon(), '내 코스')}
     </nav>
   </section>
   <section class="myv2-group${myHelpOpen ? '' : ' is-closed'}" aria-label="도움말">
@@ -102,11 +119,26 @@ function openMySheet(fn){ mySheet = fn; fn(); $('#sheet').classList.add('bottoms
 function notiSettings(){
   modal('알림 설정', `<div class="mycard settings">
     ${sw('notiNearby','저장 지역 주변 목록','선택한 지역의 저장 장소를 앱 안 알림 목록에 표시해요')}
-    ${sw('notiDeadline','마감 임박 알림','전시/팝업이 끝나기 3일 전에 알려드려요')}
+    ${sw('notiDeadline','마감 임박 알림','콘텐츠 상세에서 종을 눌러 알림을 켠 일정만, 끝나기 3일 전에 알려드려요')}
     ${sw('notiReminder','다시 보기 리마인드','잊고 있던 저장 콘텐츠를 가끔 꺼내드려요')}
   </div>`);
 }
 $('#sheet').addEventListener('close', () => { mySheet = null; });
+
+/* ---------- 일정별 알림 (2026-12-05) ---------- */
+// 콘텐츠 상세의 종 버튼으로 이 게시물(일정)만 마감 알림을 켜고 꺼요. 켜면 '마감 임박 알림' 설정도 함께 켜져요.
+actions.notiitem = () => {
+  const x = items.find(i => i.id === detailId); if (!x) return;
+  const key = notiItemKey(x), list = new Set(settings.notiItems || []);
+  const on = !(list.has(key) && settings.notiDeadline);
+  on ? list.add(key) : list.delete(key);
+  settings.notiItems = [...list];
+  if (on) settings.notiDeadline = true;
+  const y = scrollY; afterChange(); render(); scrollTo(0, y);
+  const button = document.querySelector('.dttop .dtnotibtn');
+  if (button) window.PinmapHeartMotion?.(button, on);
+  toast(on ? '이 일정의 마감 알림을 켰어요.' : '이 일정의 마감 알림을 껐어요.');
+};
 
 /* ---------- 동작 ---------- */
 Object.assign(actions, {

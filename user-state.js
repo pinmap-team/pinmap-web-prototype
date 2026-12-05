@@ -4,7 +4,7 @@
   const PinmapPlaces=root.PinmapPlaces||(typeof require==='function'?require('./place-state.js'):null);
   const text=(v,n=200)=>typeof v==='string'?v.slice(0,n):'';
   const list=(v,n=100)=>[...new Set((Array.isArray(v)?v:[]).filter(x=>typeof x==='string').map(x=>text(x)).filter(Boolean))].slice(0,n);
-  const defaults={notiDeadline:false,notiNearby:false,notiReminder:false,aiDefault:false,push:false,locPerm:'none',readNoti:[],places:[],recentPlaces:[],placeLabels:{},placeDetails:{},selectedPlace:null,calendarWeekStart:'sunday',pinnedFolders:[],favOrder:[],favSort:'custom',customFolderIcons:{},purchaseLinks:{}};
+  const defaults={notiDeadline:false,notiNearby:false,notiReminder:false,aiDefault:false,push:false,locPerm:'none',readNoti:[],places:[],recentPlaces:[],placeLabels:{},placeDetails:{},selectedPlace:null,calendarWeekStart:'sunday',pinnedFolders:[],favOrder:[],favSort:'custom',notiItems:[],folderOrders:{},customFolderIcons:{},purchaseLinks:{}};
   const homeWidgetIds=Object.freeze(['featured','deadlines','places','calendar','categories','recent','favorites','folders','photo-stack','deadline-stack']);
   const homeWidgetSlots=['featured','calendar','deadlines','categories','recent','end'];
   const normalizeHiddenHomeWidgets=value=>list(value).filter(id=>id!=='end'&&id!=='featured'&&homeWidgetSlots.includes(id));
@@ -40,6 +40,9 @@
     settings.selectedPlace=settings.places.includes(s.selectedPlace)?s.selectedPlace:null;
     settings.pinnedFolders=list(s.pinnedFolders,50);
     settings.favOrder=list(s.favOrder,500);
+    settings.notiItems=list(s.notiItems,500);
+    settings.folderOrders=Object.create(null);
+    if(s.folderOrders&&typeof s.folderOrders==='object')for(const [name,ids] of Object.entries(s.folderOrders).slice(0,100))if(typeof name==='string'&&name.length<=20)settings.folderOrders[name]=list(ids,500);
     settings.favSort=['custom','recent','oldest','name'].includes(s.favSort)?s.favSort:'custom';
     settings.pinnedHomeWidgets=normalizeHomeWidgets(s.pinnedHomeWidgets);
     settings.hiddenHomeWidgets=normalizeHiddenHomeWidgets(s.hiddenHomeWidgets);

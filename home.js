@@ -1003,7 +1003,7 @@ function interestFitSheet(item){
     <div class="cfpopbtns fitsheet-btns"><button class="cfok" data-action="close">닫기</button><button class="cfkeep" data-action="fitchange">바꾸기</button></div>
   </div>`);
 }
-actions.fitchange = () => { $('#sheet').close(); go('interestset'); };
+actions.fitchange = () => { $('#sheet').close(); if (typeof kwDraft !== 'undefined') kwDraft = null; go('interestset'); };
 document.addEventListener('click', e => {
   const chip = e.target.closest?.('[data-pickfit]');
   if (!chip) return;

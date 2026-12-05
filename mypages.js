@@ -56,22 +56,42 @@ pages.homelayout = () => myPage('홈 레이아웃', `
 `, 'home-layout-page', 'settingspage');
 
 /* ---------- 관심 키워드 설정 (온보딩으로 가지 않고 이 페이지에서 바로 바꿔요) ---------- */
+// 2026-12-05: 고르는 동안은 임시로만 바꾸고, 오른쪽 위 '저장'을 눌러야 반영돼요. 저장하면 '관심 키워드를 변경했어요.' 안내 후 들어온 곳(홈 또는 설정)으로 돌아가요.
+// 누를 때 화면 전체를 다시 그리지 않고 누른 칸만 바꿔서, 해제하는 순간 칸 배경이 사라져 보이던 문제를 없앴어요. 선택된 칸의 칠 아이콘은 흰 디테일을 투명하게 비운 면 아이콘이에요.
+let kwDraft = null;
+const kwSaved = () => [...new Set((preferences || []).map(v => PinmapCategories.get(v)?.id).filter(Boolean))];
+const kwIcon = (id, on) => on ? `<span class="pm-chip-fill kw-fill" style="--pm-chip-icon:url('img/category/${id}-chip-fill.svg')"></span>` : PinmapCategories.icon(id, false);
+const kwChanged = () => { const a = kwSaved(); return !kwDraft || a.length !== kwDraft.size || a.some(id => !kwDraft.has(id)); };
 pages.interestset = function(){
+  if (!kwDraft) kwDraft = new Set(kwSaved());
   const opts = PinmapCategories.all.map(c=>({id:c.id,short:c.label}));
-  return myPage('관심 키워드', `
+  const back = screenReturns.back('interestset');
+  const head = subHead('관심 키워드', back).replace(/<\/div>$/, `<button type="button" class="kwsave" data-kwsave ${kwChanged() ? '' : 'disabled'}>저장</button></div>`);
+  return `<div class="mypage kwpage">${head}
     <p class="muted mpdesc kwdesc">고른 키워드에 맞는 저장 콘텐츠를 홈에서 먼저 보여드려요.\n아무것도 고르지 않으면 최근 저장한 순서로 보여드려요.</p>
-    <div class="kwgrid" role="group" aria-label="관심 키워드">${opts.map(o => { const on = preferences.some(id=>PinmapCategories.get(id)?.id===o.id);
-      return `<button class="kwopt ${on ? 'on' : ''}" data-kw="${o.id}" role="checkbox" aria-checked="${on}"><span class="kwico" aria-hidden="true">${PinmapCategories.icon(o.id,on)}</span><span>${o.short}</span></button>`; }).join('')}</div>
-`, 'kwpage', 'settingspage');
+    <div class="kwgrid" role="group" aria-label="관심 키워드">${opts.map(o => { const on = kwDraft.has(o.id);
+      return `<button class="kwopt ${on ? 'on' : ''}" data-kw="${o.id}" role="checkbox" aria-checked="${on}"><span class="kwico" aria-hidden="true">${kwIcon(o.id, on)}</span><span>${o.short}</span></button>`; }).join('')}</div>
+</div>`;
 };
 document.addEventListener('click', e => {
-  const b = e.target.closest('[data-kw]'); if (!b) return;
-  const id = b.dataset.kw;
-  preferences = [...new Set(preferences.map(v=>PinmapCategories.get(v)?.id).filter(Boolean))];
-  preferences = preferences.includes(id) ? preferences.filter(x => x !== id) : [...preferences, id];
-  homeViewIds = null; afterChange(); render();
+  const b = e.target.closest('[data-kw]'); if (!b || page !== 'interestset') return;
+  if (!kwDraft) kwDraft = new Set(kwSaved());
+  const id = b.dataset.kw, on = !kwDraft.has(id);
+  on ? kwDraft.add(id) : kwDraft.delete(id);
+  b.classList.toggle('on', on); b.setAttribute('aria-checked', String(on));
+  b.querySelector('.kwico').innerHTML = kwIcon(id, on);
+  const save = document.querySelector('[data-kwsave]'); if (save) save.disabled = !kwChanged();
 });
-actions.interests = () => go('interestset');
+document.addEventListener('click', e => {
+  if (!e.target.closest('[data-kwsave]') || page !== 'interestset' || !kwDraft) return;
+  preferences = [...kwDraft]; kwDraft = null;
+  homeViewIds = null; afterChange();
+  go(screenReturns.back('interestset'));
+  toast('관심 키워드를 변경했어요.');
+});
+// 저장하지 않고 나가면 고르던 내용은 버려요.
+document.addEventListener('click', e => { if (page === 'interestset' && e.target.closest('.subback')) kwDraft = null; }, true);
+actions.interests = () => { kwDraft = null; go('interestset'); };
 
 /* ---------- 알림 · 저장 · 위치/지도 설정 ---------- */
 function pageFromModal(fn){ // my.js의 시트 내용을 그대로 페이지에 넣어요
@@ -299,7 +319,6 @@ const infoRows = rows => `<div class="mycard settings">${rows.map(([t, d]) => `<
 const faqRows = [
   ['SNS 콘텐츠는 어떻게 저장하나요?', '홈 추가 메뉴에서 Instagram 링크, 저장 ZIP, 캡처 이미지를 선택해 주세요.'],
   ['저장한 콘텐츠는 어디에서 다시 보나요?', '홈에서 주변 저장 장소와 최근 저장을,<br>컬렉션에서 전체 목록을 볼 수 있어요.'],
-  ['AI 자동 분류가 틀렸어요.', '콘텐츠 상세에서 카테고리를 직접 바꿀 수 있어요.<br>카테고리는 저장할 때나 저장한 뒤에 직접 바꿀 수 있어요.'],
   ['원본 게시물이 삭제되면 어떻게 되나요?', '원본 링크가 열리지 않을 수 있어요. 핀맵에 저장된 장소 정보와 내 메모는 남지만, 원본 삭제 여부를 자동으로 확인하지는 않아요.'],
   ['위치 권한은 어디에서 바꾸나요?', '브라우저의 사이트 설정에서 위치 권한을 바꿀 수 있어요.']
 ];
@@ -437,7 +456,7 @@ document.addEventListener('click', e => {
 /* ---------- 이용 가이드 ---------- */
 pages.guide = () => myPage('이용 가이드', `<p class="muted mpdesc">핀맵 사용 방법을 언제든 다시 확인해 보세요.</p>
   <section class="mgroup" aria-label="다시 보기 안내">
-    ${myRow('howto','📲','저장하는 방법 다시 보기')}${myRow('intro','👋','온보딩 다시 보기')}
+    ${myRow('howto','📲','저장하는 방법 다시 보기')}${myRow('intro','👋','앱 소개 다시 보기')}
   </section>`);
 
 /* ---------- 저장하는 방법 (온보딩 2번째 화면 내용만 · 다음 단계로 넘어가지 않아요) ---------- */
@@ -448,8 +467,20 @@ pages.howtopage = function(){
     .replace(/<h1 class="ob-title"[^>]*>[\s\S]*?<\/h1>/, '<p class="ob-desc howtosub">마음에 드는 콘텐츠를 발견했다면?</p>');
   onboardStep = keep;
   return myPage('저장하는 방법 다시 보기', `<div class="ob-screen step2 howtobody">${html}
-    <div class="ob-actions"><button class="filled ob-next" data-action="linkimport">Instagram 링크로 저장하기</button></div></div>`, 'howtopage', 'guide');
+    <div class="ob-actions howto-nav"><button type="button" class="howto-prev" data-howto="prev" disabled>이전</button><button type="button" class="filled ob-next howto-next" data-howto="next">다음</button></div></div>`, 'howtopage', 'guide');
 };
+
+// 2026-12-05: 저장하는 방법 다시 보기는 자동으로 넘어가지 않고 아래 '이전'·'다음'으로 1~4단계를 넘겨요. 4단계의 '완료'는 이용 가이드로 돌아가요.
+document.addEventListener('click', e => {
+  const btn = e.target.closest?.('[data-howto]'); if (!btn) return;
+  const body = btn.closest('.howtobody'), demo = body?.querySelector('.ob-demo'); if (!demo) return;
+  const cur = Number(demo.dataset.stage) || 1, last = OB_DEMO.length;
+  if (btn.dataset.howto === 'next' && cur >= last) { go('guide'); return; }
+  const next = Math.max(1, Math.min(last, cur + (btn.dataset.howto === 'next' ? 1 : -1)));
+  obDemoStep(demo, next);
+  body.querySelector('.howto-prev').disabled = next === 1;
+  body.querySelector('.howto-next').textContent = next === last ? '완료' : '다음';
+});
 
 /* ---------- 프로필: 사진/이름 직접 편집 ---------- */
 /* ---------- 계정 관리 (2026-11-10): 프로필 · 개인정보(연락처, 생년월일) 보기, 맨 아래 로그아웃 | 회원 탈퇴 ---------- */
@@ -552,7 +583,15 @@ Object.assign(actions, {
 });
 
 /* ---------- 온보딩 다시 보기: 처음 온보딩과 따로 · 고른 관심사는 반영하지 않고 끝나면 마이로 ---------- */
-actions.intro = () => openOnboardingPreview();
+// 2026-12-05: 로그인 없는 미리보기에서도 계정과 같은 소개 화면(3장면)을 다시 보기 모드로 열어요. 아래 '종료하기'로 이용 가이드에 돌아와요.
+actions.intro = () => {
+  if (typeof showPinmapIntro !== 'function' || document.getElementById('account-story')) { if (typeof showPinmapIntro !== 'function') openOnboardingPreview(); return; }
+  const app = document.getElementById('app'), prev = document.activeElement;
+  const panel = document.createElement('div'); panel.id = 'account-story'; panel.setAttribute('role','dialog'); panel.setAttribute('aria-modal','true'); panel.setAttribute('aria-label','핀맵 소개');
+  document.body.append(panel); if (app) app.inert = true;
+  const close = () => { panel.remove(); if (app) app.inert = false; if (page !== 'guide') go('guide'); prev?.focus?.(); };
+  showPinmapIntro(panel, close, close, null);
+};
 
 // 프로필 사진 버튼 밖의 카드를 누르면 계정 관리로 가요.
 document.addEventListener('click', e => {

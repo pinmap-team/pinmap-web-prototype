@@ -277,6 +277,7 @@
       return;
     }
     inputMode = kind === 'zip' ? 'zip' : kind === 'photo' ? 'photo' : 'links';
+    stage.classList.toggle('is-links', inputMode === 'links');
     stage.style.setProperty('--dl-input-link-center', Number.isFinite(linkCenterY) ? `${linkCenterY}px` : 'calc(100dvh - 162px)');
     inputPending = false;
     inputDismissed = false;
@@ -310,7 +311,11 @@
     inputError();
     update();
     if (origin) animateInputFrom(origin);
-    if (inputMode === 'links') linkInput.focus({preventScroll:true});
+    // 2026-12-05: 휴대폰에서 키보드가 바로 뜨도록 누른 순간 입력창에 초점을 주고, 움직임이 끝난 뒤 한 번 더 확인해요.
+    if (inputMode === 'links') {
+      linkInput.focus({preventScroll:true});
+      setTimeout(() => { if (inputMode === 'links' && !stage.hidden && document.activeElement !== linkInput) linkInput.focus({preventScroll:true}); }, 420);
+    }
   }
   async function submitLinks() {
     if (inputPending || inputMode !== 'links') return;

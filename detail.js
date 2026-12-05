@@ -1,3 +1,15 @@
+// 2026-12-05 상세 공유(전송) 버튼: 기본은 선 아이콘, 누르고 있는 동안만 흰색 칠 아이콘
+const dtPressEnd = () => document.querySelectorAll('.dtsharebtn.is-pressed').forEach(b => b.classList.remove('is-pressed'));
+if (typeof document !== 'undefined') {
+  document.addEventListener('pointerdown', e => { const b = e.target.closest?.('.dtsharebtn'); if (b) b.classList.add('is-pressed'); });
+  ['pointerup','pointercancel','pointerleave','blur'].forEach(t => document.addEventListener(t, dtPressEnd, true));
+}
+// 2026-12-05 상세 일정 알림: 꺼짐은 선 종, 켜짐은 칠한 종(즐겨찾기 별과 같은 t-like 효과)
+const dtBellToggleIcon = () => {
+  const bell = FIGMA_ICON_PATHS.bell, i = bell.indexOf('M 6,11');
+  const fill = `${bell.slice(i)} Z ${bell.slice(0, i)}`;
+  return `<svg class="icon pm-star t-like-heart dt-bell" xmlns="http://www.w3.org/2000/svg" width="22" height="22" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path class="pm-star-line" d="${bell}" fill="none" stroke="currentColor"/><path class="pm-star-fill" d="${fill}" fill="currentColor" stroke="currentColor"/></svg>`;
+};
 // 콘텐츠 상세 화면 리디자인 (레퍼런스 시안 반영)
 // 상세 정보와 게시물에서 찾은 장소를 표시합니다.
 // app.js의 detail()을 이 파일에서 다시 정의합니다. library.js 다음에 불러와야 해요(사진·아이콘을 같이 씁니다).
@@ -147,7 +159,8 @@ detail = function(){
     return `<li class="dt-extraction-place">${placeMain}<button type="button" class="dt-extraction-heart lm-heart-motion t-like${favorite.favorite?' is-active':''}" data-fav-place-id="${esc(favorite.id)}" data-liked="${!!favorite.favorite}" aria-pressed="${!!favorite.favorite}" aria-label="${esc(favorite.title)} 장소 즐겨찾기"><span class="lm-heart-glyph t-like-icon">${likeHeartIcon()}</span></button></li>`;
   }).join('')}</ul></section>` : '';
   const eventInfo=dtEventInfo(x.events);
-  const memoInfo = `<section class="dtsec dtmemo"><div class="dtsechead"><h2>내 메모</h2></div><button type="button" class="dtmemobox${esc(x.memo?'':' is-empty')}" data-action="edit" aria-label="메모 수정"><span>${esc(x.memo || '아직 메모가 없어요. 눌러서 남겨 보세요.')}</span>${icon('chevron')}</button></section>`;
+  // 2026-12-05: 메모는 바에서 바로 써요(누르면 입력창이 켜지고 키보드가 올라와요). 저장 정보 수정은 오른쪽 위 ⋯ > 수정에서만.
+  const memoInfo = `<section class="dtsec dtmemo"><div class="dtsechead"><h2>내 메모</h2></div><label class="dtmemobox dtmemo-inline${esc(x.memo?'':' is-empty')}"><span class="auth-sr-only">내 메모</span><textarea class="dtmemo-input" data-memo-input rows="1" maxlength="300" placeholder="메모를 남겨주세요.">${esc(x.memo||'')}</textarea><button type="button" class="dtmemo-pen" data-action="memofocus" aria-label="메모 쓰기">${icon('pen')}</button></label></section>`;
 
   // 유형별 정보
   let info = '';
@@ -174,7 +187,8 @@ detail = function(){
       <div class="dttop"><button class="dtbtn" data-action="back" aria-label="돌아가기">${icon('chevleft')}</button>
         <div class="dttopr">
           <button type="button" class="dtbtn dtfavorite lm-heart-motion t-like${x.favorite?' is-active':''}" data-action="fav" aria-label="${esc(x.title)} 게시물 즐겨찾기" title="즐겨찾기" data-liked="${!!x.favorite}" aria-pressed="${!!x.favorite}"><span class="lm-heart-glyph t-like-icon">${likeHeartIcon()}</span></button>
-          <button type="button" class="dtbtn dtsharebtn" data-action="dtshare" aria-label="게시물 공유하기" title="공유">${icon('plane')}</button>
+          ${typeof hasSchedule==='function'&&hasSchedule(x)?(()=>{const on=(settings.notiItems||[]).includes(notiItemKey(x))&&settings.notiDeadline;return `<button type="button" class="dtbtn dtnotibtn t-like${on?' is-active':''}" data-action="notiitem" data-liked="${on}" aria-pressed="${on}" aria-label="${esc(x.title)} 일정 알림 ${on?'끄기':'켜기'}" title="일정 알림"><span class="t-like-icon">${dtBellToggleIcon()}</span></button>`;})():''}
+          <button type="button" class="dtbtn dtsharebtn" data-action="dtshare" aria-label="게시물 공유하기" title="공유"><svg class="icon dt-plane-line" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M9.14 14.8 13.75 10.4M20.85 3.86 3.15 9.29l11.81 10.87 5.89-16.3Z" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg>${icon('plane').replace('class="','class="dt-plane-fill ')}</button>
           <button class="dtbtn dtmorebtn" data-action="dtmore" aria-label="더보기" aria-haspopup="menu" aria-expanded="false" aria-controls="dtmenu">${icon('more')}</button>
         </div></div>
       <div class="dtsrc dthtitle">
@@ -402,7 +416,7 @@ function editSheet(){
         <span class="esinput area"><textarea name="memo" id="es-memo" rows="3" maxlength="200" placeholder="어떤 순간에 다시 보고 싶나요?">${esc(x.memo||'')}</textarea></span><small class="escount" data-for="es-memo"></small>
       </label>
       <input type="hidden" name="collection" id="es-col" value="${esc(x.collection||'')}">
-      <p class="eshint">카테고리를 직접 바꾸면 ‘직접 분류’로 표시돼요. 새 주소의 지도 위치는 저장 전에 검색해요.</p><p id="es-save-error" class="eserror" role="alert"></p>
+      <p class="eshint">카테고리를 직접 바꾸면 ‘직접 분류’로 표시돼요.<br>새 주소의 지도 위치는 저장 전에 검색해요.</p><p id="es-save-error" class="eserror" role="alert"></p>
     </div>
     <div class="esfoot"><button type="button" class="escancel" data-action="close">취소</button><button class="essubmit" type="submit">수정 완료</button></div>
   </form>`);
@@ -587,4 +601,21 @@ document.addEventListener('click', event => {
   const toggle = event.target.closest('[data-dtsum-toggle]'); if (!toggle) return;
   const box = toggle.closest('[data-dtsum]'); if (!box || box.classList.contains('is-single')) return;
   const open = !box.classList.contains('is-open'); box.classList.toggle('is-open', open); toggle.setAttribute('aria-expanded', String(open));
+});
+
+/* ---------- 상세 메모 바 바로 쓰기 (2026-12-05) ---------- */
+function dtMemoFit(input){ if (!input) return; input.style.height = 'auto'; input.style.height = `${input.scrollHeight}px`; }
+actions.memofocus = () => { const input = document.querySelector('[data-memo-input]'); if (!input) return; input.focus(); const n = input.value.length; input.setSelectionRange(n, n); };
+document.addEventListener('focusin', e => { const input = e.target.closest?.('[data-memo-input]'); if (!input) return; input.closest('.dtmemobox')?.classList.add('is-editing'); dtMemoFit(input); });
+document.addEventListener('input', e => { const input = e.target.closest?.('[data-memo-input]'); if (input) dtMemoFit(input); });
+document.addEventListener('keydown', e => { const input = e.target.closest?.('[data-memo-input]'); if (input && e.key === 'Escape') { input.value = items.find(i => i.id === detailId)?.memo || ''; input.blur(); } });
+document.addEventListener('focusout', async e => {
+  const input = e.target.closest?.('[data-memo-input]'); if (!input) return;
+  const box = input.closest('.dtmemobox'); box?.classList.remove('is-editing');
+  const x = items.find(i => i.id === detailId); if (!x) return;
+  const memo = input.value.trim().slice(0, 300);
+  box?.classList.toggle('is-empty', !memo);
+  if (memo === (x.memo || '')) return;
+  try { await window.PinmapContentPersistence.saveMemo(x, memo); toast(memo ? '메모를 저장했어요.' : '메모를 지웠어요.'); }
+  catch (error) { input.value = x.memo || ''; toast(error.message || '메모를 저장하지 못했어요.'); }
 });

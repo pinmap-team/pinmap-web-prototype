@@ -106,7 +106,10 @@ globalThis.PinmapContentPersistence={
     }
     afterChange();
   },
-  async savePin(item){items.unshift(item);afterChange();}
+  async savePin(item){items.unshift(item);afterChange();},
+  // 2026-12-05: 상세의 메모 바에서 바로 저장, 고른 콘텐츠를 한 번에 다른 폴더로 옮기기
+  async saveMemo(item,memo){item.memo=memo;afterChange();},
+  async moveToFolder(ids,name){items.forEach(x=>{if(ids.has(x.id))x.collection=name;});afterChange();}
 };
 
 /* ---------- 저장 시점: 실제 타임스탬프를 기준으로 표시 ---------- */

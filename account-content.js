@@ -766,6 +766,36 @@ if (PM_ENV.requiresAuth) (() => {
         items.unshift(item);
       }finally{contentSaving=false;}
     },
+    // 2026-12-05: 상세 메모 바에서 메모만 바로 저장해요.
+    async saveMemo(item,memo){
+      if(!window.PinmapAccountLoaded||window.PinmapAccountLoadError)throw Error('저장 목록을 불러온 뒤 메모를 남겨 주세요.');
+      if(contentSaving)throw Error('다른 저장 작업이 진행 중이에요. 잠시 기다려 주세요.');
+      contentSaving=true;
+      const expected=currentUserId;
+      try{
+        const metadata=await verifiedMetadata(expected),id=String(item.backendId),text=String(memo||'').slice(0,300);
+        const memos=normalizeMemos(metadata.pinmap_memos);
+        if(text)memos[id]=text;else delete memos[id];
+        const payload={pinmap_memos:memos};
+        if(item.manualId){
+          const pins=PinmapAccountMapData.normalizePins(metadata.pinmap_manual_pins);
+          const index=pins.findIndex(pin=>pin.id===item.manualId);
+          if(index>=0){pins[index]={...pins[index],memo:text};payload.pinmap_manual_pins=pins;}
+        }
+        const result=await client.auth.updateUser({data:payload});
+        if(result.error)throw result.error;
+        if(currentUserId!==expected)throw Error('계정이 변경됐어요.');
+        loadVersion++;
+        if(payload.pinmap_manual_pins)manualPins=payload.pinmap_manual_pins;
+        item.memo=text;if(item.manualId)item.manualMemo=text;
+        applyMemos(memos);
+      }finally{contentSaving=false;}
+    },
+    // 2026-12-05: 고른 콘텐츠를 한 번에 직접 만든 폴더로 옮겨요(원래 폴더에서는 빠져요).
+    async moveToFolder(ids,name){
+      const keep=items.filter(x=>x.collection===name).map(x=>x.id);
+      await saveFolder({type:'assign',name,ids:[...new Set([...keep,...ids])]});
+    },
     async saveEdit(item,draft,{folder}){
       if(!window.PinmapAccountLoaded||window.PinmapAccountLoadError)throw Error('저장 목록을 불러온 뒤 수정해 주세요.');
       if(contentSaving)throw Error('다른 저장 작업이 진행 중이에요. 잠시 기다려 주세요.');

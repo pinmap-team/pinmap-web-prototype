@@ -1,6 +1,9 @@
 // Desktop prototype preview of the mobile keyboard. Touch devices use their native keyboard.
 (() => {
   const isSearch = target => target?.matches?.('#lm-search input, .libpage #search, #address-search, #address-new-query, #profilepage input[name="nickname"]');
+  // 2026-12-05 저장 정보 수정(제목·주소·메모·새 폴더 이름)과 상세 메모도 누르면 아래에서 키보드가 올라와요.
+  const isEditText = target => target?.matches?.('#editform input:not([type="hidden"]), #editform textarea, .dtmemo-input');
+  const isTyping = target => isSearch(target) || isEditText(target);
   const rows = ['QWERTYUIOP', 'ASDFGHJKL', 'ZXCVBNM'];
   const keyboard = document.createElement('div');
   keyboard.id = 'pm-keyboard-preview';
@@ -12,15 +15,32 @@
   let field = null;
   const hide = () => {
     document.body.classList.remove('pm-keyboard-open');
+    if (keyboard.parentNode !== document.body) document.body.appendChild(keyboard);
     keyboard.setAttribute('aria-hidden', 'true');
     field = null;
   };
   document.addEventListener('focusin', event => {
-    if (!isSearch(event.target)) return;
+    if (!isTyping(event.target)) return;
     field = event.target;
-    keyboard.querySelector('[data-key="search"]').textContent = field.name === 'nickname' ? '완료' : '검색';
+    // 시트(dialog)는 맨 위 층에 떠서, 키보드도 그 안에 넣어야 시트 위로 보여요.
+    const host = field.closest('dialog[open]') || document.body;
+    if (keyboard.parentNode !== host) host.appendChild(keyboard);
+    keyboard.querySelector('[data-key="search"]').textContent = field.name === 'nickname' || isEditText(field) ? '완료' : '검색';
     keyboard.setAttribute('aria-hidden', 'false');
     document.body.classList.add('pm-keyboard-open');
+    // 입력 칸이 키보드에 가리지 않게, 시트 안 내용을 키보드 높이만큼 더 내릴 수 있게 하고 칸을 키보드 위로 올려요.
+    const scrollParent = el => { for (let n = el.parentElement; n; n = n.parentElement) { const o = getComputedStyle(n).overflowY; if ((o === 'auto' || o === 'scroll') && n.scrollHeight > n.clientHeight) return n; } return document.scrollingElement; };
+    const scroller = isEditText(field) ? (field.closest('.esbody') || scrollParent(field)) : null;
+    if (scroller) {
+      const current = field;
+      host.style.setProperty('--pm-kb-h', `${keyboard.offsetHeight}px`);
+      requestAnimationFrame(() => {
+        if (field !== current) return;
+        const box = (current.closest('.esinput') || current).getBoundingClientRect();
+        const limit = innerHeight - keyboard.offsetHeight - 16;
+        if (box.bottom > limit) scroller.scrollBy({top: box.bottom - limit, behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth'});
+      });
+    }
   });
   document.addEventListener('focusout', event => {
     if (event.target === field) setTimeout(() => { if (document.activeElement !== field) hide(); }, 0);
@@ -30,6 +50,7 @@
     const key = event.target.closest('[data-key]')?.dataset.key;
     if (!key || !field?.isConnected) return;
     if (key === 'search') {
+      if (isEditText(field)) { field.blur(); return; }
       if (field.form) field.form.requestSubmit();
       else field.dispatchEvent(new Event('input', {bubbles:true}));
       field.blur();

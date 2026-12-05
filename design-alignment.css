@@ -4396,3 +4396,147 @@ html body .course-ai-form .course-ai-categories label{display:flex;align-items:c
 html body .course-ai-form .course-ai-categories input{width:18px;min-height:18px;height:18px;margin:0;accent-color:var(--color-primary)}
 html body .course-ai-form .course-ai-categories label:has(input:checked){border-color:var(--color-primary);background:var(--color-accent)}
 html body .course-ai-form :is(.course-ai-note,small){font:var(--type-body-sm);color:var(--color-secondary)}
+
+/* 2026-12-05: 온보딩 다시 보기 — 위 '종료하기'를 없애고 아래 버튼 하나('종료하기')로 이용 가이드에 돌아가요. */
+.pm-story footer .story-exit{flex:1 1 auto;width:100%;min-height:56px;border-radius:var(--rounded-md);background:var(--color-primary);color:var(--color-surface);padding:0}
+.pm-story footer .story-exit:active{background:var(--color-primary-pressed)}
+
+/* 2026-12-05: 저장하는 방법 다시 보기 — 아래 '이전'(회색, 좁게)·'다음' 버튼, 단계별 흰 박스 높이를 같게(설명 2줄 자리 확보). */
+.howtobody .howto-nav{display:flex!important;gap:var(--space-sm)}
+.howtobody .howto-nav .howto-next{flex:1 1 auto;width:auto}
+.howtobody .howto-prev{flex:0 0 88px;min-height:60px;border-radius:var(--rounded-lg);background:var(--color-disabled);color:var(--color-on-surface);font:var(--type-label-md)}
+.howtobody .howto-prev:disabled{opacity:.45}
+.howtobody .ob-demo-desc{min-height:2lh}
+
+/* 2026-12-05: 관심 키워드 — 오른쪽 위 '저장', 선택 칸 칠 아이콘(흰 디테일은 투명), 누를 때 배경 전환 없앰. */
+.main .kwpage .subhead .kwsave{margin-left:auto;min-width:44px;min-height:44px;padding:0 var(--space-xs);margin-right:calc(-1 * var(--space-xs));font:var(--type-label-md);color:var(--color-on-surface);background:none}
+.main .kwpage .subhead .kwsave:disabled{color:var(--color-secondary);opacity:.6}
+html body .kwopt{transition:none!important;-webkit-tap-highlight-color:transparent}
+html body .kwopt .kwico .kw-fill{display:block;width:24px;height:24px;background-color:currentColor;-webkit-mask:var(--pm-chip-icon) center/24px 24px no-repeat;mask:var(--pm-chip-icon) center/24px 24px no-repeat}
+
+/* 2026-12-05: 컬렉션 '자동 분류' / '직접 분류' 작은 제목, 다크 모드 직접 만든 폴더를 더 밝게. */
+html body .cfpage .cf-section-label{margin:0 0 var(--space-sm);font:var(--type-caption);font-weight:600;color:var(--color-secondary)}
+html body .cfpage .cf-section-label~.cf-section-label{margin-top:var(--space-xl)}
+html body .cfpage .cf-section-label+.cf-grid-manual{margin-top:0}
+html[data-theme="dark"] body .cfpage .cf-folder.is-manual .cf-backshape{background:rgba(255,255,255,.2)}
+html[data-theme="dark"] body .cfpage .cf-folder.is-manual .cf-front{background:linear-gradient(180deg,rgba(255,255,255,.2) 0%,rgba(255,255,255,.32) 100%)}
+html[data-theme="dark"] body .cfpage .cf-folder.is-manual .cf-hi path{stroke:rgba(255,255,255,.28)}
+
+/* 2026-12-05: 설정 묶음(관심사 / 위치 및 알림 / 화면 / 계정) 사이에 연한 얇은 구분선. */
+html body .settingslist .setgroup+.setgroup{margin-top:var(--space-lg)!important;padding-top:var(--space-lg)!important;border-top:1px solid color-mix(in srgb,var(--color-on-surface) 10%,transparent)!important}
+
+/* 2026-12-05: 콘텐츠 상세 일정 알림(종) 버튼 — 켜면 종이 채워진 것처럼 진하게. */
+html body .dt-photo .dttop .dtnotibtn.is-on,html body .dttop .dtnotibtn.is-on{background:var(--color-primary)!important;color:var(--color-surface)!important}
+
+/* 2026-12-05: Instagram 링크 입력 — 화면 가운데보다 살짝 위에 띄우고(키보드에 가리지 않게), 글자 16px로 iOS가 화면을 확대하지 않게. */
+html body .dl-stage.is-input.is-links{top:calc(var(--status,0px) + 34dvh)!important}
+html body .dl-stage.is-input .dl-field textarea{font-size:16px;line-height:22px}
+
+/* 2026-12-05: 컬렉션 폴더 안 — 선택 체크 아이콘 키움(원 크기 그대로, 가운데), 아래 선택 바 유리 질감,
+   삭제는 휴지통 아이콘, '이동' 버튼, 꾹 눌러 끌 때 모습, 폴더 이름 앞 못(고정) 아이콘 살짝 아래로. */
+html body .cf-itemimg .cf-check.cf-glass .icon{width:19px!important;height:19px!important;stroke-width:2.6}
+html body .cf-check{display:grid;place-items:center}
+html body .cfpage .cf-selbar{background:color-mix(in srgb,#1e1e1e 80%,transparent)!important;-webkit-backdrop-filter:blur(22px) saturate(170%);backdrop-filter:blur(22px) saturate(170%);border:1px solid rgba(255,255,255,.18);box-shadow:inset 0 1px 0 rgba(255,255,255,.22),0 12px 32px rgba(0,0,0,.22)!important}
+html body .cfpage .cf-seldel{width:48px;padding:0!important;justify-content:center;background:rgba(255,255,255,.16);color:#fff}
+html body .cfpage .cf-seldel .icon{width:22px!important;height:22px!important;stroke-width:1.8}
+html body .cfpage .cf-selmove{display:inline-flex;align-items:center;gap:var(--space-xs);height:48px;padding:0 var(--space-md);border-radius:var(--rounded-lg);background:rgba(255,255,255,.16);color:#fff;font:var(--type-label-md)}
+html body .cfpage .cf-selmove .icon{width:20px;height:20px}
+html body .cfpage .cf-selmove:disabled{color:rgba(255,255,255,.4);cursor:default}
+html body .cf-movelist{display:flex;flex-direction:column;gap:var(--space-xs)}
+html body .cf-moverow{display:flex;align-items:center;gap:var(--space-md);min-height:52px;padding:0 var(--space-md);border-radius:var(--rounded-md);background:var(--color-neutral);color:var(--color-on-surface);font:var(--type-body-md);text-align:left}
+html body .cf-moverow span{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+html body .cf-moverow small{font:var(--type-caption);color:var(--color-secondary)}
+html body .cf-moverow .icon{width:20px;height:20px}
+html body .cfpage .cf-infolder .cf-items .cf-item,html body .cfpage.cf-infolder .cf-items .cf-item{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}
+html body .cfpage .cf-items.is-dragging .cf-item:not(.is-dragging){opacity:.92}
+html body .cfpage .cf-item.is-dragging{position:relative;z-index:20;box-shadow:0 18px 40px rgba(0,0,0,.28)!important;transition:none!important}
+html body .cfpage .cf-meta .cf-pinmark{transform:translateY(1.5px)}
+/* 2026-12-05: 빈 폴더 안내(아이콘·문구·담기 버튼)를 카드 안에서 4px 아래로. */
+html body .cfpage .cf-list>.empty{padding-top:calc(var(--space-2xl) + 4px);padding-bottom:calc(var(--space-2xl) - 4px)}
+
+/* 2026-12-05: 상세 메모 바 — 기본은 회색 바 + 오른쪽 연필, 누르면 흰 바탕·테두리로 입력창이 켜지고 커서가 깜박여요. 빈 안내 문구는 더 연하게. */
+html body .dt .dtmemobox.dtmemo-inline{display:flex;align-items:center;gap:var(--space-sm);cursor:text;border:1.5px solid transparent!important;transition:background-color .15s,border-color .15s}
+html body .dt .dtmemo-inline .dtmemo-input{flex:1;min-width:0;min-height:24px;margin:0;padding:0;border:0;outline:0;resize:none;overflow:hidden;background:transparent;color:var(--color-on-surface);font:var(--type-body-md);line-height:24px;caret-color:var(--color-on-surface);font-size:16px}
+html body .dt .dtmemo-inline .dtmemo-input::placeholder{color:color-mix(in srgb,var(--color-secondary) 62%,transparent)}
+html body .dt .dtmemo-inline .dtmemo-pen{flex:none;display:grid;place-items:center;width:32px;height:32px;margin:-4px -6px -4px 0;padding:0;border-radius:50%;color:var(--color-secondary);background:none}
+html body .dt .dtmemo-inline .dtmemo-pen .icon{width:18px!important;height:18px!important;transform:none!important;stroke-width:1.6}
+html body .dt .dtmemobox.dtmemo-inline.is-editing,html[data-theme="dark"] body .dt .dtmemobox.dtmemo-inline.is-editing{background:var(--color-surface)!important;border-color:var(--color-on-surface)!important}
+html body .dt .dtmemobox.dtmemo-inline.is-editing .dtmemo-pen{color:var(--color-on-surface)}
+
+/* 2026-12-05 컬렉션 정렬 문구('최근 담은 순')의 글자 줄 윗선을 마이페이지 흰 박스 시작선(y=68)에 맞춤: 44px 터치 영역은 유지하고 위로 12px만 올림 */
+.cfpage .cf-folder-toolbar{position:relative;top:-12px}
+/* 2026-12-05 '자동 분류' 제목을 정렬 줄 왼쪽으로, 정렬은 같은 높이 오른쪽 */
+html body .cfpage .cf-folder-toolbar{justify-content:space-between}
+html body .cfpage .cf-folder-toolbar .cf-toolbar-label{margin:0}
+/* 2026-12-05 '직접 분류'의 + 폴더도 직접 만든 폴더와 같은 색(라이트: 어두운 회색 반투명, 다크: 밝은 흰색 반투명) */
+html body .cfpage .cf-grid-manual .cf-add .cf-backshape{background:rgba(51,51,51,.16)}
+html body .cfpage .cf-grid-manual .cf-add .cf-front{background:linear-gradient(180deg,rgba(51,51,51,.16) 0%,rgba(51,51,51,.32) 100%)}
+html body .cfpage .cf-grid-manual .cf-add .cf-hi path{stroke:rgba(255,255,255,.16)}
+html body .cfpage .cf-grid-manual .cf-add .cf-addplus{background:transparent!important;color:#fff!important}
+html[data-theme="dark"] body .cfpage .cf-grid-manual .cf-add .cf-backshape{background:rgba(255,255,255,.2)}
+html[data-theme="dark"] body .cfpage .cf-grid-manual .cf-add .cf-front{background:linear-gradient(180deg,rgba(255,255,255,.2) 0%,rgba(255,255,255,.32) 100%)}
+html[data-theme="dark"] body .cfpage .cf-grid-manual .cf-add .cf-hi path{stroke:rgba(255,255,255,.28)}
+html[data-theme="dark"] body .cfpage .cf-grid-manual .cf-add .cf-addplus{color:var(--text-on-image,#fff)!important}
+/* 2026-12-05 '자동 분류'·'직접 분류' 제목을 정렬 문구('최근 담은 순')와 같은 크기·굵기로 (label-md 15px · regular) */
+html body .cfpage .cf-section-label{font:var(--type-label-md);font-weight:var(--weight-regular);letter-spacing:normal;color:var(--color-secondary)}
+/* 2026-12-05 폴더 안 선택 체크: 선을 조금 더 두껍게(2.6→3.2), 체크 모양의 실제 가운데(경로 x5–20·y5–16)를 흰 원 가운데에 맞춤 */
+html body .cf-itemimg .cf-check.cf-glass .icon{stroke-width:3.2;transform:translate(-.8px,.8px)}
+/* 2026-12-05 상세 알림(종) 아이콘만 아주 조금 크게: 20→22px */
+html body .dttop .dtnotibtn .icon,html body .dttop .dtnotibtn svg{width:22px!important;height:22px!important}
+/* 2026-12-05 상세 일정 알림: 켜면 칠한 종 + 즐겨찾기와 같은 눌림·입자 효과(배경은 그대로) */
+html body .dttop .dtnotibtn .t-like-icon{width:22px;height:22px}
+html body .dttop .dtnotibtn .dt-bell{stroke-width:1.6}
+html body .dttop .dtnotibtn.t-like.is-active{color:var(--color-on-surface)!important}
+html body .dt.dt-photo .dttop .dtnotibtn.t-like.is-active{color:#fff!important}
+/* 2026-12-05 카테고리 선택 메뉴: 직접 만든 폴더·'새 폴더 만들기' 선 아이콘도 카테고리 아이콘과 같은 24px 칸에 맞춰 글자 시작선을 통일 */
+html body .pm-choice-options button>svg.icon:first-child,html body .pm-choice-trigger>svg.icon:first-child{flex:none;width:24px!important;height:24px!important;stroke-width:1.5}
+/* 2026-12-05 저장 정보 수정: 제목·주소·메모 칸을 누르면 선이 생기고 커서가 깜박여요 */
+html body #editform .esinput:focus-within{border:1px solid var(--color-on-surface)!important;background:var(--color-surface)!important}
+html body #editform .esinput :is(input,textarea){caret-color:var(--color-on-surface);font-size:16px}
+html body dialog #pm-keyboard-preview{position:fixed}
+html body.pm-keyboard-open #sheet.editsheet .esbody{padding-bottom:calc(var(--pm-kb-h,300px) + var(--space-lg))}
+html body.pm-keyboard-open .dt{padding-bottom:var(--pm-kb-h,300px)}
+/* 2026-12-05 선택 바 휴지통: '이동'과 같은 반투명 흰 배경·흰 아이콘 */
+html body .cfpage .cf-seldel{background:rgba(255,255,255,.16)!important;color:#fff!important;border-radius:var(--rounded-lg)}
+html body .cfpage .cf-seldel:disabled{color:rgba(255,255,255,.4)!important}
+/* 2026-12-05 삭제 확인: 선택 바 오른쪽 위에 뜨는 유리 창(아이폰 사진 앱 삭제 확인처럼) */
+.cf-delpop-layer{position:fixed;inset:0;z-index:1500;background:transparent}
+.cf-delpop{position:fixed;right:var(--cf-delpop-right,16px);bottom:var(--cf-delpop-bottom,96px);width:min(272px,calc(100vw - 32px));padding:var(--space-xl) var(--space-lg) var(--space-lg);border-radius:28px;background:color-mix(in srgb,#ffffff 72%,transparent);-webkit-backdrop-filter:blur(24px) saturate(180%);backdrop-filter:blur(24px) saturate(180%);border:1px solid rgba(255,255,255,.6);box-shadow:inset 0 1px 0 rgba(255,255,255,.7),0 16px 40px rgba(0,0,0,.18);color:var(--color-on-surface);transform-origin:100% 100%;transform:scale(.6);opacity:0;transition:transform .32s cubic-bezier(.34,1.4,.64,1),opacity .18s ease}
+.cf-delpop-layer.is-open .cf-delpop{transform:scale(1);opacity:1}
+.cf-delpop p{margin:0 var(--space-xs) var(--space-lg);font:var(--type-body-md);letter-spacing:normal;color:var(--color-on-surface)}
+.cf-delpop-btn{display:block;width:100%;height:48px;border:0;border-radius:999px;background:rgba(0,0,0,.06);color:var(--color-error);font:var(--type-label-md);font-weight:600;cursor:pointer}
+.cf-delpop-btn:active{background:rgba(0,0,0,.12)}
+html[data-theme="dark"] .cf-delpop{background:color-mix(in srgb,#2a2a2a 72%,transparent);border-color:rgba(255,255,255,.14);box-shadow:inset 0 1px 0 rgba(255,255,255,.12),0 16px 40px rgba(0,0,0,.45)}
+html[data-theme="dark"] .cf-delpop-btn{background:rgba(255,255,255,.1)}
+@media(prefers-reduced-motion:reduce){.cf-delpop{transition:none;transform:none}}
+/* 2026-12-05 상세 공유(전송): 기본 선 아이콘, 누르는 동안만 흰색 칠 아이콘 */
+html body .dt .dtbtn.dtsharebtn>svg.dt-plane-line{translate:none}
+html body .dt .dtbtn.dtsharebtn>svg.dt-plane-fill{display:none}
+html body .dt .dtbtn.dtsharebtn:is(:active,.is-pressed)>svg.dt-plane-line{display:none}
+html body .dt .dtbtn.dtsharebtn:is(:active,.is-pressed)>svg.dt-plane-fill{display:block;color:#fff;fill:#fff}
+html body .dt .dtbtn.dtsharebtn:is(:active,.is-pressed)>svg.dt-plane-fill path{fill:#fff!important}
+/* 2026-12-05 상세 일정 알림: 종 아이콘 24px, 켜면 흰색 칠 종(사진 위 유리 버튼·다크 기준) */
+html body .dttop .dtnotibtn .t-like-icon{width:24px;height:24px}
+html body .dttop .dtnotibtn .icon,html body .dttop .dtnotibtn svg{width:24px!important;height:24px!important}
+html body .dttop .dtnotibtn.t-like.is-active{color:#fff!important}
+html body .dttop .dtnotibtn.t-like .pm-star .pm-star-fill{fill:#fff!important;stroke:#fff!important;color:#fff!important}
+html:not([data-theme="dark"]) body .dt:not(.dt-photo) .dttop .dtnotibtn.t-like.is-active{color:var(--color-on-surface)!important}
+html:not([data-theme="dark"]) body .dt:not(.dt-photo) .dttop .dtnotibtn.t-like .pm-star .pm-star-fill{fill:var(--color-on-surface)!important;stroke:var(--color-on-surface)!important}
+/* 2026-12-05 '자동 분류'와 '직접 분류' 사이 연한 구분선을 되살리고, '직접 분류' 제목을 조금 내려 '컬렉션 더보기'와 간격을 둬요 */
+html body .cfpage .cf-folder-divider{margin-top:var(--space-xl)}
+html body .cfpage .cf-folder-divider+.cf-section-label{margin-top:var(--space-xl)}
+/* 2026-12-05 홈 마감 임박 배너: 좌우 안쪽 여백을 똑같이(16px), '오늘 다시 보지 않기'는 한 단계 작게(14→13px) */
+html body .layout .main .strip,html body .main .strip{padding-left:var(--space-lg)!important;padding-right:var(--space-lg)!important}
+html body .layout .main .strip .strip-hide,html body .main .strip .strip-hide{flex:none;width:auto;margin:0;padding:0;font-size:13px;line-height:18px;text-align:right}
+/* 2026-12-05 마이 바로가기: 누르는 동안 즐겨찾기 별·내 코스가 면 아이콘으로 */
+html body .myv2-quick-ico{position:relative}
+html body .myv2-quick-ico .my-route-fill{display:none}
+html body .myv2-quick-item:is(:active,.is-pressed) .myv2-quick-ico svg.icon:not(.pm-star){display:none}
+html body .myv2-quick-item:is(:active,.is-pressed) .myv2-quick-ico .my-route-fill{display:block}
+html body .myv2-quick-item:is(:active,.is-pressed) .pm-star .pm-star-line{display:none!important}
+html body .myv2-quick-item:is(:active,.is-pressed) .pm-star .pm-star-fill{display:inline!important;opacity:1!important;fill:currentColor!important;stroke:currentColor!important}
+/* 2026-12-05 홈 캘린더 위젯 위아래 여백 줄이기: 제목 줄(44px 터치 높이)은 유지하고 카드 위 안쪽은 space-sm, 빈 안내 문구 위아래 덧여백 제거 */
+html body .hwidget.calw{padding-top:var(--space-sm)!important;padding-bottom:var(--space-lg)!important}
+html body .hwidget.calw .hwhead{margin-bottom:0!important}
+html body .hwidget.calw .calw-days{margin-top:var(--space-xs)!important;margin-bottom:0!important}
+html body .hwidget.calw .calnone{margin-top:var(--space-md)!important;padding-top:0!important;padding-bottom:0!important}

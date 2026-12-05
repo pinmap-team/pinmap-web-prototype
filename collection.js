@@ -160,8 +160,9 @@ function cfOrderFolders(folders){
     return cfCategories().findIndex(f=>f.id===a.id)-cfCategories().findIndex(f=>f.id===b.id);
   });
 }
-function cfFolderToolbar(){
-  return `<div class="cf-folder-toolbar"><label class="libsort"><span class="sr">폴더 정렬</span><select data-folder-sort aria-label="폴더 정렬">${CF_FOLDER_SORTS.map(([value,label])=>`<option value="${value}" ${value===(CF_FOLDER_SORTS.some(([k])=>k===settings.folderSort)?settings.folderSort:'saved')?'selected':''}>${label}</option>`).join('')}</select></label></div>`;
+function cfFolderToolbar(title=''){
+  // 2026-12-05: 왼쪽에 '자동 분류' 제목, 같은 줄 오른쪽에 폴더 정렬
+  return `<div class="cf-folder-toolbar">${title?`<h2 class="cf-section-label cf-toolbar-label">${title}</h2>`:''}<label class="libsort"><span class="sr">폴더 정렬</span><select data-folder-sort aria-label="폴더 정렬">${CF_FOLDER_SORTS.map(([value,label])=>`<option value="${value}" ${value===(CF_FOLDER_SORTS.some(([k])=>k===settings.folderSort)?settings.folderSort:'saved')?'selected':''}>${label}</option>`).join('')}</select></label></div>`;
 }
 document.addEventListener('change',e=>{
   if(!e.target.matches('select[data-folder-sort]'))return;
@@ -189,7 +190,17 @@ function cfStatus(){
 const CF_SORTS = {recent:'최근 담은 순', oldest:'오래 담은 순', name:'이름 오름차순', 'name-desc':'이름 내림차순'};
 const cfHasPlaces = list => list.some(x => isPlace(x) && !x.pending && x.address);
 // 날짜 미상은 마지막에 두고 실제 저장 시각으로 정렬합니다.
+// 2026-12-05: 직접 만든 폴더 안에서는 꾹 눌러 끌어 정한 순서('내가 정한 순서')로도 볼 수 있어요.
+const cfItemKey = x => String(x?.backendId ?? x?.id ?? '');
+const cfIsManualOpen = () => !!collection && cfCustom().includes(collection);
 function cfSort(list){
+  if (libSort === 'custom' && cfIsManualOpen()) {
+    const order = new Map(((settings.folderOrders || {})[collection] || []).map((k, i) => [k, i]));
+    // 아직 순서를 정하지 않은 새 콘텐츠는 맨 위(최근 담은 순), 그다음 내가 정한 순서
+    return [...list].sort((a,b) => { const ia = order.has(cfItemKey(a)) ? order.get(cfItemKey(a)) : -1, ib = order.has(cfItemKey(b)) ? order.get(cfItemKey(b)) : -1;
+      return ia === ib ? cfCompareSavedTime(savedTimestamp(a),savedTimestamp(b),false) : ia - ib; });
+  }
+  if (libSort === 'custom') libSort = 'recent';
   if (libSort === 'name' || libSort === 'name-desc') return [...list].sort((a,b) => String(a.title).localeCompare(String(b.title),'ko',{numeric:true}) * (libSort === 'name-desc' ? -1 : 1));
   return [...list].sort((a,b) => cfCompareSavedTime(savedTimestamp(a),savedTimestamp(b),libSort==='oldest'));
 }
@@ -219,7 +230,7 @@ function cfItem(x){
   </div>`;
 }
 function cfCards(list, pick, canSelect){
-  const sorts = Object.entries(CF_SORTS);
+  const sorts = [...(cfIsManualOpen() ? [['custom','내가 정한 순서']] : []), ...Object.entries(CF_SORTS)];
   if (!sorts.some(([k]) => k === libSort)) libSort = 'recent';
   const selBtn = canSelect ? (cfSel
     ? `<button type="button" class="cf-textbtn" data-action="cfselectoff">취소</button>`
@@ -269,13 +280,15 @@ const accountResultCards = function(){
   const ai=cfOrderFolders(cfFolderData(list).map(folder=>({...folder,icon:'none'}))),manual=cfOrderFolders(mine);
   const pins=q?[]:cfPinned();
   const grouped=folders=>[...folders.filter(f=>pins.includes(cfFolderKey(f))),...folders.filter(f=>!pins.includes(cfFolderKey(f)))].map(f=>CollectionFolder({...f,pinned:pins.includes(cfFolderKey(f))}));
-  const aiTiles=[...addTile,...allFolder,...grouped(ai)];
-  const manualTiles=grouped(manual);
+  // 2026-12-05: 새 폴더 추가 타일은 직접 만든 폴더 묶음('직접 분류') 첫 자리에 둬요.
+  const aiTiles=[...allFolder,...grouped(ai)];
+  const manualTiles=[...addTile,...grouped(manual)];
   const visibleAiTiles=!q&&!cfAiExpanded?aiTiles.slice(0,8):aiTiles;
   const aiMore=!q&&aiTiles.length>8?`<button type="button" class="cf-ai-more" data-action="cfaitoggle" aria-controls="cf-ai-grid" aria-expanded="${cfAiExpanded}">${cfAiExpanded?'접기':'컬렉션 더보기'}${icon('chevron')}</button>`:'';
-  const aiDivider=!q&&!aiMore&&manualTiles.length?'<div class="cf-folder-divider" role="separator" aria-label="직접 추가한 컬렉션"></div>':'';
-  const grid=aiTiles.length||manualTiles.length?`<div class="cf-grid" id="cf-ai-grid">${visibleAiTiles.join('')}</div>${aiMore}${aiDivider}${!q?`<div class="cf-grid cf-grid-manual">${manualTiles.join('')}</div>`:''}`:'';
-  if (!q) return cfFolderToolbar() + grid;
+  // 2026-12-05: 위쪽은 '자동 분류'(AI가 나눈 폴더), 아래쪽은 '직접 분류'(직접 만든 폴더) 작은 제목으로 나눠요.
+  const label=t=>q?'':`<h2 class="cf-section-label">${t}</h2>`;
+  const grid=aiTiles.length||manualTiles.length?`<div class="cf-grid" id="cf-ai-grid">${visibleAiTiles.join('')}</div>${aiMore}${!q?`<div class="cf-folder-divider" role="separator" aria-hidden="true"></div>${label('직접 분류')}<div class="cf-grid cf-grid-manual">${manualTiles.join('')}</div>`:''}`:'';
+  if (!q) return cfFolderToolbar('자동 분류') + grid;
   if (!list.length) return cfEmpty('search', '찾는 콘텐츠가 없어요', '다른 키워드나 카테고리로 다시 찾아 보세요.', `<button class="tonal" data-action="resetfilter">전체 컬렉션 보기</button>`);
   return grid + cfCards(list, false, false);
 };
@@ -332,7 +345,8 @@ pages.library = function(){
   const selbar = cfSel ? `<div class="cf-selbar" role="toolbar" aria-label="선택한 콘텐츠">
       <button type="button" class="cf-selall" data-action="cfselall">${cfOpenList().length && cfOpenList().every(x => cfSel.has(x.id)) ? '선택 해제' : '전체 선택'}</button>
       <span class="cf-selcount" aria-live="polite">${n ? `${n}개 선택` : ''}</span>
-      <button type="button" class="cf-seldel" data-action="cfdelete" ${n ? '' : 'disabled'}>${icon('close')}삭제</button>
+      <button type="button" class="cf-selmove" data-action="cfmove" ${n ? '' : 'disabled'} aria-label="선택한 콘텐츠를 다른 폴더로 옮기기" title="폴더 이동">${icon('folder')}<span>이동</span></button>
+      <button type="button" class="cf-seldel" data-action="cfdelete" ${n ? '' : 'disabled'} aria-label="선택한 콘텐츠 삭제" title="삭제">${icon('trash')}</button>
     </div>` : '';
   return `<div class="libpage cfpage ${open ? 'cf-infolder' : ''} ${cfSel ? 'cf-selecting' : ''}">${CF_DEFS}
     <div class="cf-search-header">
@@ -377,6 +391,7 @@ function cfSyncSel(){
   const n = cfSel?.size || 0, list = cfOpenList();
   const c = $('.cf-selcount'); if (c) c.textContent = n ? `${n}개 선택` : '';
   const d = $('.cf-seldel'); if (d) d.disabled = !n;
+  const mv = $('.cf-selmove'); if (mv) mv.disabled = !n;
   const all = $('.cf-selall'); if (all) all.textContent = list.length && list.every(x => cfSel.has(x.id)) ? '선택 해제' : '전체 선택';
 }
 actions.cfselect = () => { cfSel = new Set(); cfSelKey = cfOpenTitle(); render(); };
@@ -386,21 +401,109 @@ actions.cfselall = () => {
   list.forEach(x => every ? cfSel.delete(x.id) : cfSel.add(x.id));
   $('#results').innerHTML = resultCards(); cfSyncSel();
 };
+// 2026-12-05: 삭제 확인은 아래 전체 시트가 아니라 선택 바 오른쪽 위에 작은 유리 창으로 띄워요(휴지통 버튼 근처).
+const cfDelPopClose = () => { document.querySelector('.cf-delpop-layer')?.remove(); };
 actions.cfdelete = () => {
   const n = cfSel?.size || 0; if (!n) return;
-  modal('', `<div class="esform delsheet">
-    <div class="nthead"><div><h2>콘텐츠 ${n}개를 삭제할까요?</h2><p>삭제하면 메모, 폴더 정보도 함께 지워져요.</p></div><button type="button" class="ntclose" data-action="close" aria-label="닫기">${icon('close')}</button></div>
-    <div class="esbody"><p class="eshint">원본 SNS 게시물은 그대로 남아 있어요.</p></div>
-    <div class="esfoot"><button type="button" class="escancel" data-action="close">취소</button><button type="button" class="essubmit deldanger" data-action="cfdelconfirm">${n}개 삭제</button></div>
-  </div>`);
-  $('#sheet').classList.add('editsheet');
+  cfDelPopClose();
+  const bar = document.querySelector('.cf-selbar'), rect = bar?.getBoundingClientRect();
+  const layer = document.createElement('div');
+  layer.className = 'cf-delpop-layer';
+  layer.innerHTML = `<div class="cf-delpop" role="alertdialog" aria-modal="true" aria-labelledby="cf-delpop-text">
+    <p id="cf-delpop-text">선택한 콘텐츠 ${n}개가 핀맵에서 삭제돼요.<br><br>메모와 폴더 정보도 함께 지워지고, 원본 SNS 게시물은 그대로 남아 있어요.</p>
+    <button type="button" class="cf-delpop-btn" data-action="cfdelconfirm">콘텐츠 ${n}개 삭제</button>
+  </div>`;
+  if (rect) {
+    layer.style.setProperty('--cf-delpop-right', `${Math.max(8, innerWidth - rect.right)}px`);
+    layer.style.setProperty('--cf-delpop-bottom', `${Math.max(8, innerHeight - rect.top + 8)}px`);
+  }
+  layer.addEventListener('click', e => { if (!e.target.closest('.cf-delpop')) cfDelPopClose(); });
+  document.body.appendChild(layer);
+  requestAnimationFrame(() => layer.classList.add('is-open'));
+  layer.querySelector('.cf-delpop-btn').focus({preventScroll:true});
 };
+document.addEventListener('keydown', e => { if (e.key === 'Escape') cfDelPopClose(); });
 actions.cfdelconfirm = () => {
   const ids = cfSel || new Set(), n = ids.size;
   items = items.filter(x => !ids.has(x.id)); afterChange();
-  $('#sheet').close(); cfSel = null; render();
+  cfDelPopClose(); if ($('#sheet').open) $('#sheet').close(); cfSel = null; render();
   toast(`콘텐츠 ${n}개를 삭제했어요.`);
 };
+// 2026-12-05: 고른 콘텐츠를 한 번에 다른 폴더(직접 만든 폴더)로 옮겨요.
+const cfFolderCount = name => items.reduce((n, x) => n + (x.collection === name ? 1 : 0), 0);
+actions.cfmove = () => {
+  const n = cfSel?.size || 0; if (!n) return;
+  const targets = cfCustom().filter(name => name !== collection);
+  modal('', `<div class="esform movesheet">
+    <div class="nthead"><div><h2>콘텐츠 ${n}개를 옮길 폴더</h2><p>고른 폴더로 옮기면 지금 폴더에서는 빠져요.</p></div><button type="button" class="ntclose" data-action="close" aria-label="닫기">${icon('close')}</button></div>
+    <div class="esbody cf-movelist">${targets.length ? targets.map(name => `<button type="button" class="cf-moverow" data-cfmoveto="${esc(name)}">${icon('folder')}<span>${esc(name)}</span><small>${cfFolderCount(name)}</small></button>`).join('') : '<p class="eshint">옮길 수 있는 폴더가 없어요. 컬렉션의 직접 분류에서 새 폴더를 먼저 만들어 주세요.</p>'}</div>
+  </div>`);
+  $('#sheet').classList.add('editsheet');
+};
+document.addEventListener('click', async e => {
+  const row = e.target.closest?.('[data-cfmoveto]'); if (!row || !cfSel?.size) return;
+  const name = row.dataset.cfmoveto, ids = new Set(cfSel), n = ids.size;
+  row.disabled = true;
+  try {
+    await window.PinmapContentPersistence.moveToFolder(ids, name);
+    $('#sheet').close(); cfSel = null; render();
+    toast(`콘텐츠 ${n}개를 '${name}' 폴더로 옮겼어요.`);
+  } catch (error) { row.disabled = false; toast(error.message || '폴더를 옮기지 못했어요.'); }
+});
+
+/* ---------- 직접 만든 폴더: 꾹 눌러 끌어서 순서 바꾸기 (2026-12-05) ---------- */
+let cfDrag = null, cfPress = null, cfSuppressClick = false;
+const cfLayoutRect = el => { const t = el.style.transform, tr = el.style.transition; el.style.transition = 'none'; el.style.transform = 'none'; const r = el.getBoundingClientRect(); el.style.transform = t; void el.offsetWidth; el.style.transition = tr; return r; };
+document.addEventListener('pointerdown', e => {
+  if (page !== 'library' || cfSel || !cfIsManualOpen() || e.button > 0) return;
+  const el = e.target.closest?.('.cf-items .cf-item'); if (!el || e.target.closest('.cf-fav')) return;
+  const x = e.clientX, y = e.clientY;
+  cfPress = {el, x, y, id:e.pointerId, timer:setTimeout(() => {
+    if (!cfPress || cfPress.el !== el) return;
+    const r = el.getBoundingClientRect();
+    cfDrag = {el, grid:el.parentElement, gx:x - r.left, gy:y - r.top, moved:false};
+    cfPress = null; cfSuppressClick = true;
+    el.classList.add('is-dragging'); cfDrag.grid.classList.add('is-dragging');
+    navigator.vibrate?.(10);
+  }, 420)};
+});
+document.addEventListener('pointermove', e => {
+  if (cfPress && Math.hypot(e.clientX - cfPress.x, e.clientY - cfPress.y) > 8) { clearTimeout(cfPress.timer); cfPress = null; }
+  if (!cfDrag) return;
+  const d = cfDrag; d.moved = true;
+  // 손가락에 가장 가까운 칸(자기 자리 포함)으로 옮겨요 — 칸 사이 틈에서 왔다 갔다 하지 않게.
+  const kids = [...d.grid.children], slots = kids.map(cfLayoutRect);
+  let to = 0, best = Infinity;
+  slots.forEach((r, i) => { const dist = Math.hypot(e.clientX - (r.left + r.width / 2), e.clientY - (r.top + r.height / 2)); if (dist < best) { best = dist; to = i; } });
+  const from = kids.indexOf(d.el);
+  if (to !== from) {
+    const others = kids.filter(c => c !== d.el), before = new Map(others.map(c => [c, cfLayoutRect(c)]));
+    d.grid.insertBefore(d.el, from < to ? kids[to].nextSibling : kids[to]);
+    others.forEach(c => { const a = before.get(c), b = cfLayoutRect(c); if (a.left === b.left && a.top === b.top) return;
+      c.style.transition = 'none'; c.style.transform = `translate(${a.left - b.left}px,${a.top - b.top}px)`;
+      requestAnimationFrame(() => { c.style.transition = 'transform .18s ease'; c.style.transform = ''; }); });
+  }
+  const base = cfLayoutRect(d.el);
+  d.el.style.transform = `translate(${e.clientX - d.gx - base.left}px,${e.clientY - d.gy - base.top}px) scale(1.03)`;
+});
+const cfDragEnd = () => {
+  if (cfPress) { clearTimeout(cfPress.timer); cfPress = null; }
+  if (!cfDrag) return;
+  const d = cfDrag; cfDrag = null;
+  d.el.classList.remove('is-dragging'); d.grid.classList.remove('is-dragging'); d.el.style.transform = '';
+  [...d.grid.children].forEach(c => { c.style.transition = ''; c.style.transform = ''; });
+  const ids = [...d.grid.children].map(c => Number(c.dataset.cfitem));
+  const keys = ids.map(id => cfItemKey(items.find(x => x.id === id))).filter(Boolean);
+  settings.folderOrders = {...(settings.folderOrders || {}), [collection]: keys.slice(0, 500)};
+  libSort = 'custom'; afterChange(); render();
+  if (d.moved) toast('순서를 바꿨어요.');
+  setTimeout(() => { cfSuppressClick = false; }, 0);
+};
+document.addEventListener('pointerup', cfDragEnd); document.addEventListener('pointercancel', cfDragEnd);
+document.addEventListener('touchmove', e => { if (cfDrag) e.preventDefault(); }, {passive:false});
+document.addEventListener('contextmenu', e => { if (cfDrag || (cfIsManualOpen() && e.target.closest?.('.cf-items .cf-item'))) e.preventDefault(); });
+document.addEventListener('click', e => { if (cfSuppressClick && e.target.closest?.('.cf-items')) { e.stopPropagation(); e.preventDefault(); cfSuppressClick = false; } }, true);
+
 // 선택 모드에서는 카드를 누르면 상세 대신 선택돼요 (app.js보다 먼저 처리)
 document.addEventListener('click', e => {
   if (!cfSel) return;

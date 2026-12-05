@@ -13,7 +13,7 @@
   }
   // Only multi-entry screens remember their entry page; child returns preserve it.
   function createReturnRoutes(){
-    const routes={profile:{parents:['my','account'],fallback:'my'},favorites:{parents:['my','home'],fallback:'my'},account:{parents:['settingspage','my'],children:['profile'],fallback:'settingspage'}};
+    const routes={profile:{parents:['my','account'],fallback:'my'},favorites:{parents:['my','home'],fallback:'my'},account:{parents:['settingspage','my'],children:['profile'],fallback:'settingspage'},interestset:{parents:['settingspage','home'],fallback:'settingspage'}};
     const origins=new Map();
     return Object.freeze({
       enter(target,source){
