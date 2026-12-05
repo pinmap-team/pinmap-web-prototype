@@ -39,5 +39,5 @@
     if (error?.message === 'AUTH_CONFIG') return '로그인 연결을 준비 중이에요. 잠시 후 다시 시도해 주세요.';
     return '연결하지 못했어요. 네트워크를 확인하고 다시 시도해 주세요.';
   }
-  window.PinmapAuth = {ready, verifiedUser, message, callback:() => location.origin + '/', login:() => {window.top.location.href = new URL('auth.html', location.href).href;}};
+  window.PinmapAuth = {ready, verifiedUser, message, callback:() => window.PinmapNative?.callback || location.origin + '/', login:() => {window.top.location.href = new URL('auth.html', location.href).href;}};
 })();

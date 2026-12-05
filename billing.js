@@ -102,7 +102,7 @@
     }
   }
   PARENT_TAB.billing='my';pageName.billing='요금제 및 결제';
-  pages.billing=()=>myPage('요금제 및 결제',`
+  pages.billing=()=>window.PinmapNative ? myPage('이용권 정보',`<section class="billing-plan"><h2>현재 이용권</h2><p>${accountPending?'불러오는 중…':accountError?esc(accountError):account?.active?'핀맵 월간':'무료 이용권'}</p>${account?`<p>이번 달 분석 ${Number(account.used)||0} / ${Number(account.monthlyLimit)||(account.active?300:50)}회</p>`:''}<button type="button" class="textbtn" data-action="billingrefresh">이용권 새로고침</button></section>`,'billingpage') : myPage('요금제 및 결제',`
     <section class="billing-plan billing-subscription" data-plan="${selectedPlan}" aria-label="요금제 및 구독 관리">
       <div class="billing-sub-head"><h2>구독 관리</h2><span class="billing-cycle-pill">월간 결제</span></div>
       <div class="billing-tabs" role="tablist" aria-label="요금제 선택">
@@ -140,10 +140,12 @@
   });
   actions.billingrefresh=()=>refreshAccount();
   actions.billingportal=async()=>{
+    if(window.PinmapNative){toast('이 앱에서는 현재 이용권 정보만 확인할 수 있어요.');return;}
     try{const result=await request('portal');const url=new URL(result.url);if(url.protocol!=='https:'||!['buyer-portal.paddle.com','sandbox-customer-portal.paddle.com','customer-portal.paddle.com'].includes(url.hostname))throw Error('구독 관리 주소를 확인하지 못했어요.');window.top.location.href=url.href;}
     catch(error){toast(error.message);}
   };
   actions.paddlecheckout=async()=>{
+    if(window.PinmapNative){toast('이 앱에서는 현재 이용권 정보만 확인할 수 있어요.');return;}
     const button=document.querySelector('[data-action="paddlecheckout"]');
     try{await PinmapButton.run(button,async()=>{
       await loadConfig();
