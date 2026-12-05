@@ -15,7 +15,7 @@
   const recoveryKey = 'pinmap.auth.recovery';
   const fragment = new URLSearchParams(location.hash.slice(1));
   const params = new URLSearchParams(location.search);
-  const logoutOnReload = performance.getEntriesByType('navigation')[0]?.type === 'reload'
+  const logoutOnReload = !window.PinmapNative && performance.getEntriesByType('navigation')[0]?.type === 'reload'
     && !params.has('code') && !params.has('error') && !fragment.has('access_token') && !fragment.has('error');
   if (logoutOnReload) {
     try { localStorage.removeItem('pinmap.auth.v1'); } catch {}
@@ -91,7 +91,7 @@
     updateResend(); resendTimer = setInterval(updateResend, 1000);
   }
   function testEntry() {
-    return PinmapAuth.testLoginAvailable ? `<div class="auth-test-entry"><button class="filled auth-submit auth-submit-wide" type="button" data-auth="test-login">테스트 계정으로 시작하기</button>${PinmapAuth.newTestLoginAvailable?'<button class="outlined auth-submit auth-submit-wide" type="button" data-auth="new-test-login">신규 계정으로 테스트하기</button>':''}</div>` : '';
+    return !window.PinmapNative && PinmapAuth.testLoginAvailable ? `<div class="auth-test-entry"><button class="filled auth-submit auth-submit-wide" type="button" data-auth="test-login">테스트 계정으로 시작하기</button>${PinmapAuth.newTestLoginAvailable?'<button class="outlined auth-submit auth-submit-wide" type="button" data-auth="new-test-login">신규 계정으로 테스트하기</button>':''}</div>` : '';
   }
   function render(next = mode) {
     clearInterval(resendTimer);
@@ -116,7 +116,7 @@
     fillEmail();
     main.setAttribute('aria-busy','false');
   }
-  function enterApp() {try {sessionStorage.removeItem(pendingKey);} catch {} location.replace('index.html'); }
+  function enterApp() {try {sessionStorage.removeItem(pendingKey);} catch {} location.replace(window.PinmapNative?.appUrl || 'index.html'); }
   function loading(value) {
     busy = value; main.setAttribute('aria-busy', String(value));
     main.querySelectorAll('button').forEach(button => {button.disabled = value;});
@@ -184,7 +184,7 @@
     const button = event.target.closest('[data-auth]');
     if (!button || busy) return;
     const action = button.dataset.auth;
-    if ((action === 'test-login' || action === 'new-test-login') && client && PinmapAuth.testLoginAvailable) {
+    if ((action === 'test-login' || action === 'new-test-login') && client && PinmapAuth.testLoginAvailable && !window.PinmapNative) {
       const fresh=action==='new-test-login';
       if(fresh&&!PinmapAuth.newTestLoginAvailable)return;
       let testUserId;

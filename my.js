@@ -69,7 +69,7 @@ pages.my = function(){
       <span class="myprofile-name"><b>${esc(settings.nickname || '이름 설정')}${settings.nickname ? '님' : ''}</b></span>
       <button type="button" class="myv2-pill" data-page="profile">프로필 편집</button>
     </div>
-    <div class="myv2-quota my-quota" role="button" tabindex="0" data-page="billing" aria-label="${quotaTitle} 사용량, 눌러서 요금제 및 결제 보기">
+    <div class="myv2-quota my-quota" role="button" tabindex="0" data-page="billing" aria-label="${quotaTitle} 사용량, 눌러서 ${window.PinmapNative ? '이용권 정보 보기' : '요금제 및 결제 보기'}">
       <p class="myv2-quota-label">이번 달 ${quotaTitle}</p>
       <p class="myv2-quota-value"><strong>${remain === null ? `${quotaLimit}회` : `${remain}회`}</strong> ${remain === null ? '제공' : '남음'}</p>
       <div class="my-quota-track myv2-track" role="progressbar" aria-label="${quotaTitle} 사용량" aria-valuemin="0" aria-valuemax="${quotaLimit}" ${quotaUsed === null ? '' : `aria-valuenow="${quotaUsed}"`}><span style="--quota-progress:${quotaPercent}%"></span></div>

@@ -7,6 +7,7 @@
     location.replace('auth.html' + location.search + location.hash);
     return;
   }
+  if (typeof window!=='undefined' && window.PinmapNative) { location.replace(window.PinmapNative.appUrl); return; }
   if (performance.getEntriesByType('navigation')[0]?.type === 'reload') {
     try { localStorage.removeItem('pinmap.auth.v1'); } catch {}
     location.replace('auth.html?screen=welcome');

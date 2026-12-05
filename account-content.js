@@ -148,6 +148,96 @@ function pinmapExpandAccountMedia(payload) {
   return visit(body);
 }
 
+async function pinmapRecordVersion(owner, record) {
+  const bytes = new TextEncoder().encode(owner+'\0'+JSON.stringify(record));
+  const hash = new Uint8Array(await crypto.subtle.digest('SHA-256', bytes)).slice(0,16);
+  return btoa(String.fromCharCode(...hash)).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');
+}
+
+async function pinmapAccountRecordReuse(owner, saved = []) {
+  const records = new Map(), pending = new Map();
+  for (const entry of saved.slice(0,256)) {
+    if (entry?.owner !== owner || entry.record?.user_id !== owner ||
+        entry.record?.id !== entry.id || !/^[A-Za-z0-9_-]{22}$/.test(entry.version || '')) continue;
+    try {
+      if (await pinmapRecordVersion(owner, entry.record) === entry.version)
+        records.set(entry.version, entry.record);
+    } catch { /* Unsupported browser crypto simply disables reuse. */ }
+  }
+  // A stable snapshot gives HTTP caches the same URL on unchanged visits.
+  const known = [...records.keys()].sort().join(',');
+  return {known, pending,
+    async expand(payload) {
+      if (!Array.isArray(payload?.versions)) return payload; // Old server compatibility.
+      if (!Array.isArray(payload.items) || payload.versions.length !== payload.items.length ||
+          payload.versions.some(version => !/^[A-Za-z0-9_-]{22}$/.test(version)))
+        throw Error('저장 목록 재사용 응답 형식이 올바르지 않습니다.');
+      const expanded = [];
+      for (let index=0; index<payload.items.length; index++) {
+        let record=payload.items[index];
+        const version=payload.versions[index];
+        if (record && Object.hasOwn(record,'$pinmapRecord')) {
+          if (Object.keys(record).length !== 1 || record.$pinmapRecord !== version || !records.has(version))
+            throw Error('저장 목록의 재사용 사진을 찾지 못했어요. 다시 시도해 주세요.');
+          record=records.get(version);
+        } else {
+          if (!record || record.user_id !== owner || typeof record.id !== 'string')
+            throw Error('저장 목록의 계정을 확인하지 못했어요.');
+          try {
+            if (await pinmapRecordVersion(owner,record) === version) {
+              records.set(version,record);
+              pending.set(record.id,{key:owner+':'+record.id,owner,id:record.id,version,record,
+                savedAt:Date.now(),bytes:JSON.stringify(record).length*2});
+            }
+          } catch { /* Show the authenticated response even when caching is unavailable. */ }
+        }
+        expanded.push(record);
+      }
+      return {...payload,items:expanded};
+    }
+  };
+}
+
+async function pinmapOpenRecordCache(owner, storage=globalThis.indexedDB) {
+  let db;
+  const read = request => new Promise((resolve,reject) => {
+    request.onsuccess=()=>resolve(request.result); request.onerror=()=>reject(request.error);
+  });
+  let saved=[];
+  try {
+    if (storage) {
+      const opening=storage.open('pinmap-private-records-v1',1);
+      opening.onupgradeneeded=()=>opening.result.createObjectStore('records',{keyPath:'key'});
+      db=await read(opening);
+      saved=await read(db.transaction('records').objectStore('records').getAll());
+    }
+  } catch { db?.close(); db=null; }
+  const now=Date.now(), retained=saved.filter(entry=>entry && typeof entry==='object' &&
+    typeof entry.key==='string' && entry.savedAt>now-7*86400000);
+  const reuse=await pinmapAccountRecordReuse(owner,retained.filter(entry=>entry.owner===owner));
+  return {...reuse, async save() {
+    if (!db) return;
+    try {
+      // Bound persistent storage across all accounts to 256 rows / 100 MiB.
+      const next=new Map(retained.map(entry=>[entry.key,entry]));
+      for (const entry of reuse.pending.values()) next.set(entry.key,entry);
+      const keep=new Map();let bytes=0;
+      for(const entry of [...next.values()].sort((a,b)=>b.savedAt-a.savedAt)) {
+        if(keep.size>=256 || !Number.isFinite(entry.bytes) || bytes+entry.bytes>100*1024*1024)continue;
+        bytes+=entry.bytes;keep.set(entry.key,entry);
+      }
+      await new Promise((resolve,reject)=>{
+        const transaction=db.transaction('records','readwrite'),store=transaction.objectStore('records');
+        for(const entry of saved)if(entry?.key && !keep.has(entry.key))store.delete(entry.key);
+        for(const entry of reuse.pending.values())if(keep.has(entry.key))store.put(entry);
+        transaction.oncomplete=resolve;transaction.onerror=()=>reject(transaction.error);
+        transaction.onabort=()=>reject(transaction.error);
+      });
+    } catch { /* Quota/private browsing failures never block saved content. */ }
+    finally { db.close(); db=null; }
+  }, close(){db?.close();db=null;} };
+}
+
 if (PM_ENV.requiresAuth) (() => {
   let client, currentUserId = null, loadVersion = 0, nextLocalId = 9000000000000;
   window.PinmapAccountLoaded = false;
@@ -329,7 +419,7 @@ if (PM_ENV.requiresAuth) (() => {
       ? response.error : '저장 서버에 연결하지 못했어요. 다시 시도해 주세요.';
   };
   async function accountRequest(method, body, query = '', expectedUserId = currentUserId,
-    accessToken = null, signal = null, onProgress = null, endpoint = '/api/content-save') {
+    accessToken = null, signal = null, onProgress = null, endpoint = '/api/content-save', reuse = null) {
     if (!client) throw Error('로그인 연결을 확인하고 있어요.');
     signal?.throwIfAborted();
     if (!accessToken) {
@@ -356,7 +446,11 @@ if (PM_ENV.requiresAuth) (() => {
     } else result = await response.json().catch(() => ({}));
     signal?.throwIfAborted();
     if (!response.ok) throw Error(message(response.status, result));
-    return method === 'GET' && endpoint === '/api/content-save' ? pinmapExpandAccountMedia(result) : result;
+    if(method === 'GET' && endpoint === '/api/content-save') {
+      const expanded=pinmapExpandAccountMedia(result);
+      return reuse ? reuse.expand(expanded) : expanded;
+    }
+    return result;
   }
   const galleryAttempts = new Map();
   window.PinmapEnsurePostGallery = async item => {
@@ -402,7 +496,7 @@ if (PM_ENV.requiresAuth) (() => {
     const version = ++loadVersion;
     const stateRevision=window.PinmapAccountState?.revision;
     window.PinmapAccountLoadError = false;
-    let userId=currentUserId;
+    let userId=currentUserId, reuse;
     try {
       const {data, error} = await PinmapAuth.verifiedUser(client);
       if(version!==loadVersion)return;
@@ -427,9 +521,11 @@ if (PM_ENV.requiresAuth) (() => {
       if (sessionError || !sessionData?.session?.access_token)
         throw Error('로그인 상태가 만료됐어요. 다시 로그인해 주세요.');
       const accessToken = sessionData.session.access_token;
+      reuse=await pinmapOpenRecordCache(userId);
       const staged = [];
       await pinmapReadAccountPages((offset, limit) =>
-        accountRequest('GET', null, `?limit=${limit}&offset=${offset}&media=dedupe`, userId, accessToken), async record => {
+        accountRequest('GET', null, `?limit=${limit}&offset=${offset}&media=dedupe&sync=1${reuse.known?'&known='+encodeURIComponent(reuse.known):''}`,
+          userId, accessToken, null, null, '/api/content-save', reuse), async record => {
         if (version !== loadVersion || currentUserId !== userId) throw Error('stale_load');
         const item = accountItem(record);
         staged.push(item);
@@ -440,6 +536,8 @@ if (PM_ENV.requiresAuth) (() => {
         // Give the browser a paint opportunity before adding the next post.
         if (typeof requestAnimationFrame === 'function') await new Promise(requestAnimationFrame);
       });
+      if (version !== loadVersion || currentUserId !== userId) return;
+      await reuse.save();
       if (version !== loadVersion || currentUserId !== userId) return;
       items = [...staged, ...manualItems()];
       window.PinmapAccountLoaded = true;
@@ -455,7 +553,7 @@ if (PM_ENV.requiresAuth) (() => {
         refreshVisibleContent();
         toast(error.message || '저장 목록을 불러오지 못했어요.');
       }
-    }
+    } finally { reuse?.close(); }
   }
   window.PinmapCaptureSave = async (image, id) => {
     if (PinmapSaveProgress.isActive() || contentSaving || window.PinmapZipImport?.isRunning())
