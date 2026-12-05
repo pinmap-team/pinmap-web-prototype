@@ -4386,3 +4386,13 @@ html[data-theme="dark"] body .calweek .cal-sunday{color:color-mix(in srgb,var(--
 html[data-theme="dark"] body.auth-body .auth-shell{background:var(--color-neutral)}
 html[data-theme="dark"] body.auth-body .auth-hero{color:var(--color-on-surface)}
 html[data-theme="dark"] body.auth-body :is(.auth-hero-symbol,.auth-hero-shadow){background:var(--color-on-surface)}
+
+/* Course preference controls share the existing form tokens. */
+html body .course-ai-form fieldset{min-width:0;margin:0;padding:0;border:0}
+html body .course-ai-form legend{margin-bottom:var(--space-sm);font:var(--type-label-md)}
+html body .course-ai-times{display:grid;grid-template-columns:1fr 1fr;gap:var(--space-md)}
+html body .course-ai-categories{display:flex;flex-wrap:wrap;gap:var(--space-sm)}
+html body .course-ai-form .course-ai-categories label{display:flex;align-items:center;gap:var(--space-xs);min-height:44px;padding:var(--space-sm);border:1px solid var(--color-disabled);border-radius:var(--rounded-md)}
+html body .course-ai-form .course-ai-categories input{width:18px;min-height:18px;height:18px;margin:0;accent-color:var(--color-primary)}
+html body .course-ai-form .course-ai-categories label:has(input:checked){border-color:var(--color-primary);background:var(--color-accent)}
+html body .course-ai-form :is(.course-ai-note,small){font:var(--type-body-sm);color:var(--color-secondary)}

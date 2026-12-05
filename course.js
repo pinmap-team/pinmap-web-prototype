@@ -50,16 +50,18 @@
   // 2026-11-10 지도에서 고른 핀이 있으면 그 장소로 코스를 시작하고, 새 코스는 이름 정하기부터 시작해요.
   window.startNewCourse=(ids=[])=>{const first=(Array.isArray(ids)?ids:[]).map(id=>typeof id==='string'?id:PinmapPlaces.legacyKey(items,id)).filter(id=>eligible().some(item=>item.id===id)).map((id,i)=>({id,time:`${String(9+i*2).padStart(2,'0')}:00`}));openCourse({id:newId(),title:'새 코스',date:today,days:[first]});freshCourse=true;if(typeof requestAnimationFrame==='function')requestAnimationFrame(()=>{const t=typeof document!=='undefined'&&document.querySelector('[data-course-field="title"]');if(t&&freshCourse){t.readOnly=false;t.focus();t.select();}});};
   const eligible=()=>[...new Map(items.flatMap(item=>[...PinmapPlaces.forExtracted(item),...PinmapPlaces.forItem(item)]).map(place=>[place.id,place])).values()];
-  const aiCandidates=()=>{
-    const places=eligible().filter(place=>Number.isFinite(place.lat)&&Number.isFinite(place.lng)).filter(place=>/^[a-f\d]{8}-[a-f\d]{4}-[a-f\d]{4}-[a-f\d]{4}-[a-f\d]{12}$/i.test(place.sourceBackendId||''));
-    if(places.length<=20)return places;
+  const aiCandidates=(categoryIds=[],limit=true)=>{
+    const places=eligible().filter(place=>Number.isFinite(place.lat)&&Number.isFinite(place.lng)).filter(place=>/^[a-f\d]{8}-[a-f\d]{4}-[a-f\d]{4}-[a-f\d]{4}-[a-f\d]{12}$/i.test(place.sourceBackendId||'')).filter(place=>!categoryIds.length||categoryIds.includes(PinmapCategories.of(place.sourceItem||place).id));
+    if(!limit||places.length<=20)return places;
     const located=(typeof settings!=='undefined'&&settings.places||[]).map(name=>settings.placeDetails?.[name])
       .find(value=>Number.isFinite(value?.lat)&&Number.isFinite(value?.lng));
     const anchor=located?[located.lat,located.lng]:places.reduce((best,place)=>{
       const nearby=places.filter(other=>kmBetween([place.lat,place.lng],[other.lat,other.lng])<=10).length;
       return nearby>best.count?{count:nearby,point:[place.lat,place.lng]}:best;
     },{count:0,point:[places[0].lat,places[0].lng]}).point;
-    return places.sort((a,b)=>kmBetween(anchor,[a.lat,a.lng])-kmBetween(anchor,[b.lat,b.lng])).slice(0,20);
+    const ordered=places.sort((a,b)=>kmBetween(anchor,[a.lat,a.lng])-kmBetween(anchor,[b.lat,b.lng]));
+    const seeds=categoryIds.map(id=>ordered.find(place=>PinmapCategories.of(place.sourceItem||place).id===id)).filter(Boolean);
+    return [...new Map([...seeds,...ordered].map(place=>[place.id,place])).values()].slice(0,20);
   };
   const dayStops=()=>course.days[0];
   const findPlace=id=>eligible().find(item=>item.id===id);
@@ -367,8 +369,9 @@
         </header>
       <div class="cx-body">
         <div class="cx-map course-map-wrap course-map-pattern"><div id="course-map" aria-label="코스 장소와 이동 순서 지도"></div></div>
+        ${course.aiReason?`<p class="course-ai-note">${esc(course.aiReason)}</p>`:''}
         ${stops.length?`<div class="cx-section-head"><h2>코스 순서</h2><span class="cx-meta"><span>${icon('route')}장소 ${stops.length}곳</span></span></div>
-        <ol class="course-timeline cx-timeline">${stops.map((stop,index)=>`<li class="course-row${index===currentIndex?' is-current':index<currentIndex?' is-past':''}" data-course-id="${esc(stop.id)}"><button type="button" class="cx-step-control" data-course-current="${esc(stop.id)}" aria-label="${index+1}번째 ${esc(stop.place.title)}, 현재 순서로 선택" ${index===currentIndex?'aria-current="step"':''}><span class="cx-num">${index+1}</span></button><article class="course-card cx-stop" tabindex="0" data-course-stop="${esc(stop.id)}" aria-label="${index+1}번째, ${esc(stop.place.title)}. 눌러서 게시물 상세 보기, 왼쪽 손잡이로 순서 변경"><button class="course-drag-handle cx-grip" data-course-drag aria-label="${esc(stop.place.title)} 순서 변경" title="끌어서 순서 변경, 방향키 위/아래로 이동"><svg class="cx-grip-dots" viewBox="0 0 24 24" aria-hidden="true" fill="currentColor" stroke="none"><circle cx="8" cy="6" r="1.5"/><circle cx="16" cy="6" r="1.5"/><circle cx="8" cy="12" r="1.5"/><circle cx="16" cy="12" r="1.5"/><circle cx="8" cy="18" r="1.5"/><circle cx="16" cy="18" r="1.5"/></svg></button><span class="cx-stop-copy"><b>${esc(stop.place.title)}</b><a class="cx-stop-address" data-course-address="${esc(stop.id)}" href="https://map.naver.com/p/search/${encodeURIComponent(stop.place.title)}" target="_blank" rel="noopener noreferrer" aria-label="${esc(stop.place.title)} 네이버 지도 검색">${esc(stop.place.address?.trim()||'네이버 지도 검색')}</a><span class="cx-chips">${chip(stop.place)}</span></span>${coverMarkup(stop.place)}</article></li>`).join('')}</ol>
+        <ol class="course-timeline cx-timeline">${stops.map((stop,index)=>`<li class="course-row${index===currentIndex?' is-current':index<currentIndex?' is-past':''}" data-course-id="${esc(stop.id)}"><button type="button" class="cx-step-control" data-course-current="${esc(stop.id)}" aria-label="${index+1}번째 ${esc(stop.place.title)}, 현재 순서로 선택" ${index===currentIndex?'aria-current="step"':''}><span class="cx-num">${index+1}</span></button><article class="course-card cx-stop" tabindex="0" data-course-stop="${esc(stop.id)}" aria-label="${index+1}번째, ${esc(stop.place.title)}. 눌러서 게시물 상세 보기, 왼쪽 손잡이로 순서 변경"><button class="course-drag-handle cx-grip" data-course-drag aria-label="${esc(stop.place.title)} 순서 변경" title="끌어서 순서 변경, 방향키 위/아래로 이동"><svg class="cx-grip-dots" viewBox="0 0 24 24" aria-hidden="true" fill="currentColor" stroke="none"><circle cx="8" cy="6" r="1.5"/><circle cx="16" cy="6" r="1.5"/><circle cx="8" cy="12" r="1.5"/><circle cx="16" cy="12" r="1.5"/><circle cx="8" cy="18" r="1.5"/><circle cx="16" cy="18" r="1.5"/></svg></button><span class="cx-stop-copy"><small>${esc(stop.time)}</small><b>${esc(stop.place.title)}</b><a class="cx-stop-address" data-course-address="${esc(stop.id)}" href="https://map.naver.com/p/search/${encodeURIComponent(stop.place.title)}" target="_blank" rel="noopener noreferrer" aria-label="${esc(stop.place.title)} 네이버 지도 검색">${esc(stop.place.address?.trim()||'네이버 지도 검색')}</a><span class="cx-chips">${chip(stop.place)}</span></span>${coverMarkup(stop.place)}</article></li>`).join('')}</ol>
         `:'<div class="course-empty">코스가 비어 있어요.<br>저장한 장소를 추가해 보세요.</div>'}
         <div class="cx-actions"><button type="button" class="cx-action-edit" data-course-picker aria-haspopup="dialog" aria-label="장소 추가하기">${icon('plus')}</button><button type="button" class="cx-action-save course-save" data-course-save><span>코스 저장하기</span><span class="cx-action-symbol" aria-hidden="true"><svg class="cx-direction" viewBox="0 0 24 24"><path d="M12 2 22 12 12 22 2 12Z"/><path d="M8 15v-4h7m-3-3 3 3-3 3"/></svg></span></button></div>
       </div>
@@ -399,13 +402,16 @@
     sheet.addEventListener('close',()=>sheet.classList.remove('course-picker-sheet'),{once:true});
   }
   function openAiDialog(){
-    const candidates=aiCandidates();
+    const candidates=aiCandidates([],false);
     if(candidates.length<3){toast('위치가 확인된 저장 장소가 3곳 이상 필요해요.');return;}
     const options=[3,4,5].filter(count=>count<=candidates.length);
     modal('AI 코스 추천',`<form class="course-ai-form" data-course-ai-form>
-      <p>저장한 장소 ${candidates.length}곳에서 코스를 추천해요. 추천에는 AI 분석 1회를 사용해요.</p>
-      <label>원하는 분위기<input name="theme" maxlength="80" placeholder="예: 조용한 카페와 전시" autocomplete="off"></label>
+      <p>저장한 장소 ${candidates.length}곳에서 선택한 조건에 맞춰 추천해요. 추천에는 AI 분석 1회를 사용해요.</p>
+      <fieldset class="course-ai-times"><legend>만남 시간대</legend><label>시작 시간<input type="time" name="start_time" value="12:00" required></label><label>종료 시간<input type="time" name="end_time" value="18:00" required></label></fieldset>
+      <fieldset class="course-ai-categories"><legend>원하는 카테고리 <small>여러 개 선택 가능</small></legend>${PinmapCategories.all.filter(category=>candidates.some(place=>PinmapCategories.of(place.sourceItem||place).id===category.id)).map(category=>`<label><input type="checkbox" name="categories" value="${esc(category.id)}"><span>${esc(category.label)}</span></label>`).join('')}</fieldset>
+      <label>원하는 분위기 <small>선택</small><input name="theme" maxlength="80" placeholder="예: 조용한 카페와 전시" autocomplete="off"></label>
       <label>방문할 장소 수<select name="count">${options.map(count=>`<option value="${count}" ${count===Math.min(4,candidates.length)?'selected':''}>${count}곳</option>`).join('')}</select></label>
+      <p class="course-ai-note">방문 시간은 선택한 시간대 안의 제안이에요. 영업시간과 이동시간은 방문 전에 확인해 주세요.</p>
       <button type="submit" class="course-ai-submit">코스 추천받기</button>
       <p class="course-ai-error" role="alert" hidden></p>
     </form>`);
@@ -414,9 +420,16 @@
   }
   async function recommendAi(form){
     if(aiRecommending)return;
-    const candidates=aiCandidates(),count=Number(form.elements.count.value);
-    if(candidates.length<3||count>candidates.length){toast('저장한 장소를 다시 확인해 주세요.');return;}
+    const categories=[...form.querySelectorAll('[name="categories"]:checked')].map(input=>input.value);
+    const candidates=aiCandidates(categories),count=Number(form.elements.count.value);
+    const start=form.elements.start_time.value,end=form.elements.end_time.value;
+    const minutes=value=>/^([01]\d|2[0-3]):[0-5]\d$/.test(value)?Number(value.slice(0,2))*60+Number(value.slice(3)):NaN;
     const button=form.querySelector('[type="submit"]'),error=form.querySelector('.course-ai-error');
+    const fail=message=>{error.textContent=message;error.hidden=false;};
+    if(!categories.length){fail('원하는 카테고리를 하나 이상 선택해 주세요.');return;}
+    if(categories.length>count){fail('선택한 카테고리 수 이상으로 방문할 장소 수를 정해 주세요.');return;}
+    if(!Number.isFinite(minutes(start))||!Number.isFinite(minutes(end))||minutes(end)-minutes(start)<count*30){fail('종료 시간은 시작 시간보다 늦게, 장소당 최소 30분 이상으로 선택해 주세요.');return;}
+    if(![3,4,5].includes(count)||candidates.length<count){fail(`선택한 카테고리에 위치가 확인된 장소가 ${candidates.length}곳 있어요. 카테고리를 추가하거나 방문 장소 수를 줄여 주세요.`);return;}
     aiRecommending=true;aiController=new AbortController();button.disabled=true;button.textContent='추천 코스 만드는 중…';error.hidden=true;
     try{
       const client=await PinmapAuth.ready();
@@ -424,17 +437,18 @@
       if(!data?.session?.access_token)throw Error('다시 로그인해 주세요.');
       const response=await fetch('/api/course-recommend',{method:'POST',headers:{'Content-Type':'application/json',
         Authorization:`Bearer ${data.session.access_token}`},body:JSON.stringify({action:'course_recommend',place_ids:candidates.map(place=>place.id),
-          count,theme:form.elements.theme.value.trim()}),cache:'no-store',signal:aiController.signal});
+          count,theme:form.elements.theme.value.trim(),categories,start_time:start,end_time:end}),cache:'no-store',signal:aiController.signal});
       const result=await response.json();
       if(aiController.signal.aborted||page!=='courses'||!document.querySelector('#sheet')?.open)return;
       if(!response.ok)throw Error(response.status===402?'AI 분석 이용 가능 횟수를 확인해 주세요.':
-        response.status===401?'다시 로그인해 주세요.':response.status===400?'저장한 장소를 다시 불러와 주세요.':'코스를 추천하지 못했어요. 잠시 후 다시 시도해 주세요.');
+        response.status===401?'다시 로그인해 주세요.':response.status===400?'선택 조건에 맞는 장소가 부족하거나 시간대가 올바르지 않아요. 조건을 다시 확인해 주세요.':'코스를 추천하지 못했어요. 잠시 후 다시 시도해 주세요.');
       const ids=result.place_ids;
       if(!Array.isArray(ids)||ids.length!==count||new Set(ids).size!==count||ids.some(id=>!candidates.some(place=>place.id===id)))
         throw Error('추천 결과를 확인하지 못했어요. 다시 시도해 주세요.');
+      if(!Array.isArray(result.stop_times)||result.stop_times.length!==count||result.stop_times.some((time,index)=>!Number.isFinite(minutes(time))||minutes(time)<minutes(start)||minutes(time)>=minutes(end)||(index>0&&minutes(time)<=minutes(result.stop_times[index-1]))))throw Error('추천 시간 정보를 확인하지 못했어요. 다시 시도해 주세요.');
       document.querySelector('#sheet')?.close();
       openCourse({id:newId(),title:result.title||'추천 코스',date:today,
-        days:[ids.map((id,index)=>({id,time:`${String(10+index*2).padStart(2,'0')}:00`}))],
+        days:[ids.map((id,index)=>({id,time:result.stop_times[index]}))],
         aiReason:result.reason||''});
     }catch(cause){if(cause.name!=='AbortError'){error.textContent=cause.message||'코스를 추천하지 못했어요.';error.hidden=false;}}
     finally{aiRecommending=false;aiController=null;if(button.isConnected){button.disabled=false;button.textContent='코스 추천받기';}}

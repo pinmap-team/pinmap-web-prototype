@@ -16,17 +16,20 @@ test('AI recommendation opens an editable course draft without saving it', async
     aiRecommending:false,aiController:null,aiCandidates:()=>places,AbortController,page:'courses',
     PinmapAuth:{ready:async()=>({auth:{getSession:async()=>({data:{session:{access_token:'token'}}})}})},
     fetch:async(_url,options)=>{assert.equal(JSON.parse(options.body).action,'course_recommend');assert.deepEqual(JSON.parse(options.body).place_ids,ids);
-      return {ok:true,json:async()=>({title:'추천 코스',reason:'가까운 장소',place_ids:ids})};},
+      return {ok:true,json:async()=>({title:'추천 코스',reason:'가까운 장소',place_ids:ids,stop_times:['14:00','15:00','16:00']})};},
     document:{querySelector:()=>({open:true,close(){closed=true;}})},
     openCourse:value=>{opened=value;},newId:()=> 'new-course',today:'2026-11-30',
     toast:()=>{},Set,JSON,Number
   });
   vm.runInContext(match[0].replace(/\n  document\.addEventListener\('submit'$/, ''),context);
-  const form={elements:{count:{value:'3'},theme:{value:'카페'}},querySelector:selector=>selector==='[type="submit"]'?submit:error};
+  const form={elements:{count:{value:'3'},theme:{value:'카페'},start_time:{value:'14:00'},end_time:{value:'18:00'}},querySelectorAll:()=>[{value:'cafe'}],querySelector:selector=>selector==='[type="submit"]'?submit:error};
   await vm.runInContext('recommendAi(form)',Object.assign(context,{form}));
   assert.equal(opened.title,'추천 코스');
   assert.deepEqual([...opened.days[0].map(stop=>stop.id)],ids);
   assert.equal(opened.aiReason,'가까운 장소');
+  assert.deepEqual([...opened.days[0].map(stop=>stop.time)],['14:00','15:00','16:00']);
+  opened=null;form.querySelectorAll=()=>[];await context.recommendAi(form);assert.equal(opened,null);assert.match(error.textContent,/카테고리/);
+  form.querySelectorAll=()=>[{value:'cafe'}];form.elements.end_time.value='13:00';await context.recommendAi(form);assert.equal(opened,null);assert.match(error.textContent,/종료 시간/);
   assert.equal(closed,true);
 });
 
