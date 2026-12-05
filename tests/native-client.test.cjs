@@ -54,3 +54,9 @@ test('foreground location watch delivers multiple fixes, stops explicitly, and i
  assert(env.posts.some(post=>post.type==='location-clear'&&post.id===id));
  env.window.PinmapNativeReceive({type:'location',id,nonce:config.nonce,coords:{latitude:38,longitude:127}});assert.equal(resolved,2);
 });
+
+test('native login callback uses the first-party HTTPS return page and fixed app callback',()=>{
+ const env=nativeContext();env.window.PinmapInstallNative(config);
+ assert.equal(env.window.PinmapNative.callback,'https://pinmap.test/native-auth.html');
+ assert.equal(env.window.PinmapNative.appCallback,'pinmap://auth/callback');
+});

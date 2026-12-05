@@ -4,6 +4,7 @@
   const screens=new Set(['home','map','library','my','calendar','topic','profile','courses','course',
     'settingspage','homelayout','themeset','interestset','notiset','favorites','appinfo','faq','notice','terms','guide','howtopage','account','calexport','calsettings','calweek','billing',
     'addresses','addressedit','addressmanage','addresssearch','addressconfirm','myaddresses','myaddressedit','myaddressmanage','myaddresssearch','myaddressconfirm']);
+  const publicDocuments=Object.freeze(['app.html','auth.html','checkout.html','delete-account.html','index.html','native-auth.html','plans.html','privacy.html','refunds.html','terms.html']);
   const aliases={placeset:'myaddresses',accountaccess:'account'};
   const retired=new Set(['snsdemo','sample','pushdemo','pushallow','pushdeny','localways','nearbyon','location','allow','later','resetdata','accounts','accadd','accsync','appearance']);
   function resolve(value,pages){
@@ -24,6 +25,6 @@
       back(target){const route=Object.hasOwn(routes,target)?routes[target]:null;return route?origins.get(target)||route.fallback:'my';}
     });
   }
-  root.PinmapScreenPolicy=Object.freeze({resolve,createReturnRoutes,allowsAction:name=>typeof name==='string'&&!retired.has(name),screens:Object.freeze([...screens])});
+  root.PinmapScreenPolicy=Object.freeze({resolve,createReturnRoutes,publicDocuments,allowsDocument:name=>typeof name==='string'&&publicDocuments.includes(name),allowsAction:name=>typeof name==='string'&&!retired.has(name),screens:Object.freeze([...screens])});
   if(typeof module!=='undefined'&&module.exports)module.exports=root.PinmapScreenPolicy;
 })(typeof window!=='undefined'?window:globalThis);
