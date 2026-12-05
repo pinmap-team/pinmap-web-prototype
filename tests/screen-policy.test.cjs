@@ -52,8 +52,9 @@ test('map is explicitly registered and removed pin/legacy location form handlers
  const place=read('place.js');for(const marker of ['function placeSheet(','function placeSearch(','function placeLabelSheet(','data-place-choose='])assert(!place.includes(marker),marker);
  assert(place.includes("go('myaddresses')"));
 });
-test('only the nine intentional HTML entry documents exist in the public root',()=>{
- assert.deepEqual(fs.readdirSync('.').filter(name=>name.endsWith('.html')).sort(),['app.html','auth.html','checkout.html','delete-account.html','index.html','plans.html','privacy.html','refunds.html','terms.html']);
+test('only registered intentional HTML entry documents exist in the public root',()=>{
+ assert.deepEqual(fs.readdirSync('.').filter(name=>name.endsWith('.html')).sort(),[...policy.publicDocuments].sort());
+ assert(policy.allowsDocument('native-auth.html'));for(const value of ['../native-auth.html','missing.html',null])assert.equal(policy.allowsDocument(value),false);
 });
 test('stale retired forms cannot submit or navigate even if an old embed recreates them',()=>{
  const listeners={};vm.runInNewContext(read('screen-access.js'),{document:{addEventListener:(name,fn)=>listeners[name]=fn},PinmapScreenPolicy:policy,actions:{},pages:{},go(){}});

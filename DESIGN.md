@@ -4292,3 +4292,12 @@ Figma의 colors/accent 변수(VariableID:1393:207), 선택 카드·관심 키워
 - 보안 경계: 정확한 서비스 origin과 host nonce가 맞는 제한된 메시지만 처리한다. 비밀번호·세션 토큰은 native bridge로 복사하지 않는다. 로그인 복귀는 `pinmap://auth/callback`의 PKCE code만 사용한다. 일반 브라우저 새로고침 로그아웃 정책은 유지한다.
 - 검증: native 브리지와 계정 인증 경계 자동 검사 및 실제 로그인 계정의 로컬 레이아웃 미리보기. 로컬 미리보기는 실제 Android 설치·위치·외부 로그인·캘린더 시험 증거가 아니다. 공개 반영·Supabase 복귀 주소 허용·APK/AAB 재빌드·실기기 검증은 별도 단계다.
 - 근거: 기기 인증을 미루고 최신 핀맵 기능을 반영한 버전으로 출시 준비하라는 사용자 요청. 기존 디자인 토큰·카테고리·저장 사진과 데이터를 유지한다.
+
+
+## 2026-12-05 Android 로그인 웹 복귀 경로
+
+- 규칙: Android OAuth의 PKCE verifier는 WebView에 유지한다. 로그인 제공자는 기존 서비스와 같은 origin의 완성된 인증 복귀 페이지 `native-auth.html`로 돌아오고, 이 페이지는 짧은 PKCE code 또는 제공자 오류만 고정된 `pinmap://auth/callback`으로 전달한다. 임의 redirect/callback URL과 세션·refresh·provider token은 전달하지 않는다.
+- 적용 전: 새 Android scheme을 Supabase 허용 목록에 추가해야 했지만 로그인한 GitHub 계정은 해당 프로젝트 접근 권한이 없었다.
+- 적용 후: 기존 웹과 같은 scheme·host·port의 복귀 주소를 사용하는 Supabase의 정상 허용 규칙을 사용한다. Android는 이미 구현한 외부 브라우저 열기와 Linking의 앱 복귀 처리로 같은 PKCE 흐름을 이어간다. 브라우저가 자동 앱 열기를 제한하면 명시적인 앱 열기 링크를 제공한다. 별도 로그인 토큰 교환이나 새로운 관리자 권한 부여는 하지 않는다.
+- 예외: 이 페이지는 앱 콘텐츠 화면이 아닌 공개 인증 프로토콜 복귀점이다. 로그인을 시작하지 않고 열었을 때도 앱에서 시작하라는 완성된 안내를 제공하며 계정 데이터나 외부 스크립트를 로드하지 않는다. referrer는 전달하지 않는다.
+- 근거: 사용자 승인 후 실제 Supabase 프로젝트 접근 거부를 확인했다. 공식 supabase/auth internal/utilities/request.go의 같은 서비스 origin 허용 규칙을 확인했다. 원격 계정 설정 변경 없이 최신 Android 로그인 연결을 마무리하기 위한 수정이다. 실제 Android OAuth 사용자 인증은 실기기 시험 전까지 완료로 표시하지 않는다.
