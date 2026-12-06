@@ -436,14 +436,14 @@ test('route emphasis stops at the selected destination and resets when going bac
     courseRouteSegments:['b','c','d'].map((endId,i)=>({endId,layer:{setStyle:style=>styles[i]=style}}))});
   vm.runInContext(source.slice(source.indexOf('  function courseRouteGray('),source.indexOf('  function syncTimelineProgress(')),context);
   context.updateCourseRouteProgress();
-  assert.deepEqual(styles.map(style=>style.weight),[1.5,1.5,1.5]);
+  assert.deepEqual(styles.map(style=>style.weight),[2.5,2.5,2.5]);
   context.currentStopId='c';context.updateCourseRouteProgress();
-  assert.deepEqual(styles.map(style=>style.weight),[3.5,3.5,1.5]);
+  assert.deepEqual(styles.map(style=>style.weight),[4.5,4.5,2.5]);
   assert.deepEqual(styles.map(style=>style.color),['#4d4d4d','#4d4d4d','#737373']);
   context.currentStopId='a';context.updateCourseRouteProgress();
-  assert.deepEqual(styles.map(style=>style.weight),[1.5,1.5,1.5]);
+  assert.deepEqual(styles.map(style=>style.weight),[2.5,2.5,2.5]);
   context.currentStopId='d';context.updateCourseRouteProgress();
-  assert.deepEqual(styles.map(style=>style.weight),[3.5,3.5,3.5]);
+  assert.deepEqual(styles.map(style=>style.weight),[4.5,4.5,4.5]);
 });
 
 
@@ -468,7 +468,7 @@ test('selected route SVG gradients join continuously and stay anchored after zoo
   assert.equal(Number(segments[1].gradient.attrs.x2),before*2);
   assert.equal(svg.defs.children.length,2,'selection and zoom reuse each gradient');
   context.currentStopId='a';context.updateCourseRouteProgress();
-  assert.deepEqual(styles.map(s=>s.weight),[1.5,1.5]);
+  assert.deepEqual(styles.map(s=>s.weight),[2.5,2.5]);
   assert(styles.every(s=>s.color==='#737373'),'unselected routes do not retain a gradient');
 });
 

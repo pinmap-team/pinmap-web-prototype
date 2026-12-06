@@ -26,9 +26,9 @@ test('course photos follow map coordinates with stable offsets while timeline se
   assert.deepEqual(markers.map(m=>Array.from(m.options.icon.iconSize)),[[48,48],[48,48]]);
   assert(markers.every(marker=>!marker.el.attrs['aria-current']&&marker.offset===undefined));
   assert.deepEqual(circles.slice(0,2).map(c=>[c.radius,c.fillOpacity,c.fillColor]),[[8,.15,'#000000'],[8,.15,'#000000']]);
-  assert.deepEqual(circles.slice(2).map(c=>[c.radius,c.fillOpacity]),[[4,1],[4,1]]);
+  assert.deepEqual(circles.slice(2).map(c=>[c.radius,c.fillOpacity,c.fillColor,c.color,c.weight]),[[4,1,'#ffffff','#000000',1.5],[4,1,'#ffffff','#000000',1.5]]);
   assert.equal(panes['course-points'].style.zIndex,'450');
-  assert.equal(routeStyle.weight,1.5);assert.equal(routeStyle.color,'#737373');
+  assert.equal(routeStyle.weight,2.5);assert.equal(routeStyle.color,'#737373');
   assert.equal(panes['course-photos'],undefined,'photos use the geographic marker pane, not a screen overlay');
   assert(markers.every(m=>m.options.pane===undefined));
   assert.equal(events.moveend,undefined);assert.equal(typeof events.zoomend,'function');
