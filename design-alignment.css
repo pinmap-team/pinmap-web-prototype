@@ -4544,6 +4544,7 @@ html body .hwidget.calw .calnone{margin-top:var(--space-md)!important;padding-to
 /* ===== 2026-12-06 코스 짜기(개편 이전 화면 기준) 다듬기 ===== */
 /* 지도: 흑백 처리 없이 원래 색 */
 html body .cx-detail .cx-map :is(.pm-native-map,.leaflet-tile-pane){filter:none}
+[data-map-provider="naver"] > .pm-native-map > .pm-native-map-surface{filter:saturate(.9)}
 /* 순서 선: 1번 동그라미 가운데에서 시작 */
 html body .cx-detail .cx-timeline::before,html body .cx-detail .cx-timeline::after{top:var(--timeline-start,0px)}
 /* 순서 번호 동그라미: 앱 기본 블랙(primary) */
@@ -4576,7 +4577,7 @@ html body .cx-detail .cx-edit-actions .cx-action-danger{border:0;background:var(
 html body .cx-detail .cx-edit-actions .cx-action-danger:disabled{background:var(--color-disabled);color:var(--color-secondary)}
 /* 카드 칸: 평소 [글 | 사진], 편집 모드 [글 | 사진 | ≡] */
 html body .cx-detail .cx-stop{grid-template-columns:minmax(0,1fr) 39%}
-html body .cx-detail .cx-stop>.cx-stop-copy{grid-column:1;grid-row:1}
+html body .cx-detail .cx-stop>.cx-stop-copy{grid-column:1;grid-row:1;padding-left:var(--space-md)}
 html body .cx-detail .cx-stop>.cx-cover{grid-column:2;grid-row:1}
 html body .cx-detail.is-edit-mode .cx-stop{grid-template-columns:minmax(0,1fr) 34% 32px}
 html body .cx-detail.is-edit-mode .cx-stop>.cx-grip{grid-column:3;grid-row:1;align-self:center;width:32px;margin:0}
