@@ -139,7 +139,7 @@
     courseRouteSegments.forEach(segment=>{
       const on=active(segment),length=segment.length||1;
       const color=on?courseRouteGradient(segment,passed/total,(passed+length)/total):'#737373';
-      segment.layer.setStyle({color,weight:on?3.5:1.5,opacity:1});
+      segment.layer.setStyle({color,weight:on?4.5:2.5,opacity:1});
       if(on)passed+=length;
     });
   }
@@ -501,7 +501,7 @@
     const photoIcon=(place,index,anchor=[24,24])=>L.divIcon({className:'course-photo-marker is-clickable',html:photoPin(place,index,'md'),iconSize:[48,48],iconAnchor:anchor});
     const pointPane=map.createPane('course-points');pointPane.style.zIndex='450';pointPane.style.pointerEvents='none';
     points.forEach(({point})=>L.circleMarker(point,{pane:'course-points',radius:8,weight:0,fillColor:'#000000',fillOpacity:.15,interactive:false,className:'course-point-halo'}).addTo(map));
-    points.forEach(({point})=>L.circleMarker(point,{pane:'course-points',radius:4,weight:0,fillColor:'#333333',fillOpacity:1,interactive:false}).addTo(map));
+    points.forEach(({point})=>L.circleMarker(point,{pane:'course-points',radius:4,weight:1.5,color:'#000000',fillColor:'#ffffff',fillOpacity:1,interactive:false,className:'course-point'}).addTo(map));
     const photos=points.map(({point,place,index})=>L.marker(point,{keyboard:true,title:`${index+1}. ${place.title} 게시물 상세 보기`,alt:`${index+1}번째 ${place.title}`,riseOnHover:true,icon:photoIcon(place,index)}).on('click',event=>openStopContent(place,event.originalEvent?.target)).addTo(map));
     function positionPhotos(){
       if(courseMap!==map)return;
@@ -513,7 +513,7 @@
     }
     map.on('resize',()=>{positionPhotos();updateCourseRouteProgress();});
     map.on('zoomend viewreset',updateCourseRouteProgress);
-    if(points.length>1)drawWalkingRoute(map,points.map(p=>p.point),{color:ink,weight:1.5,opacity:1,lineJoin:'round',lineCap:'round',className:'course-route-segment',padding:[56,56]},course.id,()=>courseMap===map,(layer,index,path)=>{const length=path.slice(1).reduce((sum,point,i)=>sum+kmBetween(path[i],point),0);courseRouteSegments.push({layer,endId:points[index+1].place.id,path,length});updateCourseRouteProgress();});
+    if(points.length>1)drawWalkingRoute(map,points.map(p=>p.point),{color:ink,weight:2.5,opacity:1,lineJoin:'round',lineCap:'round',className:'course-route-segment',padding:[56,56]},course.id,()=>courseMap===map,(layer,index,path)=>{const length=path.slice(1).reduce((sum,point,i)=>sum+kmBetween(path[i],point),0);courseRouteSegments.push({layer,endId:points[index+1].place.id,path,length});updateCourseRouteProgress();});
     if(points.length>1)courseMap.fitBounds(points.map(p=>p.point),{padding:[56,56],maxZoom:16});
     else if(points.length===1)courseMap.setView(points[0].point,15);
     window.attachPinmapBasemap(courseMap);

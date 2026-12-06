@@ -4543,9 +4543,10 @@ html body .hwidget.calw .calw-days{margin-top:var(--space-xs)!important;margin-b
 html body .hwidget.calw .calnone{margin-top:var(--space-md)!important;padding-top:0!important;padding-bottom:0!important}
 
 /* ===== 2026-12-06 코스 짜기(개편 이전 화면 기준) 다듬기 ===== */
-/* 지도: 흑백 처리 없이 원래 색 */
-html body .cx-detail .cx-map :is(.pm-native-map,.leaflet-tile-pane){filter:none}
 [data-map-provider="naver"] > .pm-native-map > .pm-native-map-surface{filter:saturate(.9)}
+/* 코스 상단 지도는 배경 타일의 채도만 낮춘다. */
+html body .cx-detail #course-map :is(.pm-native-map-surface,.leaflet-tile-pane){filter:saturate(.65)}
+html body .cx-detail .cx-map .pm-native-map{filter:none}
 /* 순서 선: 1번 동그라미 가운데에서 시작 */
 html body .cx-detail .cx-timeline::before,html body .cx-detail .cx-timeline::after{top:var(--timeline-start,0px)}
 /* 순서 번호 동그라미: 앱 기본 블랙(primary) */
