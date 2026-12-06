@@ -4540,3 +4540,44 @@ html body .hwidget.calw{padding-top:var(--space-sm)!important;padding-bottom:var
 html body .hwidget.calw .hwhead{margin-bottom:0!important}
 html body .hwidget.calw .calw-days{margin-top:var(--space-xs)!important;margin-bottom:0!important}
 html body .hwidget.calw .calnone{margin-top:var(--space-md)!important;padding-top:0!important;padding-bottom:0!important}
+
+/* ===== 2026-12-06 코스 짜기(개편 이전 화면 기준) 다듬기 ===== */
+/* 지도: 흑백 처리 없이 원래 색 */
+html body .cx-detail .cx-map :is(.pm-native-map,.leaflet-tile-pane){filter:none}
+/* 순서 선: 1번 동그라미 가운데에서 시작 */
+html body .cx-detail .cx-timeline::before,html body .cx-detail .cx-timeline::after{top:var(--timeline-start,0px)}
+/* 순서 번호 동그라미: 앱 기본 블랙(primary) */
+html body .cx-detail .cx-step-control .cx-num,html body .cx-detail .course-row:is(.is-current,.is-past) .cx-num{background:var(--color-primary);color:var(--color-neutral);box-shadow:none}
+html body .cx-detail .course-row.is-current .cx-num{box-shadow:0 0 0 3px color-mix(in srgb,var(--color-primary) 18%,transparent)}
+/* 카드: 시간 자리에 카테고리 칩 */
+html body .cx-detail .cx-stop-copy .cx-chips-top{display:flex;margin:0 0 var(--space-xs)}
+/* '편집' 버튼(코스 순서 오른쪽) */
+html body .cx-detail .cx-edit-toggle{display:inline-flex;align-items:center;gap:var(--space-xs);height:36px;padding:0 var(--space-md);border:1px solid var(--color-disabled);border-radius:999px;background:var(--color-surface);color:var(--color-secondary);font:var(--type-label-md)}
+html body .cx-detail .cx-edit-toggle .icon{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
+html body .cx-detail .cx-edit-toggle.is-on{border-color:var(--color-on-surface);color:var(--color-on-surface)}
+/* 평소에는 순서 손잡이·선택 원을 숨겨요 */
+html body .cx-detail:not(.is-edit-mode) .cx-grip{display:none!important}
+html body .cx-detail:not(.is-edit-mode) .cx-select{display:none}
+/* 편집 모드: 왼쪽 번호 → 빈 선택 원, 카드 오른쪽에 ≡ 손잡이 */
+html body .cx-detail.is-edit-mode .cx-timeline::before,html body .cx-detail.is-edit-mode .cx-timeline::after{display:none}
+html body .cx-detail.is-edit-mode .cx-step-control{display:none}
+html body .cx-detail.is-edit-mode .cx-select{grid-column:1;grid-row:1;align-self:center;justify-self:center;display:grid;place-items:center;width:24px;height:24px;margin:0;padding:0;border:1.5px solid var(--color-disabled);border-radius:50%;background:var(--color-surface);color:transparent;cursor:pointer}
+html body .cx-detail.is-edit-mode .cx-select .icon{width:14px;height:14px;stroke-width:2.6}
+html body .cx-detail.is-edit-mode .is-selected .cx-select{border-color:var(--color-primary);background:var(--color-primary);color:var(--color-neutral)}
+html body .cx-detail.is-edit-mode .cx-stop{grid-column:2;grid-row:1}
+html body .cx-detail.is-edit-mode .cx-grip{order:9;display:grid!important;place-items:center;flex:none;width:40px;height:40px;margin:0 0 0 auto;color:var(--color-secondary);cursor:grab;touch-action:none}
+html body .cx-detail.is-edit-mode .cx-grip .icon{width:22px!important;height:22px!important;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round}
+html body .cx-detail.is-edit-mode .is-selected .cx-stop{box-shadow:0 0 0 1.5px var(--color-on-surface)}
+/* 편집 모드 아래 버튼: 전체 선택 · N곳 삭제 */
+html body .cx-detail .cx-edit-actions{display:flex;gap:var(--space-sm)}
+html body .cx-detail .cx-edit-actions>button{flex:1;height:52px;border-radius:999px;font:var(--type-label-md)}
+html body .cx-detail .cx-edit-actions .cx-action-ghost{border:1px solid var(--color-disabled);background:var(--color-surface);color:var(--color-on-surface)}
+html body .cx-detail .cx-edit-actions .cx-action-danger{border:0;background:var(--color-error);color:var(--text-on-image)}
+html body .cx-detail .cx-edit-actions .cx-action-danger:disabled{background:var(--color-disabled);color:var(--color-secondary)}
+/* 카드 칸: 평소 [글 | 사진], 편집 모드 [글 | 사진 | ≡] */
+html body .cx-detail .cx-stop{grid-template-columns:minmax(0,1fr) 39%}
+html body .cx-detail .cx-stop>.cx-stop-copy{grid-column:1;grid-row:1}
+html body .cx-detail .cx-stop>.cx-cover{grid-column:2;grid-row:1}
+html body .cx-detail.is-edit-mode .cx-stop{grid-template-columns:minmax(0,1fr) 34% 32px}
+html body .cx-detail.is-edit-mode .cx-stop>.cx-grip{grid-column:3;grid-row:1;align-self:center;width:32px;margin:0}
+html body .cx-detail .cx-stop-copy>.cx-chips-top{margin:0}

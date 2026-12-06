@@ -4335,3 +4335,4 @@ Figma의 colors/accent 변수(VariableID:1393:207), 선택 카드·관심 키워
 - 2026-12-05 상세 상단 버튼: 공유(전송)는 기본 선 아이콘(stroke 1.7), 누르는 동안만 흰색 칠. 일정 알림 종은 24px, 켜짐은 흰색 칠(사진 위·다크), 사진 없는 라이트 화면은 on-surface.
 - 2026-12-05 컬렉션: 자동 분류 묶음과 '직접 분류' 사이에 1px 연한 구분선(color-disabled), 위아래 space-xl.
 - 2026-12-05 홈 캘린더 위젯 세로 여백: 카드 padding-top space-sm·bottom space-lg, 제목 줄 44px 유지, 요일 줄 위 space-xs, 빈 안내 위 space-md(문구 자체 위아래 padding 없음).
+- 2026-12-06 코스 짜기(개편 이전 화면): 지도 컬러, 순서 번호 primary 원, 카드 상단 카테고리 칩, '코스 순서' 오른쪽 편집 버튼(36px 알약, border color-disabled, 아이콘 reorder 18px). 편집 모드 선택 원 24px(선택 시 primary), 손잡이 drag 22px secondary, 아래 52px 알약 '전체 선택'(surface)·'N곳 삭제'(error).
