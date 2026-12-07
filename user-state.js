@@ -5,16 +5,17 @@
   const text=(v,n=200)=>typeof v==='string'?v.slice(0,n):'';
   const list=(v,n=100)=>[...new Set((Array.isArray(v)?v:[]).filter(x=>typeof x==='string').map(x=>text(x)).filter(Boolean))].slice(0,n);
   const defaults={notiDeadline:false,notiNearby:false,notiReminder:false,aiDefault:false,push:false,locPerm:'none',readNoti:[],places:[],recentPlaces:[],placeLabels:{},placeDetails:{},selectedPlace:null,calendarWeekStart:'sunday',pinnedFolders:[],favOrder:[],favSort:'custom',notiItems:[],folderOrders:{},customFolderIcons:{},purchaseLinks:{}};
-  const homeWidgetIds=Object.freeze(['featured','deadlines','places','calendar','categories','recent','favorites','folders','photo-stack','deadline-stack']);
+  const homeWidgetIds=Object.freeze(['featured','deadlines','places','places-wide','calendar','calendar-wide','categories','recent','favorites','folders','photo-stack','deadline-stack']);
   const homeWidgetSlots=['featured','calendar','deadlines','categories','recent','end'];
   const normalizeHiddenHomeWidgets=value=>list(value).filter(id=>id!=='end'&&id!=='featured'&&homeWidgetSlots.includes(id));
   function normalizeHomeWidgets(value){
     const seen=new Set(), placements=[];
     for(const entry of Array.isArray(value)?value:[]){
-      const id=typeof entry==='string'?entry:entry?.id;
+      const savedId=typeof entry==='string'?entry:entry?.id;
       const isDefault=entry?.isDefault===true;
+      const id=savedId==='calendar-compact'||(!isDefault&&savedId==='deadlines')?'calendar':savedId;
       const key=isDefault?'default:'+id:id;
-      if(!homeWidgetIds.includes(id)||seen.has(key)||(isDefault&&!homeWidgetSlots.includes(id)))continue;
+      if(!homeWidgetIds.includes(id)||seen.has(key)||(isDefault?!homeWidgetSlots.includes(id):id==='categories'))continue;
       seen.add(key);
       const slot=homeWidgetSlots.includes(entry?.slot)?entry.slot:'end';
       placements.push(isDefault?{id,slot,isDefault}:{id,slot});

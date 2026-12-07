@@ -207,20 +207,23 @@ function renderHomeLayout(editing=false){
     ['deadlines',stripBar()],['categories',chips],['recent',emptyHome&&!editing?'':subWidgets()],['end','']
   ],editing);
 }
-pages.home = () => '<div class="homebrand" aria-label="Pinmap"><img class="homebrand-symbol" src="img/pinmap-symbol-splash.svg" alt=""><span class="homebrand-name" aria-hidden="true">Pinmap</span></div>'+renderHomeLayout();
+pages.home = () => '<div class="homebrand"><img src="img/pinmap-wordmark.png" width="1353" height="304" alt="Pinmap"></div>'+renderHomeLayout();
 
 const homeWidgetCatalog = {
+  places:{title:'지도',icon:'map',size:'반폭'},
+  calendar:{title:'캘린더',icon:'calendar',size:'반폭'},
+  'calendar-wide':{title:'캘린더',icon:'calendar',size:'전체폭',wide:true},
+  'places-wide':{title:'지도',icon:'map',size:'전체폭',wide:true},
+  'photo-stack':{title:'사진 스택',icon:'image'},
+  'deadline-stack':{title:'마감 일정',icon:'clock',wide:true},
   featured:{title:'최근 저장',icon:'bookmark',wide:true},
   deadlines:{title:'마감 임박',icon:'clock'},
-  places:{title:'저장한 장소',icon:'pin'},
-  calendar:{title:'주간 일정',icon:'calendar',wide:true},
   categories:{title:'카테고리',icon:'folder',wide:true},
   recent:{title:'최근 저장한 목록',icon:'image',wide:true},
   favorites:{title:'즐겨찾기',icon:'star'},
-  folders:{title:'내 폴더',icon:'folder'},
-  'photo-stack':{title:'사진 스택',icon:'image'},
-  'deadline-stack':{title:'D-day 스택',icon:'clock',wide:true}
+  folders:{title:'내 폴더',icon:'folder'}
 };
+const homeWidgetTitle=({title,size})=>size?`${title} (${size})`:title;
 const homeWidgetNote=text=>`<p class="home-widget-note">${esc(text)}</p>`;
 function homeWidgetMetric(widget,attributes,value,unit,caption){
   return `<button type="button" class="home-widget-metric" ${attributes}><span class="home-metric-head">${icon(widget.icon)}<span>${widget.title}</span>${icon('chevright')}</span><strong>${esc(value)}${unit?`<small>${unit}</small>`:''}</strong><span class="home-metric-caption">${esc(caption)}</span></button>`;
@@ -317,23 +320,25 @@ document.addEventListener('wheel',event=>{
 
 function homeDeadlineBanner(event,index,depth){
   const date=calDue(event);
-  return `<button type="button" class="t-stack-banner" data-depth="${depth}" data-deadline-index="${index}" data-detail="${event.id}" ${depth?'inert aria-hidden="true"':''}>
+  return `<div class="t-stack-banner" data-depth="${depth}" data-deadline-index="${index}" aria-hidden="true">
     <strong>${dLabel(event)}</strong>
     <span class="home-deadline-copy"><b>${esc(event.title)}</b><small>${date.getMonth()+1}월 ${date.getDate()}일${event.dueLabel?` · ${esc(event.dueLabel)}`:''}</small></span>
     ${icon('chevright')}
-  </button>`;
+  </div>`;
 }
 
-function homeWidgetDeadlineStack(widget){
+function homeWidgetDeadlineStack(){
   const events=calDueList().filter(event=>calDue(event)>=calToday&&event.dueLabel!=='행사 시작'&&!event.eventCandidate);
+  if(!events.length)return '<div class="home-deadline-widget"><p class="home-widget-note home-deadline-empty">다가오는 마감 일정이 없어요.</p></div>';
+  const current=events[0];
+  const cycles=events.length>1;
+  const label=`${dLabel(current)} ${current.title}`;
   return `<div class="home-deadline-widget">
-    <div class="home-deadline-head"><h3>${widget.title}</h3>
-      ${events.length>1?`<button type="button" class="home-deadline-next" data-home-deadline-next aria-label="다음 마감 일정">${icon('chevright')}</button>`:''}
+    <div class="t-stack" data-current="0" data-home-deadline-stack>
+      ${homeDeadlineBanner(current,0,0)}
+      <button type="button" class="home-deadline-trigger" ${cycles?`data-home-deadline-next aria-label="${esc(label)}, 다음 마감 일정 보기"`:`data-detail="${current.id}" aria-label="${esc(label)}, 상세 보기"`}></button>
     </div>
-    ${events.length?`<div class="t-stack" data-current="0" data-home-deadline-stack>
-      ${events.slice(0,3).map((event,index)=>homeDeadlineBanner(event,index,index)).join('')}
-    </div>${events.length>1?`<div hidden>${events.map((event,index)=>`<template data-home-deadline-banner>${homeDeadlineBanner(event,index,0)}</template>`).join('')}</div><span class="sr" role="status" data-home-deadline-status></span>`:''}`
-    : `<p class="home-widget-note home-deadline-empty">다가오는 마감 일정이 없어요.</p>`}
+    ${cycles?`${events.map((event,index)=>`<template data-home-deadline-banner>${homeDeadlineBanner(event,index,0)}</template>`).join('')}<span class="sr" role="status" data-home-deadline-status></span>`:''}
   </div>`;
 }
 
@@ -350,55 +355,122 @@ document.addEventListener('click',event=>{
   duplicate?.remove();
   banner.classList.add('is-enter');
   stack.prepend(banner);
-  const previous=[...stack.children].filter(element=>element!==banner&&!element.classList.contains('is-leaving'));
+  const previous=[...stack.querySelectorAll('.t-stack-banner:not(.is-leaving)')].filter(element=>element!==banner);
   previous.forEach((element,index)=>{
-    element.inert=true;
-    element.setAttribute('aria-hidden','true');
     if(index<2)element.dataset.depth=String(index+1);
     else{
       element.classList.add('is-leaving');
       const closeMs=parseFloat(getComputedStyle(stack).getPropertyValue('--stack-close'));
-      setTimeout(()=>element.remove(),closeMs||250);
+      setTimeout(()=>element.remove(),(closeMs||250)+60);
     }
   });
   stack.dataset.current=String(next);
   void banner.offsetWidth;
   banner.classList.remove('is-enter');
+  nextButton.setAttribute('aria-label',`${banner.querySelector('strong').textContent} ${banner.querySelector('b').textContent}, 다음 마감 일정 보기`);
   widget.querySelector('[data-home-deadline-status]').textContent=[
     banner.querySelector('strong').textContent,banner.querySelector('.home-deadline-copy').textContent.trim()
   ].join(' ');
 });
 
+const homeWidgetMaps=new Map();
+const homeWidgetMapPlaces=()=>PinmapPlaces.all(items).filter(place=>window.PinmapMapProviders?.placeProvider(place));
+function syncHomeWidgetMaps(){
+  for(const [host,map] of homeWidgetMaps){
+    if(host.isConnected&&!host.closest('dialog:not([open])'))continue;
+    map.remove();
+    homeWidgetMaps.delete(host);
+  }
+  const providers=window.PinmapMapProviders;
+  if(!window.L||!providers)return;
+  const hosts=[...document.querySelectorAll('[data-home-map-preview]')].filter(host=>
+    !homeWidgetMaps.has(host)&&!host.closest('dialog:not([open]),.home-widget-ghost'));
+  if(!hosts.length)return;
+  const places=homeWidgetMapPlaces();
+  const region=providers.placeProvider(places[0]);
+  const previewPlaces=places.filter(place=>providers.placeProvider(place)===region).slice(0,5);
+  for(const host of hosts){
+    const points=previewPlaces.slice(0,Number(host.dataset.homeMapPreview)).map(place=>[place.lat,place.lng]);
+    const map=L.map(host,{zoomControl:false,attributionControl:false,dragging:false,keyboard:false,
+      scrollWheelZoom:false,doubleClickZoom:false,touchZoom:false,boxZoom:false,tapHold:false,zoomAnimation:false})
+      .setView(points[0]||[37.5665,126.978],points.length?15:12);
+    homeWidgetMaps.set(host,map);
+    if(points.length>1)map.fitBounds(points,{padding:[30,30],maxZoom:15});
+    points.forEach((point,index)=>{
+      const marker=L.divIcon({className:`home-widget-map-marker${index?'':' is-primary'}`,iconSize:[20,20]});
+      L.marker(point,{icon:marker,interactive:false,keyboard:false}).addTo(map);
+    });
+    window.attachPinmapBasemap(map,undefined,{preferredProvider:region||''});
+  }
+}
+
+function homeWidgetAgenda(){
+  const events=calDueList().filter(event=>calDue(event)>=calToday);
+  const rows=events.slice(0,2).map(event=>{
+    const date=calDue(event);
+    const deadline=calDays(event)<=14&&event.dueLabel!=='행사 시작'&&event.dueLabel!=='행사 일정';
+    return `<button class="home-agenda-row" type="button" data-detail="${event.id}">
+      <span class="home-agenda-copy"><b>${esc(event.title)}</b><time>${date.getMonth()+1}월 ${date.getDate()}일 (${calWeekdays[date.getDay()]})</time></span>
+      ${deadline?`<span class="home-agenda-deadline" aria-label="마감 ${esc(dLabel(event))}">${esc(dLabel(event))}</span>`:''}
+    </button>`;
+  }).join('');
+  return `<div class="home-widget-tile home-widget-agenda">
+    <button class="home-agenda-head" type="button" data-action="gocal" aria-label="캘린더 열기, 다가오는 일정 ${events.length}건"><span>다가오는 일정</span><strong>${events.length}<small>건</small></strong></button>
+    ${rows||'<p class="home-agenda-empty">다가오는 일정이 없어요.</p>'}
+  </div>`;
+}
+
+function homeWidgetDaySummary(){
+  const tomorrow=new Date(calToday);
+  tomorrow.setDate(tomorrow.getDate()+1);
+  const events=calDueList();
+  const todayEvents=events.filter(event=>calDays(event)===0);
+  const tomorrowCount=events.filter(event=>calDue(event).getTime()===tomorrow.getTime()).length;
+  const first=todayEvents[0];
+  return `<div class="home-widget-tile home-widget-day">
+    <div class="home-widget-day-date">
+      <button type="button" class="home-widget-date-link" data-action="gocal" aria-label="캘린더 열기, ${calToday.getMonth()+1}월 ${calToday.getDate()}일">
+        <span>${calWeekdays[calToday.getDay()]}요일</span><strong>${calToday.getDate()}</strong>
+      </button>
+      ${first?`<button class="home-widget-day-first" type="button" data-detail="${first.id}"><span>${esc(first.title)}</span></button>`:''}
+    </div>
+    <div class="home-widget-day-agenda">
+      <div class="home-widget-day-today">
+        <b>오늘 일정 ${todayEvents.length}건</b>
+        ${todayEvents.slice(1,3).map(event=>`<button type="button" data-detail="${event.id}"><span>${esc(event.title)}</span></button>`).join('')}
+        ${todayEvents.length>3?`<button type="button" data-action="gocal">+ ${todayEvents.length-3}건</button>`:''}
+      </div>
+      <button class="home-widget-day-tomorrow" type="button" data-action="gocal"><b>내일</b><span>일정 ${tomorrowCount}건</span></button>
+    </div>
+  </div>`;
+}
+
 function homeWidgetContent(id){
   const widget=homeWidgetCatalog[id];
   switch(id){
     case 'photo-stack': return homeWidgetPhotoStack(widget);
-    case 'deadline-stack': return homeWidgetDeadlineStack(widget);
+    case 'deadline-stack': return homeWidgetDeadlineStack();
     case 'featured': {
       const item=items[0];
       return item
         ? `<button type="button" class="home-widget-picture" data-detail="${item.id}">${libThumb(item)}<span><small>${widget.title}</small><b>${esc(item.title)}</b></span></button>`
         : homeWidgetMetric(widget,'data-action="golib"','0','개','저장한 콘텐츠가 여기에 보여요.');
     }
-    case 'deadlines': {
-      const due=calDueList().find(x=>calDue(x)>=calToday&&calDays(x)<=14&&x.dueLabel!=='행사 시작');
-      return homeWidgetMetric(widget,due?`data-detail="${due.id}"`:'data-action="gocal"',due?dLabel(due):'—','',due?due.title:'다가오는 마감 없음');
+    case 'places':
+    case 'places-wide': {
+      const place=homeWidgetMapPlaces()[0];
+      return `<div class="home-widget-tile home-widget-map">
+        <div class="home-widget-map-canvas" data-home-map-preview="${widget.wide?5:1}" aria-hidden="true"></div>
+        <button class="home-widget-map-open" type="button" data-page="map" aria-label="저장한 장소 지도 열기">
+          <span class="home-widget-map-caption">
+            <strong>${icon('pin')}<span>${esc(place?.title||'저장한 장소')}</span></strong>
+            ${place?.address?`<small>${esc(place.address)}</small>`:''}
+          </span>
+        </button>
+      </div>`;
     }
-    case 'places': {
-      const places=PinmapPlaces.all(items);
-      return homeWidgetMetric(widget,'data-page="map"',places.length,'곳',places[0]?.title||'지도 열기');
-    }
-    case 'calendar': {
-      const start=calWeekStartDate(calToday);
-      const end=new Date(start);
-      end.setDate(end.getDate()+7);
-      const week=calDueList().filter(entry=>{const date=calDue(entry);return date>=start&&date<end;});
-      return homeWidgetMetric(widget,'data-action="gocal"',week.length,'건',week[0]?.title||'이번 주 일정 없음');
-    }
-    case 'categories': {
-      const categories=savedHomeCategories();
-      return homeWidgetMetric(widget,'data-action="golib"',categories.length,'개',categories.map(category=>category.id).slice(0,3).join(' · ')||'카테고리 모아보기');
-    }
+    case 'calendar': return homeWidgetAgenda();
+    case 'calendar-wide': return homeWidgetDaySummary();
     case 'recent':
       return `<div class="home-widget-recent"><h3>${widget.title}</h3>${items.length?`<div class="home-widget-thumbs">${items.slice(0,3).map(rcard).join('')}</div>`:homeWidgetNote('아직 저장한 콘텐츠가 없어요.')}</div>`;
     case 'favorites': {
@@ -418,7 +490,8 @@ const homeWidgetPlacements=()=>PinmapUserState.normalizeHomeWidgets(settings.pin
 const homeHiddenWidgets=()=>PinmapUserState.normalizeHiddenHomeWidgets(settings.hiddenHomeWidgets);
 
 function homeWidgetRemoveButton(id,isDefault=false){
-  const title=homeWidgetCatalog[id].title;
+  const widget=homeWidgetCatalog[id];
+  const title=isDefault?widget.title:homeWidgetTitle(widget);
   return `<button type="button" class="home-widget-remove" data-home-widget-remove="${id}" ${isDefault?'data-home-widget-remove-default':''} aria-label="${isDefault?'기본 ':''}${title} 홈에서 빼기"><span aria-hidden="true">−</span></button>`;
 }
 
@@ -442,10 +515,11 @@ function homeWidgetLayout(sections,editing){
     const cards=placements.filter(place=>place.slot===slot).map(({id,isDefault})=>{
       if(isDefault)return moved.has(id)?renderDefault(id,true):'';
       const widget=homeWidgetCatalog[id];
+      const title=homeWidgetTitle(widget);
       const controls=editing?`
-        <button type="button" class="home-widget-grab" data-home-widget-grab="${id}" aria-label="${widget.title} 위치 옮기기"></button>
+        <button type="button" class="home-widget-grab" data-home-widget-grab="${id}" aria-label="${title} 위치 옮기기"></button>
         ${homeWidgetRemoveButton(id)}`:'';
-      return `<section class="home-widget${widget.wide?' is-wide':''}" data-home-widget-pinned="${id}" aria-label="${widget.title}"><div class="home-widget-preview" ${editing?'inert':''}>${homeWidgetContent(id)}</div>${controls}</section>`;
+      return `<section class="home-widget${widget.wide?' is-wide':''}" data-home-widget-pinned="${id}" aria-label="${title}"><div class="home-widget-preview" ${editing?'inert':''}>${homeWidgetContent(id)}</div>${controls}</section>`;
     }).join('');
     if(!cards&&(!editing||(!content&&!moved.has(slot)&&slot!=='end')))return content;
     const destination=slot==='end'?'홈 끝에 놓기':`${homeWidgetCatalog[slot].title} 앞에 놓기`;
@@ -460,6 +534,8 @@ function renderHomeWidgetEdit(){
   scrollTo(0,y);
 }
 
+let homeWidgetGalleryLoading=false;
+const homeWidgetAccountLoading=()=>PM_ENV.requiresAuth&&!window.PinmapAccountLoaded&&!window.PinmapAccountLoadError;
 function showHomeWidgets(){
   const sheet=$('#sheet');
   const y=sheet.open?sheet.scrollTop:0;
@@ -470,20 +546,30 @@ function showHomeWidgets(){
       if(sheet.open)return;
       delete sheet.dataset.homeWidgetSheet;
       sheet.removeAttribute('aria-label');
+      syncHomeWidgetMaps();
     },{once:true});
   }
+  homeWidgetGalleryLoading=homeWidgetAccountLoading();
   const restore=homeHiddenWidgets().map(id=>
     `<button type="button" data-home-widget-restore="${id}" aria-label="기본 ${homeWidgetCatalog[id].title} 복원">${icon('plus')}${homeWidgetCatalog[id].title}</button>`
   );
   const pinned=new Set(homeWidgetPlacements().filter(place=>!place.isDefault).map(place=>place.id));
-  const cards=Object.entries(homeWidgetCatalog).filter(([id])=>!pinned.has(id)).map(([id,widget])=>
-    `<section class="home-widget${widget.wide?' is-wide':''}" aria-label="${widget.title}"><div class="home-widget-preview" inert>${homeWidgetContent(id)}</div><button type="button" class="home-widget-hold" data-home-widget-pin="${id}" aria-label="${widget.title} 위치 선택"></button></section>`
+  const cards=Object.entries(homeWidgetCatalog).filter(([id])=>!pinned.has(id)&&!['featured','recent','categories','deadlines'].includes(id)).map(([id,widget])=>
+    `<section class="home-widget${widget.wide?' is-wide':''}" aria-label="${homeWidgetTitle(widget)}"><div class="home-widget-preview" inert>${homeWidgetContent(id)}</div><button type="button" class="home-widget-hold" data-home-widget-pin="${id}" aria-label="${homeWidgetTitle(widget)} 위치 선택"></button></section>`
   );
   const recovery=restore.length?`<section class="home-widget-restore"><h3>기본 카드 복원</h3><div>${restore.join('')}</div></section>`:'';
-  const gallery=cards.length?`<p class="home-widget-note">카드를 꾹 눌러 원하는 곳으로 끌거나, 카드를 선택해 배치하세요.</p><div class="home-widget-grid">${cards.join('')}</div>`:homeWidgetNote('모든 카드가 홈에 있어요.');
+  const gallery=cards.length?`<div class="home-widget-grid">${cards.join('')}</div>`:homeWidgetNote('모든 카드가 홈에 있어요.');
   modal('홈에 추가할 카드',recovery+gallery);
   sheet.scrollTop=y;
+  syncHomeWidgetMaps();
 }
+
+window.addEventListener('pinmap:account-loaded',()=>{
+  if(!homeWidgetGalleryLoading||!$('#sheet').matches('[open][data-home-widget-sheet]'))return;
+  const activeCard=document.activeElement?.dataset.homeWidgetPin;
+  showHomeWidgets();
+  if(activeCard)$(`#sheet [data-home-widget-pin="${activeCard}"]`)?.focus({preventScroll:true});
+});
 
 function saveHomeWidgetLayout(placements,hidden=homeHiddenWidgets()){
   if(PM_ENV.requiresAuth&&!window.PinmapAccountState?.userId){
@@ -869,6 +955,7 @@ render = function(){
   pickAnim=null;
   syncPickInterests();
   renderBeforeHome();
+  syncHomeWidgetMaps();
   layoutHomeCategories();
   for(const preview of document.querySelectorAll('[data-home-layout-preview]')){
     for(const child of preview.children){

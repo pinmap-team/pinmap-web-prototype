@@ -154,7 +154,7 @@ function onboardPhone(stage){
   const sharing = stage === 2 ? `<div class="ob-phone-dim"></div><div class="ob-phone-sheet"><i class="ob-phone-grip"></i><b>게시물 공유</b>
     <div class="ob-phone-people"><i></i><i></i><i></i></div>
     <div class="ob-phone-options"><span>${icon('link')}<small>링크 복사</small></span><span class="ob-phone-selected">${icon('share')}<small>공유하기</small></span><span>${icon('comment')}<small>메시지</small></span></div></div>` : stage === 3 ? `<div class="ob-phone-dim"></div><div class="ob-phone-sheet ob-phone-system"><i class="ob-phone-grip"></i><div class="ob-phone-preview"><img src="img/cafe.jpg" alt=""><span>마음에 드는 콘텐츠<small>instagram.com</small></span></div>
-    <div class="ob-phone-options"><span><img src="img/logo-instagram.png" alt=""><small>Instagram</small></span><span class="ob-phone-selected"><img src="img/pinmap-symbol-splash.svg" alt=""><small>핀맵</small></span><span>${icon('more')}<small>더보기</small></span></div><div class="ob-phone-copy">${icon('link')} 링크 복사</div></div>` : '';
+    <div class="ob-phone-options"><span><img src="img/logo-instagram.png" alt=""><small>Instagram</small></span><span class="ob-phone-selected"><img src="img/pinmap-symbol.png" alt=""><small>핀맵</small></span><span>${icon('more')}<small>더보기</small></span></div><div class="ob-phone-copy">${icon('link')} 링크 복사</div></div>` : '';
   return `<div class="ob-phone-stage ob-phone-crop ob-phone-crop${stage}" aria-hidden="true"><div class="ob-phone"><div class="ob-phone-status"><b>9:41</b><i></i><span>▮▮ ▰</span></div><div class="ob-phone-feed">${feed}</div>${sharing}<i class="ob-phone-home"></i></div></div>`;
 }
 // 2026-11-23: 저장 방법은 휴대폰 한 대 안에서 눌리고 시트가 올라오며 저장되는 과정으로 보여줘요.
@@ -174,8 +174,8 @@ function onboardDemoPhone(){
     <div class="ob-phone-people"><i></i><i></i><i></i></div>
     <div class="ob-phone-options"><span>${icon('link')}<small>링크 복사</small></span><span class="ob-phone-selected ob-demo-tap">${icon('share')}<small>공유하기</small></span><span>${icon('comment')}<small>메시지</small></span></div></div>`;
   const system = `<div class="ob-phone-sheet ob-phone-system ob-demo-system"><i class="ob-phone-grip"></i><div class="ob-phone-preview"><img src="img/cafe.jpg" alt=""><span>마음에 드는 콘텐츠<small>instagram.com</small></span></div>
-    <div class="ob-phone-options"><span><img src="img/logo-instagram.png" alt=""><small>Instagram</small></span><span class="ob-phone-selected ob-demo-tap"><img src="img/pinmap-symbol-splash.svg" alt=""><small>핀맵</small></span><span>${icon('more')}<small>더보기</small></span></div><div class="ob-phone-copy">${icon('link')} 링크 복사</div></div>`;
-  const saved = `<div class="ob-demo-saved"><img src="img/pinmap-symbol-splash.svg" alt="">핀맵에 저장했어요</div>`;
+    <div class="ob-phone-options"><span><img src="img/logo-instagram.png" alt=""><small>Instagram</small></span><span class="ob-phone-selected ob-demo-tap"><img src="img/pinmap-symbol.png" alt=""><small>핀맵</small></span><span>${icon('more')}<small>더보기</small></span></div><div class="ob-phone-copy">${icon('link')} 링크 복사</div></div>`;
+  const saved = `<div class="ob-demo-saved"><img src="img/pinmap-symbol.png" alt="">핀맵에 저장했어요</div>`;
   return `<div class="ob-phone-stage ob-phone-crop ob-demo-stage" aria-hidden="true"><div class="ob-phone"><div class="ob-phone-status"><b>9:41</b><i></i><span>▮▮ ▰</span></div><div class="ob-phone-feed">${feed}</div><div class="ob-phone-dim ob-demo-dim"></div>${share}${system}${saved}<i class="ob-phone-home"></i></div></div>`;
 }
 const OB_SLIDES = [
