@@ -41,19 +41,22 @@ test('the lowest world zoom always covers the map height',()=>{
 });
 test('a late GPS fix does not recenter a manually selected world map',()=>{
   const code=source.match(/  function locate\(\{recenter=true,automatic=false\}=\{\}\) \{[\s\S]*?\n  \}\n  function showResults/)?.[0].replace(/\n  function showResults$/,'');
-  assert(code);
-  const moves=[];let deliverFix;
+  const acceptPosition=source.match(/  function acceptMapPosition\(position\)\s*\{[\s\S]*?\n  \}/)?.[0];
+  assert(code&&acceptPosition);
+  const moves=[],events=[];let deliverFix;
   const context=vm.createContext({
-    liveMap:{setView(...args){moves.push(args)}},window:{},page:'map',userPosition:null,
+    liveMap:{setView(...args){moves.push(args)}},window:{dispatchEvent(event){events.push(event.type);}},
+    Event:class{constructor(type){this.type=type;}},page:'map',userPosition:null,
     followNextFix:false,mapLocationName:null,locationWatch:null,locationBusy:false,
     orientationGranted:false,locationTracker:{accept:()=>({latitude:37.55,longitude:127})},
     navigator:{geolocation:{watchPosition(callback){deliverFix=callback;return 1}}},
     startOrientation(){},drawLocation(){},toast(){}
   });
-  vm.runInContext(`${code}\nthis.locate=locate`,context);
+  vm.runInContext(`${acceptPosition}\n${code}\nthis.locate=locate`,context);
   context.locate({recenter:false,automatic:true});
   deliverFix({});
   assert.equal(moves.length,0);
+  assert.deepEqual(events,['pinmap:map-preview-location']);
   context.locate();
   assert.deepEqual(JSON.parse(JSON.stringify(moves)),[[[37.55,127],16]]);
 });

@@ -49,7 +49,7 @@ actions.homelayout = () => go('homelayout');
 pages.homelayout = () => myPage('홈 레이아웃', `
   <div class="home-widget-toolbar" aria-label="홈 레이아웃 편집">
     <button type="button" data-home-widget-edit>${icon('plus')}카드 추가</button>
-    <button type="button" data-page="settingspage">완료</button>
+    <button type="button" data-page="home">완료</button>
   </div>
   ${renderHomeLayout(true)}
 `, 'home-layout-page', 'settingspage');

@@ -15,10 +15,12 @@
   const markerEntries=new Map();
   let userPosition = null;
   const locationTracker=window.PinmapLocation.createTracker();
+  let previewLocationPending=false, resolvedMapAddress=null;
   let userHeading = null, locationWatch = null, orientationActive = false, orientationGranted = false;
   let locationBusy = false;
   // A neutral city view remains until permission yields a real GPS fix.
-  let center = [37.5445,127.044], zoom = 15, category = 'all';
+  const defaultCenter=[37.5445,127.044], defaultZoom=15;
+  let center = [...defaultCenter], zoom = defaultZoom, category = 'all';
   let pendingCategoryFit=false,categoryOverview=false,categoryProvider='',waitingCategoryProvider=false;
   // Keep the world tall enough to cover the visible map at every viewport size.
   const worldView={center:[0,0],zoom:0};
@@ -819,6 +821,47 @@
     window.removeEventListener('deviceorientation',updateHeading);
     window.removeEventListener('deviceorientationabsolute',updateHeading);orientationActive=false;
   }
+  function acceptMapPosition(position){
+    const fix=locationTracker.accept(position);
+    if(fix){
+      userPosition=[fix.latitude,fix.longitude];
+      window.dispatchEvent(new Event('pinmap:map-preview-location'));
+    }
+    return userPosition;
+  }
+
+  function previewView(){
+    const details=mapLocationName&&settings.placeDetails?.[mapLocationName];
+    const point=Number.isFinite(details?.lat)&&Number.isFinite(details?.lng)?[details.lat,details.lng]
+      :mapLocationName&&resolvedMapAddress?.name===mapLocationName?resolvedMapAddress.point:null;
+    if(point)return {point,zoom:defaultZoom,label:settings.placeLabels?.[mapLocationName]||mapLocationName,current:false};
+    if(userPosition)return {point:userPosition,zoom:16,label:'현재 위치',current:true};
+    return {point:defaultCenter,zoom:defaultZoom,label:'지도',current:false};
+  }
+
+  async function requestPreviewLocation(){
+    if(userPosition||previewLocationPending||!navigator.geolocation||!navigator.permissions?.query)return;
+    previewLocationPending=true;
+    try{
+      const permission=await navigator.permissions.query({name:'geolocation'});
+      if(permission.state!=='granted')return;
+      const position=await new Promise((resolve,reject)=>
+        navigator.geolocation.getCurrentPosition(resolve,reject,{enableHighAccuracy:true,maximumAge:30000,timeout:8000}));
+      acceptMapPosition(position);
+    }catch{ /* The map tab handles permission prompts and location errors. */ }
+    finally{previewLocationPending=false;}
+  }
+
+  window.PinmapMapPreview={
+    view:previewView,
+    places:savedPlaces,
+    locate:requestPreviewLocation,
+    open(){
+      const view=previewView();
+      center=[...view.point];zoom=view.zoom;manualMapView=false;
+      go('map');
+    }
+  };
   function locate({recenter=true,automatic=false}={}) {
     if(!liveMap)return;
     if(recenter)followNextFix=true;
@@ -834,8 +877,7 @@
     locationWatch=navigator.geolocation.watchPosition(position=>{
       if(liveMap!==activeMap||page!=='map')return;
       locationBusy=false;
-      const fix=locationTracker.accept(position)||locationTracker.current;if(!fix)return;
-      userPosition=[fix.latitude,fix.longitude];
+      if(!acceptMapPosition(position))return;
       // A GPS travel heading is not the direction the person is facing.
       if(followNextFix&&!mapLocationName){liveMap.setView(userPosition,16);followNextFix=false;}
       drawLocation();
@@ -993,7 +1035,11 @@
         if(match){const [lng,lat]=match.geometry.coordinates;if(Number.isFinite(lat)&&Number.isFinite(lng)&&lat>33&&lat<39&&lng>124&&lng<132)point=[lat,lng];}
       }
       if(current!==placeController||!liveMap||page!=='map')return;
-      if(point){center=point;zoom=15;liveMap.setView(point,zoom);}
+      if(point){
+        resolvedMapAddress={name,point};
+        center=point;zoom=defaultZoom;liveMap.setView(point,zoom);
+        window.dispatchEvent(new Event('pinmap:map-preview-location'));
+      }
       else toast(`'${name}' 지도 위치를 찾지 못했어요.`);
     }catch(error){if(error.name!=='AbortError'&&current===placeController)toast('선택한 위치로 지도를 이동하지 못했어요.');}
   });

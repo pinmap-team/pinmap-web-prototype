@@ -9,10 +9,11 @@ let stripHidden = false;
 const stripHiddenToday = () => stripHidden;
 const dLabel = x => x.eventCandidate ? '확인 필요' : calDays(x) < 0 ? '지난 일정' : calDays(x) === 0 ? 'D-day' : 'D-' + calDays(x);
 const dueSoon = x => !x.eventCandidate && calDays(x) >= 0 && calDays(x) <= 3;
-function stripBar(){
+function stripBar(preview=false){
   const due = calDueList().filter(x => calDue(x) >= calToday && calDays(x) <= 14 && x.dueLabel !== '행사 시작');
-  if (!due.length || stripHiddenToday()) return '';
+  if (!due.length || (!preview && stripHiddenToday())) return '';
   const item = x => `<button class="strip-item ${dueSoon(x) ? 'soon' : ''}" data-detail="${x.id}"><b>${dLabel(x)}</b><span>${esc(x.title)}</span></button>`;
+  if(preview)return `<div class="home-widget-recent"><h3>마감 임박</h3>${item(due[0])}</div>`;
   // 끝에서 처음으로 자연스럽게 이어지도록 첫 항목을 한 번 더 붙여요
   return `<div class="strip" role="region" aria-label="마감 임박 콘텐츠"><div class="strip-roll"><div class="strip-track" data-n="${due.length}">${due.map(item).join('')}${due.length > 1 ? item(due[0]) : ''}</div></div><button class="strip-hide" data-action="striphide">오늘 다시 보지 않기</button></div>`;
 }
@@ -115,8 +116,8 @@ function savedHomeCategories(){
   return cfCategories().filter(category => saved.has(category.id));
 }
 // 2026-11-27: 홈 카테고리 칩은 Figma 'Chip fill' 면 아이콘. 아이콘·글자 모두 icon-muted, 마우스 올림·포커스 icon-hover.
-function homeCategoryChips(){
-  const categories = savedHomeCategories();
+function homeCategoryChips(limit){
+  const categories = savedHomeCategories().slice(0,limit);
   if (!categories.length) return '';
   return `<div class="chiprows homecategories" role="group" aria-label="저장한 카테고리 바로가기">${categories.map(category => `<button class="prefchip" data-homecategory="${esc(category.id)}"><span class="pm-home-category-art" aria-hidden="true"><span class="pm-chip-fill" style="--pm-chip-icon:url('img/category/${esc(PinmapCategories.get(category.id)?.id||'other')}-chip-fill.svg?v=20261127d')"></span></span><b>${esc(category.id)}</b></button>`).join('')}</div>`;
 }
@@ -146,7 +147,7 @@ window.addEventListener('resize', layoutHomeCategories);
 document.addEventListener('click', e => {
   const button = e.target.closest('[data-homecategory]'); if (!button) return;
   query = ''; collection = null; filter = button.dataset.homecategory;
-  backHome = true; page = 'library'; detailId = null; cfChipScroll = 0;
+  backHome = 'category'; page = 'library'; detailId = null; cfChipScroll = 0;
   render(); window.scrollTo(0, 0);
 });
 
@@ -202,10 +203,12 @@ function renderHomeLayout(editing=false){
     : `<div class="empty small"><p class="muted">아직 저장한 콘텐츠가 없어요.</p></div>`;
   if(accountError&&!editing)return main+stripBar()+chips;
   if(accountLoading&&!editing)return main;
-  return homeWidgetLayout([
-    ['featured',main,picks.length>0],['calendar',emptyHome&&!editing?`<div class="home-empty-calendar" inert aria-hidden="true">${calWidget()}</div>`:calWidget(),!emptyHome||editing],
+  const featured=editing?main.replace(/^<div\b/,'<div data-home-layout-fixed inert'):main;
+  const widgets=homeWidgetLayout([
+    ['calendar',emptyHome&&!editing?`<div class="home-empty-calendar" inert aria-hidden="true">${calWidget()}</div>`:calWidget(),!emptyHome||editing],
     ['deadlines',stripBar()],['categories',chips],['recent',emptyHome&&!editing?'':subWidgets()],['end','']
   ],editing);
+  return featured+`<div class="home-widget-flow">${widgets}</div>`;
 }
 pages.home = () => '<div class="homebrand"><img src="img/pinmap-wordmark.png" width="1353" height="304" alt="Pinmap"></div>'+renderHomeLayout();
 
@@ -214,14 +217,12 @@ const homeWidgetCatalog = {
   calendar:{title:'캘린더',icon:'calendar',size:'반폭'},
   'calendar-wide':{title:'캘린더',icon:'calendar',size:'전체폭',wide:true},
   'places-wide':{title:'지도',icon:'map',size:'전체폭',wide:true},
-  'photo-stack':{title:'사진 스택',icon:'image'},
+  favorites:{title:'즐겨찾기',icon:'star'},
   'deadline-stack':{title:'마감 일정',icon:'clock',wide:true},
   featured:{title:'최근 저장',icon:'bookmark',wide:true},
   deadlines:{title:'마감 임박',icon:'clock'},
   categories:{title:'카테고리',icon:'folder',wide:true},
-  recent:{title:'최근 저장한 목록',icon:'image',wide:true},
-  favorites:{title:'즐겨찾기',icon:'star'},
-  folders:{title:'내 폴더',icon:'folder'}
+  recent:{title:'최근 저장한 목록',icon:'image',wide:true}
 };
 const homeWidgetTitle=({title,size})=>size?`${title} (${size})`:title;
 const homeWidgetNote=text=>`<p class="home-widget-note">${esc(text)}</p>`;
@@ -229,24 +230,23 @@ function homeWidgetMetric(widget,attributes,value,unit,caption){
   return `<button type="button" class="home-widget-metric" ${attributes}><span class="home-metric-head">${icon(widget.icon)}<span>${widget.title}</span>${icon('chevright')}</span><strong>${esc(value)}${unit?`<small>${unit}</small>`:''}</strong><span class="home-metric-caption">${esc(caption)}</span></button>`;
 }
 let homePhotoFrontId=null;
-function homeWidgetPhotoStack(widget){
+function homeWidgetFavoriteStack(){
   const seen=new Set();
   const photos=[];
-  for(const item of items){
-    const url=libPhoto(item);
+  const favorites=favoriteItems();
+  for(const item of favorites){
+    const url=item.photo||libPhoto(item.sourceItem);
     if(!url||seen.has(url))continue;
     seen.add(url);
-    photos.push(item);
+    photos.push({id:item.id,url});
     if(photos.length===3)break;
   }
-  if(!photos.length)return homeWidgetMetric(widget,'data-action="golib"','0','장','저장한 사진이 여기에 보여요.');
-  const current=Math.max(0,photos.findIndex(item=>String(item.id)===homePhotoFrontId));
-  const front=photos[current];
-  return `<button type="button" class="home-photo-widget" data-detail="${front.id}" aria-label="${esc(front.title)} 상세 보기"${photos.length>1?' aria-keyshortcuts="ArrowLeft ArrowRight"':''}>
-    <span class="home-photo-widget-title">${widget.title}</span>
-    <span class="home-photo-stack" aria-hidden="true">${photos.map((item,index)=>
-      `<span class="home-photo-stack-card" data-photo-depth="${(index-current+photos.length)%photos.length}" data-photo-id="${item.id}" data-photo-title="${esc(item.title)}">${libThumb(item)}</span>`
-    ).join('')}</span>
+  const current=Math.max(0,photos.findIndex(item=>item.id===homePhotoFrontId));
+  const star=`<span class="home-photo-widget-star" aria-hidden="true">${likeHeartIcon()}</span>`;
+  return `<button type="button" class="home-photo-widget" data-page="favorites" aria-label="즐겨찾기 열기"${photos.length>1?' aria-keyshortcuts="ArrowLeft ArrowRight"':''}>
+    ${photos.length?`<span class="home-photo-stack" aria-hidden="true">${photos.map((item,index)=>
+      `<span class="home-photo-stack-card" data-photo-depth="${(index-current+photos.length)%photos.length}" data-photo-id="${esc(item.id)}"><img class="pm-cover-img" src="${esc(item.url)}" alt="" loading="lazy">${star}</span>`
+    ).join('')}</span>`:`<span class="home-photo-widget-empty">${star}${favorites.length?'표시할 사진이 없어요.':'아직 추가한 항목이 없어요.'}</span>`}
   </button>`;
 }
 
@@ -256,8 +256,6 @@ function advanceHomePhoto(button,step){
   for(const card of cards)card.dataset.photoDepth=String((Number(card.dataset.photoDepth)-step+cards.length)%cards.length);
   const front=cards.find(card=>card.dataset.photoDepth==='0');
   homePhotoFrontId=front.dataset.photoId;
-  button.dataset.detail=homePhotoFrontId;
-  button.setAttribute('aria-label',front.dataset.photoTitle+' 상세 보기');
 }
 
 let homePhotoPress=null,homePhotoSwipeClick=null,homePhotoWheelLock=0;
@@ -318,6 +316,9 @@ document.addEventListener('wheel',event=>{
   advanceHomePhoto(button,event.deltaX>0?1:-1);
 },{passive:false});
 
+let homeDeadlineSelection=null;
+const homeDeadlineKey=event=>JSON.stringify([event.id,calKey(calDue(event)),event.title,event.dueLabel]);
+const homeDeadlineDetailLabel=event=>`${dLabel(event)} ${event.title} 상세 보기`;
 function homeDeadlineBanner(event,index,depth){
   const date=calDue(event);
   return `<div class="t-stack-banner" data-depth="${depth}" data-deadline-index="${index}" aria-hidden="true">
@@ -330,79 +331,208 @@ function homeDeadlineBanner(event,index,depth){
 function homeWidgetDeadlineStack(){
   const events=calDueList().filter(event=>calDue(event)>=calToday&&event.dueLabel!=='행사 시작'&&!event.eventCandidate);
   if(!events.length)return '<div class="home-deadline-widget"><p class="home-widget-note home-deadline-empty">다가오는 마감 일정이 없어요.</p></div>';
-  const current=events[0];
+  const owner=window.PinmapAccountState?.userId||null;
+  const index=homeDeadlineSelection?.owner===owner?Math.max(0,events.findIndex(event=>homeDeadlineKey(event)===homeDeadlineSelection.key)):0;
+  const current=events[index];
   const cycles=events.length>1;
-  const label=`${dLabel(current)} ${current.title}`;
   return `<div class="home-deadline-widget">
-    <div class="t-stack" data-current="0" data-home-deadline-stack>
-      ${homeDeadlineBanner(current,0,0)}
-      <button type="button" class="home-deadline-trigger" ${cycles?`data-home-deadline-next aria-label="${esc(label)}, 다음 마감 일정 보기"`:`data-detail="${current.id}" aria-label="${esc(label)}, 상세 보기"`}></button>
+    <div class="t-stack" data-current="${index}" data-home-deadline-stack>
+      ${events.slice(0,3).map((_,depth)=>{
+        const next=(index+depth)%events.length;
+        return homeDeadlineBanner(events[next],next,depth);
+      }).join('')}
+      <button type="button" class="home-deadline-trigger" data-detail="${current.id}" aria-label="${esc(homeDeadlineDetailLabel(current))}" ${cycles?'data-home-deadline-cycle aria-keyshortcuts="ArrowUp ArrowDown ArrowLeft ArrowRight"':''}></button>
     </div>
-    ${cycles?`${events.map((event,index)=>`<template data-home-deadline-banner>${homeDeadlineBanner(event,index,0)}</template>`).join('')}<span class="sr" role="status" data-home-deadline-status></span>`:''}
+    ${cycles?`${events.map((event,index)=>`<template data-home-deadline-banner data-id="${event.id}" data-key="${esc(homeDeadlineKey(event))}" data-label="${esc(homeDeadlineDetailLabel(event))}">${homeDeadlineBanner(event,index,0)}</template>`).join('')}<span class="sr" role="status" data-home-deadline-status></span>`:''}
   </div>`;
 }
 
-// transitions.dev Banner stacking. A new deadline arrives at depth zero and pushes the previous ones back.
-document.addEventListener('click',event=>{
-  const nextButton=event.target.closest('[data-home-deadline-next]');
-  if(!nextButton)return;
-  const widget=nextButton.closest('.home-deadline-widget');
-  const stack=widget.querySelector('[data-home-deadline-stack]');
+function homeDeadlinePose(layer){
+  const {transform,opacity,filter}=getComputedStyle(layer);
+  return {transform,opacity,filter};
+}
+
+function animateHomeDeadlineLayer(layer,from,duration){
+  if(matchMedia('(prefers-reduced-motion: reduce)').matches)return null;
+  return layer.animate([from,homeDeadlinePose(layer)],{duration,easing:'cubic-bezier(.22,1,.36,1)'});
+}
+
+function clearHomeDeadlinePan(stack){
+  stack.classList.remove('is-deadline-sliding');
+  stack.style.removeProperty('--deadline-pan-x');
+  stack.style.removeProperty('--deadline-pan-y');
+  stack.style.removeProperty('--deadline-preview-x');
+  stack.style.removeProperty('--deadline-progress');
+}
+
+// Keep the current layers in place so the visible preview can become the front card.
+function stepHomeDeadline(button,step,axis='y'){
+  const stack=button.parentElement;
+  const widget=stack.parentElement;
   const templates=widget.querySelectorAll('[data-home-deadline-banner]');
-  const next=(Number(stack.dataset.current)+1)%templates.length;
-  const banner=templates[next].content.firstElementChild.cloneNode(true);
-  const duplicate=stack.querySelector(`.t-stack-banner[data-deadline-index="${next}"]`);
-  duplicate?.remove();
-  banner.classList.add('is-enter');
-  stack.prepend(banner);
-  const previous=[...stack.querySelectorAll('.t-stack-banner:not(.is-leaving)')].filter(element=>element!==banner);
-  previous.forEach((element,index)=>{
-    if(index<2)element.dataset.depth=String(index+1);
-    else{
-      element.classList.add('is-leaving');
-      const closeMs=parseFloat(getComputedStyle(stack).getPropertyValue('--stack-close'));
-      setTimeout(()=>element.remove(),(closeMs||250)+60);
-    }
-  });
+  const next=(Number(stack.dataset.current)+step+templates.length)%templates.length;
+  const template=templates[next];
+  stack.querySelectorAll('.is-leaving').forEach(layer=>layer.remove());
+  const visible=[...stack.querySelectorAll('.t-stack-banner')];
+  const poses=new Map(visible.map(layer=>[layer,homeDeadlinePose(layer)]));
+  const byIndex=new Map(visible.map(layer=>[Number(layer.dataset.deadlineIndex),layer]));
+  const openMs=parseFloat(getComputedStyle(stack).getPropertyValue('--stack-open'));
+  const translate=axis==='x'?'translateX':'translateY';
+  clearHomeDeadlinePan(stack);
+  visible.forEach(layer=>layer.getAnimations().forEach(animation=>animation.cancel()));
+  for(let depth=0;depth<Math.min(3,templates.length);depth++){
+    const index=(next+depth)%templates.length;
+    const previous=byIndex.get(index);
+    const layer=previous||templates[index].content.firstElementChild.cloneNode(true);
+    byIndex.delete(index);
+    layer.dataset.depth=String(depth);
+    if(!previous)stack.prepend(layer);
+    const start=poses.get(layer)||{
+      ...homeDeadlinePose(layer),opacity:0,
+      ...(depth===0?{transform:`${translate}(${step*42}px) scale(.97)`}:{})
+    };
+    animateHomeDeadlineLayer(layer,start,openMs*(depth===0?1:.82));
+  }
+  for(const layer of byIndex.values()){
+    layer.style.setProperty('--deadline-exit',`${translate}(${-54*step}px) scale(.97)`);
+    layer.classList.add('is-leaving');
+    delete layer.dataset.depth;
+    const animation=animateHomeDeadlineLayer(layer,poses.get(layer),openMs*.75);
+    if(animation)animation.finished.then(()=>layer.remove(),()=>{});
+    else layer.remove();
+  }
   stack.dataset.current=String(next);
-  void banner.offsetWidth;
-  banner.classList.remove('is-enter');
-  nextButton.setAttribute('aria-label',`${banner.querySelector('strong').textContent} ${banner.querySelector('b').textContent}, 다음 마감 일정 보기`);
-  widget.querySelector('[data-home-deadline-status]').textContent=[
-    banner.querySelector('strong').textContent,banner.querySelector('.home-deadline-copy').textContent.trim()
-  ].join(' ');
+  homeDeadlineSelection={owner:window.PinmapAccountState?.userId||null,key:template.dataset.key};
+  button.dataset.detail=template.dataset.id;
+  button.setAttribute('aria-label',template.dataset.label);
+  widget.querySelector('[data-home-deadline-status]').textContent=template.dataset.label;
+}
+
+let homeDeadlinePress=null,homeDeadlineSwipeClick=null,homeDeadlineWheel=null;
+document.addEventListener('pointerdown',event=>{
+  if(!event.isPrimary||event.button!==0)return;
+  homeDeadlineSwipeClick=null;
+  const button=event.target.closest('[data-home-deadline-cycle]');
+  if(button)homeDeadlinePress={button,id:event.pointerId,x:event.clientX,y:event.clientY};
 });
+document.addEventListener('pointermove',event=>{
+  const press=homeDeadlinePress;
+  if(!press||press.id!==event.pointerId)return;
+  if(!press.button.isConnected){homeDeadlinePress=null;return;}
+  const dx=event.clientX-press.x,dy=event.clientY-press.y;
+  const stack=press.button.parentElement;
+  if(!press.axis){
+    if(Math.max(Math.abs(dx),Math.abs(dy))<8)return;
+    press.axis=Math.abs(dx)>Math.abs(dy)?'x':'y';
+    press.button.setPointerCapture(event.pointerId);
+    const front=stack.querySelector('.t-stack-banner[data-depth="0"]');
+    const transform=getComputedStyle(front).transform;
+    const pose=new DOMMatrixReadOnly(transform==='none'?undefined:transform);
+    press.offsetX=pose.m41;
+    press.offsetY=pose.m42;
+    front.getAnimations().forEach(animation=>animation.cancel());
+    stack.classList.add('is-deadline-sliding');
+  }
+  const horizontal=press.axis==='x';
+  const pan=Math.max(-62,Math.min(62,(horizontal?dx:dy)*.8));
+  stack.style.setProperty('--deadline-pan-x',`${press.offsetX+(horizontal?pan:0)}px`);
+  stack.style.setProperty('--deadline-pan-y',`${press.offsetY+(horizontal?0:pan)}px`);
+  stack.style.setProperty('--deadline-preview-x',`${horizontal?Math.max(0,-pan*.24):0}px`);
+  stack.style.setProperty('--deadline-progress',Math.max(0,-pan/62));
+});
+for(const type of ['pointerup','pointercancel','lostpointercapture'])document.addEventListener(type,event=>{
+  const press=homeDeadlinePress;
+  if(!press||press.id!==event.pointerId)return;
+  homeDeadlinePress=null;
+  if(!press.axis||!press.button.isConnected)return;
+  homeDeadlineSwipeClick=press.button;
+  const stack=press.button.parentElement;
+  const distance=press.axis==='x'?event.clientX-press.x:event.clientY-press.y;
+  if(type==='pointerup'&&Math.abs(distance)>=24){
+    stepHomeDeadline(press.button,distance<0?1:-1,press.axis);
+    return;
+  }
+  const layers=[...stack.querySelectorAll('.t-stack-banner[data-depth="0"],.t-stack-banner[data-depth="1"]')];
+  const poses=layers.map(homeDeadlinePose);
+  clearHomeDeadlinePan(stack);
+  layers.forEach((layer,index)=>animateHomeDeadlineLayer(layer,poses[index],220));
+});
+document.addEventListener('click',event=>{
+  if(!event.detail||!homeDeadlineSwipeClick?.contains(event.target))return;
+  homeDeadlineSwipeClick=null;
+  event.preventDefault();
+  event.stopImmediatePropagation();
+},true);
+document.addEventListener('keydown',event=>{
+  const button=event.target.closest('[data-home-deadline-cycle]');
+  if(!button||!['ArrowUp','ArrowDown','ArrowLeft','ArrowRight'].includes(event.key))return;
+  event.preventDefault();
+  const horizontal=event.key==='ArrowLeft'||event.key==='ArrowRight';
+  stepHomeDeadline(button,event.key==='ArrowUp'||event.key==='ArrowLeft'?1:-1,horizontal?'x':'y');
+});
+document.addEventListener('wheel',event=>{
+  const button=event.target.closest('[data-home-deadline-cycle]');
+  if(!button||event.ctrlKey||(!event.deltaY&&!event.deltaX))return;
+  event.preventDefault();
+  const now=performance.now();
+  if(homeDeadlineWheel?.button!==button||now-homeDeadlineWheel.time>180){
+    homeDeadlineWheel={button,axis:Math.abs(event.deltaX)>Math.abs(event.deltaY)?'x':'y',delta:0,stepped:false};
+  }
+  homeDeadlineWheel.time=now;
+  if(homeDeadlineWheel.stepped)return;
+  const delta=homeDeadlineWheel.axis==='x'?event.deltaX:event.deltaY;
+  homeDeadlineWheel.delta+=delta*(event.deltaMode===1?16:1);
+  if(Math.abs(homeDeadlineWheel.delta)<24)return;
+  homeDeadlineWheel.stepped=true;
+  stepHomeDeadline(button,homeDeadlineWheel.delta>0?1:-1,homeDeadlineWheel.axis);
+},{passive:false});
 
 const homeWidgetMaps=new Map();
-const homeWidgetMapPlaces=()=>PinmapPlaces.all(items).filter(place=>window.PinmapMapProviders?.placeProvider(place));
 function syncHomeWidgetMaps(){
-  for(const [host,map] of homeWidgetMaps){
+  for(const [host,preview] of homeWidgetMaps){
     if(host.isConnected&&!host.closest('dialog:not([open])'))continue;
-    map.remove();
+    preview.map.remove();
     homeWidgetMaps.delete(host);
   }
-  const providers=window.PinmapMapProviders;
-  if(!window.L||!providers)return;
+  const providers=window.PinmapMapProviders,preview=window.PinmapMapPreview;
+  if(!window.L||!providers||!preview)return;
+  const view=preview.view();
+  const region=providers.needsGoogle({lat:view.point[0],lng:view.point[1]})?'google':'naver';
+  const places=preview.places().filter(place=>providers.placeProvider(place)===region);
   const hosts=[...document.querySelectorAll('[data-home-map-preview]')].filter(host=>
-    !homeWidgetMaps.has(host)&&!host.closest('dialog:not([open]),.home-widget-ghost'));
+    !host.closest('dialog:not([open]),.home-widget-ghost'));
   if(!hosts.length)return;
-  const places=homeWidgetMapPlaces();
-  const region=providers.placeProvider(places[0]);
-  const previewPlaces=places.filter(place=>providers.placeProvider(place)===region).slice(0,5);
+  void preview.locate();
   for(const host of hosts){
-    const points=previewPlaces.slice(0,Number(host.dataset.homeMapPreview)).map(place=>[place.lat,place.lng]);
-    const map=L.map(host,{zoomControl:false,attributionControl:false,dragging:false,keyboard:false,
-      scrollWheelZoom:false,doubleClickZoom:false,touchZoom:false,boxZoom:false,tapHold:false,zoomAnimation:false})
-      .setView(points[0]||[37.5665,126.978],points.length?15:12);
-    homeWidgetMaps.set(host,map);
-    if(points.length>1)map.fitBounds(points,{padding:[30,30],maxZoom:15});
-    points.forEach((point,index)=>{
-      const marker=L.divIcon({className:`home-widget-map-marker${index?'':' is-primary'}`,iconSize:[20,20]});
-      L.marker(point,{icon:marker,interactive:false,keyboard:false}).addTo(map);
-    });
-    window.attachPinmapBasemap(map,undefined,{preferredProvider:region||''});
+    const caption=host.parentElement.querySelector('[data-home-map-caption]');
+    caption.textContent=view.label;
+    let entry=homeWidgetMaps.get(host);
+    if(!entry){
+      const map=L.map(host,{zoomControl:false,attributionControl:false,dragging:false,keyboard:false,
+        scrollWheelZoom:false,doubleClickZoom:false,touchZoom:false,boxZoom:false,tapHold:false,zoomAnimation:false})
+        .setView(view.point,view.zoom);
+      entry={map,markers:L.layerGroup().addTo(map)};
+      homeWidgetMaps.set(host,entry);
+      window.attachPinmapBasemap(map);
+    }
+    const {map,markers}=entry;
+    if(!map.getCenter().equals(view.point)||map.getZoom()!==view.zoom)map.setView(view.point,view.zoom);
+    markers.clearLayers();
+    const bounds=map.getBounds().pad(-.08);
+    places.filter(place=>bounds.contains([place.lat,place.lng]))
+      .sort((a,b)=>map.distance(view.point,[a.lat,a.lng])-map.distance(view.point,[b.lat,b.lng]))
+      .slice(0,Number(host.dataset.homeMapPreview)).forEach(place=>{
+        const marker=L.divIcon({className:'home-widget-map-marker',iconSize:[26,26],html:window.PinmapMapMarker.disc(place.categoryId)});
+        L.marker([place.lat,place.lng],{icon:marker,interactive:false,keyboard:false}).addTo(markers);
+      });
+    if(view.current)L.circleMarker(view.point,{radius:6,weight:2.5,color:'#fff',fillColor:'#2789ef',
+      fillOpacity:1,interactive:false,className:'lm-current-position-dot'}).addTo(markers);
   }
 }
+window.addEventListener('pinmap:map-preview-location',syncHomeWidgetMaps);
+window.addEventListener('pinmap:account-loaded',syncHomeWidgetMaps);
+window.addEventListener('pinmap:domestic-place-resolved',syncHomeWidgetMaps);
+actions.homewidgetmap=()=>window.PinmapMapPreview?.open();
 
 function homeWidgetAgenda(){
   const events=calDueList().filter(event=>calDue(event)>=calToday);
@@ -448,7 +578,7 @@ function homeWidgetDaySummary(){
 function homeWidgetContent(id){
   const widget=homeWidgetCatalog[id];
   switch(id){
-    case 'photo-stack': return homeWidgetPhotoStack(widget);
+    case 'favorites': return homeWidgetFavoriteStack();
     case 'deadline-stack': return homeWidgetDeadlineStack();
     case 'featured': {
       const item=items[0];
@@ -457,30 +587,17 @@ function homeWidgetContent(id){
         : homeWidgetMetric(widget,'data-action="golib"','0','개','저장한 콘텐츠가 여기에 보여요.');
     }
     case 'places':
-    case 'places-wide': {
-      const place=homeWidgetMapPlaces()[0];
+    case 'places-wide':
       return `<div class="home-widget-tile home-widget-map">
-        <div class="home-widget-map-canvas" data-home-map-preview="${widget.wide?5:1}" aria-hidden="true"></div>
-        <button class="home-widget-map-open" type="button" data-page="map" aria-label="저장한 장소 지도 열기">
-          <span class="home-widget-map-caption">
-            <strong>${icon('pin')}<span>${esc(place?.title||'저장한 장소')}</span></strong>
-            ${place?.address?`<small>${esc(place.address)}</small>`:''}
-          </span>
+        <div class="home-widget-map-canvas" data-home-map-preview="${widget.wide?6:3}" aria-hidden="true"></div>
+        <button class="home-widget-map-open" type="button" data-action="homewidgetmap" aria-label="저장한 장소 지도 열기">
+          <span class="home-widget-map-caption">${icon('pin')}<span data-home-map-caption>지도</span></span>
         </button>
       </div>`;
-    }
     case 'calendar': return homeWidgetAgenda();
     case 'calendar-wide': return homeWidgetDaySummary();
     case 'recent':
       return `<div class="home-widget-recent"><h3>${widget.title}</h3>${items.length?`<div class="home-widget-thumbs">${items.slice(0,3).map(rcard).join('')}</div>`:homeWidgetNote('아직 저장한 콘텐츠가 없어요.')}</div>`;
-    case 'favorites': {
-      const count=items.filter(item=>item.favorite).length+PinmapPlaces.favorites(items).length;
-      return homeWidgetMetric(widget,'data-page="favorites"',count,'개','게시물과 장소');
-    }
-    case 'folders': {
-      const folders=cfCustom();
-      return homeWidgetMetric(widget,'data-action="golib"',folders.length,'개',folders[0]||'컬렉션 열기');
-    }
   }
 }
 
@@ -506,20 +623,20 @@ function homeWidgetLayout(sections,editing){
     const {content,movable}=defaults.get(id);
     if(!content||(!relocated&&!editing))return content;
     return content.replace(/^(<[a-z]+)([^>]*)>/i,(_,tag,attributes)=>{
-      const controls=editing&&movable?`<button type="button" class="home-widget-grab" data-home-widget-grab="${id}" data-home-widget-grab-default aria-label="기본 ${homeWidgetCatalog[id].title} 위치 옮기기"></button>${id==='featured'?'':homeWidgetRemoveButton(id,true)}`:'';
+      const controls=editing&&movable?`<button type="button" class="home-widget-grab" data-home-widget-grab="${id}" data-home-widget-grab-default aria-label="기본 ${homeWidgetCatalog[id].title} 위치 옮기기"></button>${homeWidgetRemoveButton(id,true)}`:'';
       return `${tag}${attributes}${relocated?' data-home-widget-moved':''}${editing?` data-home-layout-preview${movable?` data-home-widget-default="${id}"`:''}`:''}>${controls}`;
     });
   };
   return sections.map(([slot])=>{
     const content=moved.has(slot)?'':renderDefault(slot);
-    const cards=placements.filter(place=>place.slot===slot).map(({id,isDefault})=>{
+    const cards=placements.filter(place=>place.slot===slot).map(({id,isDefault,column})=>{
       if(isDefault)return moved.has(id)?renderDefault(id,true):'';
       const widget=homeWidgetCatalog[id];
       const title=homeWidgetTitle(widget);
       const controls=editing?`
         <button type="button" class="home-widget-grab" data-home-widget-grab="${id}" aria-label="${title} 위치 옮기기"></button>
         ${homeWidgetRemoveButton(id)}`:'';
-      return `<section class="home-widget${widget.wide?' is-wide':''}" data-home-widget-pinned="${id}" aria-label="${title}"><div class="home-widget-preview" ${editing?'inert':''}>${homeWidgetContent(id)}</div>${controls}</section>`;
+      return `<section class="home-widget${widget.wide?' is-wide':''}" data-home-widget-pinned="${id}"${column?` data-home-widget-column="${column}"`:''} aria-label="${title}"><div class="home-widget-preview" ${editing?'inert':''}>${homeWidgetContent(id)}</div>${controls}</section>`;
     }).join('');
     if(!cards&&(!editing||(!content&&!moved.has(slot)&&slot!=='end')))return content;
     const destination=slot==='end'?'홈 끝에 놓기':`${homeWidgetCatalog[slot].title} 앞에 놓기`;
@@ -550,16 +667,24 @@ function showHomeWidgets(){
     },{once:true});
   }
   homeWidgetGalleryLoading=homeWidgetAccountLoading();
-  const restore=homeHiddenWidgets().map(id=>
-    `<button type="button" data-home-widget-restore="${id}" aria-label="기본 ${homeWidgetCatalog[id].title} 복원">${icon('plus')}${homeWidgetCatalog[id].title}</button>`
-  );
+  const previews={
+    calendar:calWidget,
+    deadlines:()=>stripBar(true),
+    categories:()=>homeCategoryChips(4),
+    recent:()=>homeWidgetContent('recent')
+  };
+  const restore=homeHiddenWidgets().map(id=>{
+    const {title}=homeWidgetCatalog[id];
+    const preview=previews[id]()||`<div class="home-widget-recent"><h3>${title}</h3>${homeWidgetNote('아직 표시할 콘텐츠가 없어요.')}</div>`;
+    return `<section class="home-widget home-widget-restorable is-wide" aria-label="${title}"><div class="home-widget-preview" inert>${preview}</div><button type="button" class="home-widget-hold" data-home-widget-restore="${id}" aria-label="기본 ${title} 복원"></button></section>`;
+  });
   const pinned=new Set(homeWidgetPlacements().filter(place=>!place.isDefault).map(place=>place.id));
   const cards=Object.entries(homeWidgetCatalog).filter(([id])=>!pinned.has(id)&&!['featured','recent','categories','deadlines'].includes(id)).map(([id,widget])=>
     `<section class="home-widget${widget.wide?' is-wide':''}" aria-label="${homeWidgetTitle(widget)}"><div class="home-widget-preview" inert>${homeWidgetContent(id)}</div><button type="button" class="home-widget-hold" data-home-widget-pin="${id}" aria-label="${homeWidgetTitle(widget)} 위치 선택"></button></section>`
   );
-  const recovery=restore.length?`<section class="home-widget-restore"><h3>기본 카드 복원</h3><div>${restore.join('')}</div></section>`:'';
-  const gallery=cards.length?`<div class="home-widget-grid">${cards.join('')}</div>`:homeWidgetNote('모든 카드가 홈에 있어요.');
-  modal('홈에 추가할 카드',recovery+gallery);
+  const galleryCards=[...restore,...cards];
+  const gallery=galleryCards.length?`<div class="home-widget-grid">${galleryCards.join('')}</div>`:homeWidgetNote('모든 카드가 홈에 있어요.');
+  modal('홈에 추가할 카드',gallery);
   sheet.scrollTop=y;
   syncHomeWidgetMaps();
 }
@@ -567,8 +692,10 @@ function showHomeWidgets(){
 window.addEventListener('pinmap:account-loaded',()=>{
   if(!homeWidgetGalleryLoading||!$('#sheet').matches('[open][data-home-widget-sheet]'))return;
   const activeCard=document.activeElement?.dataset.homeWidgetPin;
+  const activeRestore=document.activeElement?.dataset.homeWidgetRestore;
   showHomeWidgets();
   if(activeCard)$(`#sheet [data-home-widget-pin="${activeCard}"]`)?.focus({preventScroll:true});
+  else if(activeRestore)$(`#sheet [data-home-widget-restore="${activeRestore}"]`)?.focus({preventScroll:true});
 });
 
 function saveHomeWidgetLayout(placements,hidden=homeHiddenWidgets()){
@@ -583,31 +710,53 @@ function saveHomeWidgetLayout(placements,hidden=homeHiddenWidgets()){
   else afterChange();
 }
 
+function homeWidgetLayoutRect(card){
+  const bounds=card.getBoundingClientRect();
+  const transform=getComputedStyle(card).transform;
+  // The visual position can be in flight while the card already occupies its new cell.
+  const offset=transform==='none'?null:new DOMMatrixReadOnly(transform);
+  return offset?new DOMRect(bounds.left-offset.m41,bounds.top-offset.m42,bounds.width,bounds.height):bounds;
+}
+
 function homeWidgetDropAt(x,y){
   const main=$('.home-layout-page');
   const bounds=main?.getBoundingClientRect();
-  if(!bounds||x<bounds.left||x>bounds.right||y<48||y>innerHeight-46)return null;
+  const toolbarBottom=main?.querySelector('.home-widget-toolbar')?.getBoundingClientRect().bottom||0;
+  if(!bounds||x<bounds.left||x>bounds.right||y<Math.max(48,toolbarBottom)||y>innerHeight)return null;
+  if(y<(main.querySelector('[data-home-layout-fixed]')?.getBoundingClientRect().bottom||0))return null;
   const drag=homeWidgetDrag;
-  const gap=drag.gap?.getBoundingClientRect();
-  if(gap&&x>=gap.left&&x<=gap.right&&y>=gap.top&&y<=gap.bottom)return drag.target;
-  const hovered=document.elementFromPoint(x,y);
-  const card=hovered?.closest('[data-home-widget-pinned],[data-home-widget-default]');
-  const onto=card&&card!==drag.source?card:null;
-  const direct=hovered?.closest('[data-home-widget-slot]');
-  if(direct){
-    if(!onto)return {node:direct};
-    const rect=onto.getBoundingClientRect();
-    const narrow=rect.width<direct.offsetWidth*.75;
-    const after=narrow?x>rect.left+rect.width/2:y>rect.top+rect.height/2;
-    const siblings=[...onto.parentElement.children].filter(element=>element!==drag.source&&element!==drag.gap);
-    return {node:direct,before:after?siblings[siblings.indexOf(onto)+1]:onto};
-  }
+  const column=drag.half?(x<bounds.left+bounds.width/2?'left':'right'):undefined;
+  const contains=rect=>x>=rect.left&&x<=rect.right&&y>=rect.top&&y<=rect.bottom;
+  if(drag.gap.isConnected&&contains(drag.gap.getBoundingClientRect()))return drag.target;
   const slots=[...main.querySelectorAll('[data-home-widget-slot]')];
+  let onto=null,cardBounds=null,rowCard=null;
+  for(const card of main.querySelectorAll('[data-home-widget-pinned],[data-home-widget-default]')){
+    if(card===drag.source)continue;
+    const rect=homeWidgetLayoutRect(card);
+    if(column&&rect.width<bounds.width*.7&&y>=rect.top&&y<=rect.bottom)rowCard??={card,rect};
+    if(!contains(rect))continue;
+    onto=card;
+    cardBounds=rect;
+    break;
+  }
+  if(!onto&&rowCard)({card:onto,rect:cardBounds}=rowCard);
+  const direct=onto?.closest('[data-home-widget-slot]')||(!onto&&slots.find(slot=>contains(slot.getBoundingClientRect())));
+  if(direct){
+    if(!onto)return {node:direct,column};
+    const narrow=cardBounds.width<direct.offsetWidth*.75;
+    const siblings=[...onto.parentElement.children].filter(element=>element!==drag.source&&element.matches('[data-home-widget-pinned],[data-home-widget-default]'));
+    if(column&&narrow){
+      const row=siblings.filter(card=>Math.abs(homeWidgetLayoutRect(card).top-cardBounds.top)<2);
+      const before=column==='left'?row[0]:siblings[siblings.indexOf(row.at(-1))+1];
+      return {node:direct,before,column};
+    }
+    const after=narrow?x>cardBounds.left+cardBounds.width/2:y>cardBounds.top+cardBounds.height/2;
+    return {node:direct,before:after?siblings[siblings.indexOf(onto)+1]:onto,column};
+  }
   if(onto?.dataset.homeWidgetDefault){
     const index=slots.findIndex(slot=>slot.dataset.homeWidgetSlot===onto.dataset.homeWidgetDefault);
     if(index>=0){
-      const rect=onto.getBoundingClientRect();
-      return {node:slots[y>rect.top+rect.height/2?Math.min(index+1,slots.length-1):index]};
+      return {node:slots[y>cardBounds.top+cardBounds.height/2?Math.min(index+1,slots.length-1):index],column};
     }
   }
   const distance=slot=>{
@@ -615,16 +764,18 @@ function homeWidgetDropAt(x,y){
     return Math.max(rect.top-y,y-rect.bottom,0);
   };
   const node=slots.reduce((best,slot)=>!best||distance(slot)<distance(best)?slot:best,null);
-  return node?{node}:null;
+  return node?{node,column}:null;
 }
 
 function reflowHomeWidgetGap(drag,target){
-  if(target?.node===drag.target?.node&&target?.before===drag.target?.before&&(!target||drag.gap.isConnected))return;
+  if(target?.node===drag.target?.node&&target?.before===drag.target?.before&&target?.column===drag.target?.column&&(!target||drag.gap.isConnected))return;
   const rows=[...document.querySelectorAll('.main [data-home-widget-default],.main [data-home-widget-pinned]')]
     .filter(row=>row!==drag.source);
   const move=()=>{
     const oldGrid=drag.gap.parentElement;
     if(target){
+      if(target.column)drag.gap.dataset.homeWidgetColumn=target.column;
+      else delete drag.gap.dataset.homeWidgetColumn;
       let grid=target.node.querySelector(':scope > .home-widget-grid');
       if(!grid){
         grid=document.createElement('div');
@@ -644,7 +795,7 @@ function reflowHomeWidgetGap(drag,target){
 function positionHomeWidgetDrag(){
   const drag=homeWidgetDrag;
   if(!drag?.ghost)return;
-  const left=Math.max(8,Math.min(drag.x-drag.width/2,innerWidth-drag.width-8));
+  const left=Math.max(8,Math.min(drag.x-drag.offsetX,innerWidth-drag.width-8));
   drag.ghost.style.transform=`translate3d(${left}px,${drag.y-drag.offsetY}px,0)`;
   if(!drag.moved)return;
   if(!drag.fromGallery&&!drag.source?.isConnected){
@@ -658,12 +809,12 @@ function scrollHomeWidgetDrag(){
   const drag=homeWidgetDrag;
   if(!drag?.ghost)return;
   const edge=100;
-  const delta=drag.y<edge?-Math.ceil((edge-drag.y)/8)
-    : drag.y>innerHeight-edge?Math.ceil((drag.y-innerHeight+edge)/8):0;
-  if(delta&&drag.moved){
-    scrollBy(0,delta);
-    positionHomeWidgetDrag();
-  }
+  const proximity=drag.y<edge?(drag.y-edge)/edge:Math.max(0,(drag.y-innerHeight+edge)/edge);
+  const speed=Math.sign(proximity)*Math.min(18,Math.round(18*proximity**2));
+  const before=scrollY;
+  if(speed&&drag.moved)scrollBy(0,speed);
+  if(drag.dirty||scrollY!==before)positionHomeWidgetDrag();
+  drag.dirty=false;
   drag.frame=requestAnimationFrame(scrollHomeWidgetDrag);
 }
 
@@ -674,8 +825,15 @@ function liftHomeWidget(button,press){
   const isDefault=button.hasAttribute('data-home-widget-grab-default');
   const card=button.closest('.home-widget,[data-home-widget-default]');
   const bounds=card.getBoundingClientRect();
-  if(fromGallery)$('#sheet').close();
-  const drag={id,isDefault,fromGallery,pointer:press?.id,moved:false};
+  if(fromGallery){
+    $('#sheet').close();
+    if(press){
+      const fixed=$('[data-home-layout-fixed]')?.getBoundingClientRect();
+      const revealPoint=Math.max(100,Math.min(press.y-48,innerHeight*.42));
+      if(fixed?.bottom>revealPoint)scrollBy({top:fixed.bottom-revealPoint,behavior:'instant'});
+    }
+  }
+  const drag={id,isDefault,fromGallery,pointer:press?.id,moved:false,half:!isDefault&&!homeWidgetCatalog[id].wide};
   homeWidgetDrag=drag;
   document.body.classList.add('home-widget-dragging');
   if(!press){
@@ -699,11 +857,19 @@ function liftHomeWidget(button,press){
   gap.setAttribute('aria-hidden','true');
   gap.style.height=`${bounds.height}px`;
   if(isDefault||homeWidgetCatalog[id].wide)gap.classList.add('is-wide');
-  Object.assign(drag,{ghost,gap,source:fromGallery?null:card,width:bounds.width,offsetY:Math.min(bounds.height/2,64),x:press.x,y:press.y});
+  Object.assign(drag,{ghost,gap,source:fromGallery?null:card,width:bounds.width,
+    offsetX:press.x-bounds.left,offsetY:press.y-bounds.top,x:press.x,y:press.y});
   drag.source?.classList.add('is-widget-lifted');
   document.body.setPointerCapture(press.id);
   positionHomeWidgetDrag();
   drag.frame=requestAnimationFrame(scrollHomeWidgetDrag);
+}
+
+function landHomeWidget(card,from){
+  if(!card?.isConnected||!from||matchMedia('(prefers-reduced-motion: reduce)').matches)return;
+  const rect=card.getBoundingClientRect();
+  card.animate([{translate:`${from.left-rect.left}px ${from.top-rect.top}px`,opacity:.82},{translate:'0 0',opacity:1}],
+    {duration:220,easing:'cubic-bezier(.2,.8,.3,1)'});
 }
 
 function finishHomeWidgetDrag(target,{reopen=false}={}){
@@ -711,15 +877,18 @@ function finishHomeWidgetDrag(target,{reopen=false}={}){
   if(!drag)return;
   homeWidgetDrag=null;
   cancelAnimationFrame(drag.frame);
+  const liftedBounds=drag.ghost?.getBoundingClientRect();
   drag.ghost?.remove();
   const gapGrid=drag.gap?.parentElement;
   drag.gap?.remove();
   if(gapGrid?.classList.contains('home-widget-gap-grid')&&!gapGrid.childElementCount)gapGrid.remove();
   drag.source?.classList.remove('is-widget-lifted','is-widget-out-of-flow');
   document.body.classList.remove('home-widget-dragging','home-widget-keyboard-placement');
+  delete document.body.dataset.homeWidgetKeyboardColumn;
   if(drag.pointer!=null&&document.body.hasPointerCapture(drag.pointer))document.body.releasePointerCapture(drag.pointer);
   if(!target){
     if(reopen&&drag.fromGallery&&isHomeLayoutEditor()&&!$('#sheet').open)showHomeWidgets();
+    else landHomeWidget(drag.source,liftedBounds);
     return;
   }
   const slot=target.node.dataset.homeWidgetSlot;
@@ -728,12 +897,15 @@ function finishHomeWidgetDrag(target,{reopen=false}={}){
   const beforeIsDefault=Boolean(target.before?.dataset.homeWidgetDefault);
   const index=placements.findIndex(place=>place.id===beforeId&&Boolean(place.isDefault)===beforeIsDefault);
   if(!drag.isDefault||slot!==drag.id||target.before){
-    placements.splice(index<0?placements.length:index,0,drag.isDefault?{id:drag.id,slot,isDefault:true}:{id:drag.id,slot});
+    const placement=drag.isDefault?{id:drag.id,slot,isDefault:true}:{id:drag.id,slot};
+    if(drag.half&&target.column)placement.column=target.column;
+    placements.splice(index<0?placements.length:index,0,placement);
   }
   saveHomeWidgetLayout(placements);
   requestAnimationFrame(()=>{
     const card=$(`[${drag.isDefault?'data-home-widget-default':'data-home-widget-pinned'}="${drag.id}"]`);
     card?.scrollIntoView({block:'nearest'});
+    landHomeWidget(card,liftedBounds);
     if(!drag.ghost)card?.querySelector('[data-home-widget-grab]')?.focus({preventScroll:true});
   });
 }
@@ -748,33 +920,40 @@ function homeWidgetHoldArea(target){
   if($('#sheet').open)return target.closest('#sheet[data-home-widget-sheet] [data-home-widget-pin]');
   return target.closest('[data-home-widget-grab]');
 }
+function activateHomeWidgetPress(press){
+  if(homeWidgetPress!==press||!press.area.isConnected||!homeWidgetHoldArea(press.area))return;
+  clearTimeout(homeWidgetPressTimer);
+  press.activated=true;
+  homeWidgetClickBlockedUntil=Infinity;
+  liftHomeWidget(press.area,press);
+}
 document.addEventListener('pointerdown',event=>{
   if(!event.isPrimary||event.button!==0)return;
   homeWidgetClickBlockedUntil=0;
   if(homeWidgetDrag)return;
   const area=homeWidgetHoldArea(event.target);
   if(!area)return;
-  const press={id:event.pointerId,x:event.clientX,y:event.clientY,lastY:event.clientY,activated:false};
+  const press={area,id:event.pointerId,x:event.clientX,y:event.clientY,lastY:event.clientY,activated:false,
+    immediate:event.pointerType!=='touch'};
   homeWidgetPress=press;
   if(event.pointerType==='touch')press.scroller=area.closest('#sheet')||window;
-  homeWidgetPressTimer=setTimeout(()=>{
-    if(homeWidgetPress!==press||!area.isConnected||!homeWidgetHoldArea(area))return;
-    press.activated=true;
-    homeWidgetClickBlockedUntil=Infinity;
-    liftHomeWidget(area,press);
-  },410);
+  homeWidgetPressTimer=setTimeout(()=>activateHomeWidgetPress(press),170);
 });
 document.addEventListener('pointermove',event=>{
+  const press=homeWidgetPress;
+  if(!press||event.pointerId!==press.id)return;
+  const dx=event.clientX-press.x,dy=event.clientY-press.y;
+  const distance=Math.hypot(dx,dy);
+  const sideways=Math.abs(dx)>Math.abs(dy)*1.25;
+  if(!press.activated&&!press.scrolling&&distance>7&&(press.immediate||sideways))activateHomeWidgetPress(press);
   const drag=homeWidgetDrag;
   if(drag?.pointer===event.pointerId){
     drag.x=event.clientX;drag.y=event.clientY;
-    drag.moved ||= Math.hypot(drag.x-homeWidgetPress.x,drag.y-homeWidgetPress.y)>10;
-    positionHomeWidgetDrag();
+    drag.moved ||= distance>7;
+    drag.dirty=true;
     return;
   }
-  const press=homeWidgetPress;
-  if(!press||press.activated||event.pointerId!==press.id)return;
-  if(!press.scrolling&&Math.hypot(event.clientX-press.x,event.clientY-press.y)<=8)return;
+  if(press.activated||(!press.scrolling&&distance<=8))return;
   if(!press.scroller){clearHomeWidgetPress();return;}
   clearTimeout(homeWidgetPressTimer);
   press.scrolling=true;
@@ -782,12 +961,17 @@ document.addEventListener('pointermove',event=>{
   press.lastY=event.clientY;
 });
 for(const type of ['pointerup','pointercancel'])document.addEventListener(type,event=>{
-  if(event.pointerId!==homeWidgetPress?.id)return;
+  const press=homeWidgetPress;
+  if(event.pointerId!==press?.id)return;
   const drag=homeWidgetDrag;
-  if(homeWidgetPress.activated)homeWidgetClickBlockedUntil=performance.now()+300;
+  if(press.activated)homeWidgetClickBlockedUntil=performance.now()+300;
   clearHomeWidgetPress();
   if(drag?.pointer!==event.pointerId)return;
-  const target=type==='pointerup'&&drag.moved?homeWidgetDropAt(event.clientX,event.clientY):null;
+  const {clientX:x,clientY:y}=event;
+  const moved=drag.moved||Math.hypot(x-press.x,y-press.y)>7;
+  const painted=drag.target&&!drag.dirty&&drag.x===x&&drag.y===y;
+  // The release can arrive before the frame that previews the last position.
+  const target=type==='pointerup'&&moved?(painted?drag.target:homeWidgetDropAt(x,y)):null;
   finishHomeWidgetDrag(target,{reopen:true});
 });
 document.body.addEventListener('lostpointercapture',event=>{
@@ -844,10 +1028,21 @@ document.addEventListener('click',event=>{
     saveHomeWidgetLayout(homeWidgetPlacements(),homeHiddenWidgets().filter(id=>id!==button.dataset.homeWidgetRestore));
     showHomeWidgets();
     ($('#sheet [data-home-widget-restore]')||$('#sheet .dialoghead button'))?.focus({preventScroll:true});
-  }else if(button.hasAttribute('data-home-widget-drop'))finishHomeWidgetDrag({node:button.closest('[data-home-widget-slot]')});
-  else liftHomeWidget(button);
+  }else if(button.hasAttribute('data-home-widget-drop'))finishHomeWidgetDrag({
+    node:button.closest('[data-home-widget-slot]'),column:document.body.dataset.homeWidgetKeyboardColumn
+  });
+  else if(event.detail===0)liftHomeWidget(button);
+  else if(button.hasAttribute('data-home-widget-pin')){
+    liftHomeWidget(button);
+    finishHomeWidgetDrag({node:$('[data-home-widget-slot="end"]')});
+  }
 });
 document.addEventListener('keydown',event=>{
+  if(homeWidgetDrag?.half&&event.target.matches?.('[data-home-widget-drop]')&&['ArrowLeft','ArrowRight'].includes(event.key)){
+    event.preventDefault();
+    document.body.dataset.homeWidgetKeyboardColumn=event.key==='ArrowLeft'?'left':'right';
+    return;
+  }
   if(event.key!=='Escape'||!isHomeLayoutEditor()||!homeWidgetDrag||$('#sheet').open)return;
   event.preventDefault();
   const {id,isDefault,fromGallery}=homeWidgetDrag;

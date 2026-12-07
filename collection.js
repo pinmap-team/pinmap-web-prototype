@@ -336,9 +336,9 @@ pages.library = function(){
   // 다른 폴더로 가면 선택 모드는 꺼요
   if (cfSelKey !== open) { cfSel = null; cfSelKey = open; }
   // 제목 줄: 높이를 고정해 폴더 안 · 밖, 홈에서 들어온 경우 모두 제목 · 검색창 위치가 같아요
-  const back = open
-    ? `<button type="button" class="subback cf-back-btn" data-action="cfback" aria-label="컬렉션으로 돌아가기">${icon('back')}</button>`
-    : ((typeof backHome !== "undefined" && backHome) ? `<button type="button" class="subback cf-back-btn" data-action="backhome" aria-label="홈으로 돌아가기">${icon('back')}</button>` : '');
+  const fromHome = typeof backHome !== 'undefined' && backHome;
+  const backAction = open && fromHome !== 'category' ? 'cfback' : fromHome ? 'backhome' : '';
+  const back = backAction ? `<button type="button" class="subback cf-back-btn" data-action="${backAction}" aria-label="${backAction === 'backhome' ? '홈' : '컬렉션'}으로 돌아가기">${icon('back')}</button>` : '';
   if(query)cfSearchOpen=true;
   const ph = open ? `${open}에서 찾기` : '제목, 설명, 장소 검색';
   const n = cfSel?.size || 0;

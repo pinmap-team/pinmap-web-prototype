@@ -293,9 +293,32 @@ document.addEventListener('scroll',event=>{
   const sheet=event.target;
   if(sheet?.id==='detail-info')sheet.classList.toggle('has-content-scroll',sheet.scrollTop>2);
 },true);
-// Wheel/trackpad scrolling lifts the sheet before scrolling its contents.
+// Keep all events in one trackpad gesture on its original axis.
+let dtGalleryWheel=null,dtGalleryWheelTimer;
+function dtGalleryPanWheel(event){
+  const track=event.target.closest?.('.dt-gallery')?.querySelector('.dt-gallery-track');
+  if(!track||(!event.deltaX&&!event.deltaY))return false;
+  if(dtGalleryWheel?.track!==track){
+    dtGalleryWheel?.track.classList.remove('is-wheel-panning');
+    dtGalleryWheel={track,horizontal:Math.abs(event.deltaX)>Math.abs(event.deltaY)};
+  }
+  clearTimeout(dtGalleryWheelTimer);
+  dtGalleryWheelTimer=setTimeout(()=>{
+    dtGalleryWheel.track.classList.remove('is-wheel-panning');
+    dtGalleryWheel=null;
+  },160);
+  if(!dtGalleryWheel.horizontal)return false;
+  event.preventDefault();
+  track.classList.add('is-wheel-panning');
+  const factor=event.deltaMode===1?16:event.deltaMode===2?track.clientWidth:1;
+  track.scrollBy({left:event.deltaX*factor,behavior:'instant'});
+  return true;
+}
+
+// Vertical wheel/trackpad scrolling lifts the sheet before scrolling its contents.
 document.addEventListener('wheel',event=>{
-  if(event.ctrlKey||event.deltaY<=0||!event.target.closest?.('.dt-photo')||document.querySelector('#sheet[open]'))return;
+  if(event.ctrlKey||!event.target.closest?.('.dt-photo')||document.querySelector('#sheet[open]'))return;
+  if(dtGalleryPanWheel(event)||event.deltaY<=0)return;
   const sheet=document.getElementById('detail-info');if(!sheet)return;
   const remaining=Math.max(0,dtSheetTarget()-scrollY);
   if(remaining<=2)return;
@@ -309,23 +332,23 @@ document.addEventListener('wheel',event=>{
 document.addEventListener('pointerdown',event=>{
   const handle=event.target.closest('.dt-sheet-handle');
   if(!handle||event.button!==0)return;
-  dtSheetDrag={id:event.pointerId,handle,y:event.clientY,start:scrollY,moved:false};
+  dtSheetDrag={id:event.pointerId,handle,x:event.clientX,y:event.clientY,start:scrollY,axis:null};
   handle.setPointerCapture(event.pointerId);
 });
 document.addEventListener('pointermove',event=>{
   const drag=dtSheetDrag;if(!drag||event.pointerId!==drag.id)return;
   if(!drag.handle.isConnected){dtSheetDrag=null;return;}
-  const delta=drag.y-event.clientY;
-  if(Math.abs(delta)>4)drag.moved=true;
-  if(drag.moved){event.preventDefault();scrollTo({top:Math.min(dtSheetTarget(),Math.max(0,drag.start+delta)),behavior:'instant'});}
+  const delta=drag.y-event.clientY, dx=event.clientX-drag.x;
+  if(!drag.axis&&Math.max(Math.abs(delta),Math.abs(dx))>6)drag.axis=Math.abs(delta)>Math.abs(dx)?'y':'x';
+  if(drag.axis==='y'){event.preventDefault();scrollTo({top:Math.min(dtSheetTarget(),Math.max(0,drag.start+delta)),behavior:'instant'});}
 },{passive:false});
 function dtSheetRelease(event){
   const drag=dtSheetDrag;if(!drag||event.pointerId!==drag.id)return;
   dtSheetDrag=null;
   if(drag.handle.hasPointerCapture(event.pointerId))drag.handle.releasePointerCapture(event.pointerId);
-  if(!drag.moved)return;
+  if(!drag.axis)return;
   dtSheetIgnoreClickUntil=performance.now()+250;
-  if(event.type==='pointercancel'||!drag.handle.isConnected)return;
+  if(event.type==='pointercancel'||!drag.handle.isConnected||drag.axis!=='y')return;
   const delta=drag.y-event.clientY;
   dtSheetScroll(Math.abs(delta)>32?delta>0:scrollY>dtSheetTarget()/2);
 }

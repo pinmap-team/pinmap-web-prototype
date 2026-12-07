@@ -55,13 +55,20 @@ test('standalone policy content and links remain in the scrollable page under th
   assert.equal(main.children[0],link);
   assert.equal(script.parentElement,body);
   assert(content.classList.contains('phone-document'));
+  content.scrollTop=40;content.listeners.scroll();
+  assert(shell.attributes.has('data-phone-scrolled'));
+  content.scrollTop=0;content.listeners.scroll();
+  assert(!shell.attributes.has('data-phone-scrolled'));
 });
 
 test('visible status glyphs retain the content inset across iframe navigation and theme changes',()=>{
   const body=element('body'),shell=element('div','phone-mockup'),frame=element('iframe','phone-frame');
   shell.setAttribute('data-phone-viewport','');shell.append(frame);body.append(shell);
   const surface={background:'rgb(245, 245, 245)'},root={ink:'#333333','data-phone-status':'',setAttribute(key,value){this[key]=value;},removeAttribute(key){delete this[key];}};
-  const doc={body:{background:'rgb(244, 244, 244)'},documentElement:root,querySelector:()=>surface,
+  const scroll={scrollTop:0},listeners={};let detail=null;
+  const doc={body:{background:'rgb(244, 244, 244)'},documentElement:root,querySelector:selector=>selector==='.dt'?detail:surface,scrollingElement:scroll,
+    addEventListener:(name,handler)=>listeners[name]=handler,
+    removeEventListener:(name,handler)=>{if(listeners[name]===handler)delete listeners[name];},
     defaultView:{getComputedStyle:node=>({backgroundColor:node.background,getPropertyValue:()=>node.ink})}};
   frame.contentDocument=doc;
   const app=boot(body);frame.listeners.load();
@@ -71,6 +78,15 @@ test('visible status glyphs retain the content inset across iframe navigation an
   surface.background='rgb(30, 30, 30)';root.ink='#f4f4f4';app.observers[0].callback();
   assert.equal(shell.values.get('--phone-surface'),'rgb(30, 30, 30)');
   assert.equal(shell.values.get('--phone-ink'),'#f4f4f4');
+  scroll.scrollTop=30;listeners.scroll();
+  assert(shell.attributes.has('data-phone-scrolled'));
+  assert(!shell.attributes.has('data-phone-detail'));
+  detail=surface;app.observers[0].callback();
+  assert(shell.attributes.has('data-phone-detail'));
+  detail=null;app.observers[0].callback();
+  assert(!shell.attributes.has('data-phone-detail'));
+  scroll.scrollTop=0;listeners.scroll();
+  assert(!shell.attributes.has('data-phone-scrolled'));
   frame.listeners.load();
   assert.equal(app.observers[0].disconnected,true);
 });

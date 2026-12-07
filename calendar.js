@@ -157,7 +157,6 @@ function calCategoryButtons(){
   if (typeof PinmapCategories === 'undefined') return '';
   const ids = new Set(calDueList().map(e => calCatOf(e).id));
   const cats = PinmapCategories.all.filter(c => ids.has(c.id));
-  if (!cats.length) return '';
   if (calCat && !ids.has(calCat)) calCat = '';
   const chip = (id, label, iconHtml) => `<button type="button" class="calcat${calCat === id ? ' on' : ''}" data-calcat="${id}" aria-pressed="${calCat === id}">${iconHtml}<span>${esc(label)}</span></button>`;
   return `<div class="calcats" role="group" aria-label="카테고리별 일정">${chip('', '전체', `<img class="pm-category-icon" src="img/category/all-${calCat === '' ? 'active' : 'inactive'}.svg?v=20261127d" width="24" height="24" alt="" aria-hidden="true">`)}${cats.map(c => chip(c.id, c.label, PinmapCategories.icon(c.id, calCat === c.id))).join('')}</div>`;
@@ -175,6 +174,7 @@ function calRow(x){
 }
 
 pages.calendar = function(){
+  const categoryButtons = calCategoryButtons();
   const y = calMonth.getFullYear(), m = calMonth.getMonth();
   const first = calWeekOffset(new Date(y, m, 1)), last = new Date(y, m + 1, 0).getDate();
   const dueByDay = {};
@@ -217,7 +217,7 @@ pages.calendar = function(){
     return `<div class="calyr"><b>${year}년</b>${buttons.join('')}</div>`;
   }).join('');
   return `<div class="calfhead">${back}<h1>캘린더</h1></div>` + `
-    ${calCategoryButtons()}
+    ${categoryButtons}
     <section class="calbox">${bg}
       <div class="calhead">
         <button class="caltitle" data-calpick aria-expanded="${calPick}" aria-controls="cal-month-picker" aria-haspopup="dialog" aria-label="다른 달로 이동"><span>${y}년 ${m + 1}월${icon('chevron')}</span></button>

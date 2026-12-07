@@ -26,20 +26,26 @@ test('custom collection icons and purchase links survive account settings withou
 test('home widget placements validate order and migrate older pins to the end',()=>{
   assert.deepEqual(State.normalize({}).settings.pinnedHomeWidgets,[]);
   assert.deepEqual(State.normalize({settings:{homeWidgets:['featured','calendar']}}).settings.pinnedHomeWidgets,[]);
-  const settings={pinnedHomeWidgets:['folders',{id:'places',slot:'calendar'},'unknown','folders',null,{id:'favorites',slot:'invalid'}]};
+  const settings={pinnedHomeWidgets:['folders',{id:'places',slot:'calendar'},'unknown','places',null,{id:'favorites',slot:'invalid'}]};
   assert.deepEqual(State.normalize({settings}).settings.pinnedHomeWidgets,
-    [{id:'folders',slot:'end'},{id:'places',slot:'calendar'},{id:'favorites',slot:'end'}]);
+    [{id:'places',slot:'calendar'},{id:'favorites',slot:'end'}]);
   assert.deepEqual(State.normalize({settings:{pinnedHomeWidgets:[]}}).settings.pinnedHomeWidgets,[]);
   const mixed=[{id:'calendar',slot:'featured',isDefault:true},{id:'calendar',slot:'recent'},{id:'favorites',slot:'end',isDefault:true}];
-  assert.deepEqual(State.normalizeHomeWidgets(mixed),mixed.slice(0,2));
+  assert.deepEqual(State.normalizeHomeWidgets(mixed),[{...mixed[0],slot:'calendar'},mixed[1]]);
   assert.deepEqual(State.normalizeHomeWidgets(['photo-stack',{id:'deadline-stack',slot:'calendar'}]),
-    [{id:'photo-stack',slot:'end'},{id:'deadline-stack',slot:'calendar'}]);
+    [{id:'favorites',slot:'end'},{id:'deadline-stack',slot:'calendar'}]);
   assert.deepEqual(State.normalizeHomeWidgets([{id:'places-wide',slot:'featured'},'places','calendar-compact','calendar']),
-    [{id:'places-wide',slot:'featured'},{id:'places',slot:'end'},{id:'calendar',slot:'end'}]);
+    [{id:'places-wide',slot:'calendar'},{id:'places',slot:'end'},{id:'calendar',slot:'end'}]);
   assert.deepEqual(State.normalizeHomeWidgets(['categories',{id:'calendar-wide',slot:'categories'},{id:'categories',slot:'end',isDefault:true}]),
     [{id:'calendar-wide',slot:'categories'},{id:'categories',slot:'end',isDefault:true}]);
   assert.deepEqual(State.normalizeHomeWidgets([{id:'deadlines',slot:'featured'},'calendar',{id:'deadlines',slot:'end',isDefault:true}]),
-    [{id:'calendar',slot:'featured'},{id:'deadlines',slot:'end',isDefault:true}]);
+    [{id:'calendar',slot:'calendar'},{id:'deadlines',slot:'end',isDefault:true}]);
+  assert.deepEqual(State.normalizeHomeWidgets([{id:'featured',slot:'end',isDefault:true},
+    {id:'places',slot:'calendar'},{id:'photo-stack',slot:'featured'},'favorites']),
+    [{id:'favorites',slot:'calendar'},{id:'places',slot:'calendar'}]);
+  assert.deepEqual(State.normalizeHomeWidgets([{id:'places',slot:'end',column:'right'},
+    {id:'calendar-wide',slot:'end',column:'right'},{id:'calendar',slot:'recent',column:'invalid'}]),
+    [{id:'places',slot:'end',column:'right'},{id:'calendar-wide',slot:'end'},{id:'calendar',slot:'recent'}]);
   assert.deepEqual(State.normalize({}).settings.hiddenHomeWidgets,[]);
   assert.deepEqual(State.normalize({settings:{hiddenHomeWidgets:['featured','calendar','calendar','end','places','recent']}}).settings.hiddenHomeWidgets,['calendar','recent']);
 });

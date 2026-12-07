@@ -1,5 +1,5 @@
 (() => {
-  // Show the transparent mockup glyphs in their existing reserved space.
+  // Keep the mockup glyphs in their existing reserved space.
   const showStatus = true;
   let frame = document.querySelector('[data-phone-viewport]');
   const standalone = document.body.matches('.legal-page,.billing-checkout-page');
@@ -28,14 +28,30 @@
   addEventListener('resize', fit);
   window.visualViewport?.addEventListener('resize', fit);
   const app = frame.querySelector('.phone-frame');
-  if (!app) return;
+  const reflectScroll = top => {
+    if (top > 0) frame.setAttribute('data-phone-scrolled', '');
+    else frame.removeAttribute('data-phone-scrolled');
+  };
+  if (!app) {
+    const content = frame.querySelector('.phone-document');
+    if (content) {
+      const syncScroll = () => reflectScroll(content.scrollTop);
+      content.addEventListener('scroll', syncScroll, {passive:true});
+      syncScroll();
+    }
+    return;
+  }
   let observer, scheduled = false;
+  let stopScroll = () => {};
   const syncSurface = () => {
     scheduled = false;
     const doc = app.contentDocument;
     if (!doc?.body) return;
     const view = doc.defaultView;
-    let surface = doc.querySelector('.live-map,.dt') || doc.body;
+    const detail = doc.querySelector('.dt');
+    if (detail) frame.setAttribute('data-phone-detail', '');
+    else frame.removeAttribute('data-phone-detail');
+    let surface = detail || doc.querySelector('.live-map') || doc.body;
     let background;
     for (; surface; surface = surface.parentElement) {
       const color = view.getComputedStyle(surface).backgroundColor;
@@ -53,12 +69,18 @@
   };
   app.addEventListener('load', () => {
     observer?.disconnect();
+    stopScroll();
+    reflectScroll(0);
     const doc = app.contentDocument;
     if (!doc?.body) return;
     doc.documentElement.setAttribute('data-phone-status', '');
     observer = new MutationObserver(scheduleSurface);
     observer.observe(doc.body, {childList:true, subtree:true});
     observer.observe(doc.documentElement, {attributes:true, attributeFilter:['data-theme']});
+    const syncScroll = () => reflectScroll(doc.scrollingElement?.scrollTop);
+    doc.addEventListener('scroll', syncScroll, {passive:true});
+    stopScroll = () => doc.removeEventListener('scroll', syncScroll);
+    syncScroll();
     syncSurface();
   });
 })();
