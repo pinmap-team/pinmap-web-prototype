@@ -116,7 +116,7 @@
     fillEmail();
     main.setAttribute('aria-busy','false');
   }
-  function enterApp() {try {sessionStorage.removeItem(pendingKey);} catch {} location.replace(window.PinmapNative?.appUrl || 'index.html'); }
+  function enterApp() {window.PinmapStartupSplash?.complete?.(); try {sessionStorage.removeItem(pendingKey);} catch {} location.replace(window.PinmapNative?.appUrl || 'index.html'); }
   function loading(value) {
     busy = value; main.setAttribute('aria-busy', String(value));
     main.querySelectorAll('button').forEach(button => {button.disabled = value;});
@@ -128,9 +128,7 @@
     content.innerHTML=`${retry?'<header class="auth-form-header"><a class="auth-back" href="index.html" aria-label="시작 화면으로 돌아가기"><svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="m14 6-6 6 6 6"/></svg></a><h1>연결 확인</h1></header>':''}<div class="auth-connection">${retry?'':'<span class="pm-spinner" aria-hidden="true"></span>'}<header class="auth-heading" role="status" aria-live="polite"><h1>${retry?'연결을 확인해 주세요':'잠시 연결을<br>기다려 주세요'}</h1></header>${retry?'<button class="filled auth-submit auth-submit-wide" data-auth="retry">다시 연결하기</button><a class="auth-home" href="index.html">시작 화면으로 돌아가기</a>':''}</div>`;
   }
   async function boot() {
-    const introEntry = !accountDeleted && !callbackError && !recovering && !resumeVerification && !params.has('code') && !fragment.has('access_token');
-    if (introEntry) { main.dataset.screen = 'intro'; main.setAttribute('aria-busy','true'); }
-    else connectionScreen();
+    connectionScreen();
     try {
       client = await PinmapAuth.ready();
       unsubscribe?.();
