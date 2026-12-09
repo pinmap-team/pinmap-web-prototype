@@ -8,6 +8,14 @@
   const app = document.getElementById('app');
   if (!frame && !auth && !app) return;
   const handoffKey = 'pinmap.startup.handoff.v1';
+  const shownKey = 'pinmap.startup.shown.v1';
+  const markShown = () => { try { sessionStorage.setItem(shownKey, '1'); } catch {} };
+  try {
+    if (sessionStorage.getItem(shownKey) === '1') {
+      window.PinmapStartupSplash = {ready(){}, complete:markShown};
+      return;
+    }
+  } catch {}
   const now = Date.now();
   let started = now;
   try {
@@ -33,6 +41,7 @@
     clearTimeout(delay); clearTimeout(fallback);
     observer?.disconnect();
     splash.remove();
+    markShown();
     if (guarded) guarded.inert = wasInert;
     window.removeEventListener('pinmap:startup-ready', ready);
     window.removeEventListener('pagehide', handoff);
@@ -48,7 +57,7 @@
   };
   // Broken scripts/network must never strand the user behind the splash.
   const fallback = setTimeout(finish, Math.max(0, 5000 - (Date.now() - started)));
-  window.PinmapStartupSplash = {ready};
+  window.PinmapStartupSplash = {ready, complete:markShown};
   window.addEventListener('pinmap:startup-ready', ready);
   window.addEventListener('pagehide', handoff);
   window.addEventListener('pageshow', event => { if (event.persisted) finish(); });

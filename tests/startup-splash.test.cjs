@@ -28,7 +28,8 @@ test('ready account waits only for the short launch frame, then restores access'
   s.window.PinmapStartupSplash.ready();s.window.PinmapStartupSplash.ready();
   s.advance(899);assert.equal(s.removed,false);s.advance(1);
   assert.equal(s.removed,true);assert.equal(s.guarded.inert,false);
-  assert.equal(s.storage.size,0);
+  assert.equal(s.storage.get('pinmap.startup.shown.v1'),'1');
+  assert.equal(s.storage.has('pinmap.startup.handoff.v1'),false);
 });
 test('slow or failed boot always releases the screen after five seconds',()=>{
   const s=launch({auth:true,storageBlocked:true});
@@ -47,4 +48,15 @@ test('root to auth redirect carries elapsed time rather than showing a second de
 test('inner iframe never draws a duplicate splash and back-cache restores without an overlay',()=>{
   const inner=launch({framed:true});assert.equal(inner.appended,0);
   const s=launch();s.events.pageshow({persisted:true});assert.equal(s.removed,true);assert.equal(s.guarded.inert,false);
+});
+
+test('a completed launch is never repeated after login, refresh or another app document',()=>{
+  const login=launch({auth:true});login.readyAuth();login.advance(900);
+  const app=launch({storage:login.storage,now:50000});assert.equal(app.appended,0);
+  const refreshed=launch({auth:true,storage:login.storage,now:100000});assert.equal(refreshed.appended,0);
+  const newSession=launch({now:100000});assert.equal(newSession.appended,1);
+});
+test('fast successful login marks launch complete before navigating to the app',()=>{
+  const login=launch({auth:true});login.window.PinmapStartupSplash.complete();login.events.pagehide();
+  const app=launch({storage:login.storage,now:10100});assert.equal(app.appended,0);
 });
