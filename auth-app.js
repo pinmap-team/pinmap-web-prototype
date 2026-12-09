@@ -81,6 +81,9 @@ if (PM_ENV.requiresAuth) (() => {
     document.getElementById('auth-gate')?.remove();
     document.documentElement.classList.remove('auth-pending');
     app.inert = false; render(); maybeStartOnboarding();
+    // Only the host frame owns the browser splash; native launches use this window.
+    try { (window.parent?.PinmapStartupSplash || window.PinmapStartupSplash)?.ready(); }
+    catch { window.PinmapStartupSplash?.ready(); }
   }
   // Account identity is read by the common account page, never copied to demo settings.
   const logout = async () => {
