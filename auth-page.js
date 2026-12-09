@@ -129,7 +129,6 @@
   }
   async function boot() {
     const introEntry = !accountDeleted && !callbackError && !recovering && !resumeVerification && !params.has('code') && !fragment.has('access_token');
-    const introStartedAt = Date.now();
     if (introEntry) { main.dataset.screen = 'intro'; main.setAttribute('aria-busy','true'); }
     else connectionScreen();
     try {
@@ -166,7 +165,6 @@
       }
       if (params.has('code') || fragment.has('access_token')) {render('signin'); notice('인증 링크를 확인하지 못했어요. 이메일에서 인증을 마쳤다면 가입한 이메일과 비밀번호로 로그인해 주세요.',true);} else {
         const next = accountDeleted ? 'welcome' : resumeVerification ? 'verify' : mode;
-        if (next === 'welcome' && introEntry) await new Promise(resolve => setTimeout(resolve, Math.max(0, 1400 - (Date.now() - introStartedAt))));
         render(next);
         if (accountDeleted) notice(params.get('cacheCleanup')==='manual' ? '회원 탈퇴가 완료됐어요. 이 기기의 임시 자료는 앱 또는 브라우저의 저장공간에서 정리해 주세요.' : '회원 탈퇴가 완료됐어요.');
       }
