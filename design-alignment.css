@@ -4702,9 +4702,11 @@ html body .cx-detail.is-edit-mode .cx-stop{grid-template-columns:minmax(0,1fr) 3
 html body .cx-detail.is-edit-mode .cx-stop>.cx-grip{grid-column:3;grid-row:1;align-self:center;width:32px;margin:0}
 html body .cx-detail .cx-stop-copy>.cx-chips-top{margin:0}
 
-/* User-requested black launch surface + the existing white wordmark in both themes. */
-.pm-startup-splash{position:fixed;inset:0;z-index:999;display:grid;place-items:center;background:#000;color:var(--text-on-image);overflow:hidden;touch-action:none}
+/* Launch surface follows the existing authentication screen palette. */
+.pm-startup-splash{position:fixed;inset:0;z-index:999;display:grid;place-items:center;background:var(--color-primary);color:var(--text-on-image);overflow:hidden;touch-action:none}
 .phone-mockup>.pm-startup-splash{position:absolute}
 .pm-startup-logo{display:block;width:184px;max-width:calc(100% - 2 * var(--space-2xl));aspect-ratio:280/87;background:currentColor;-webkit-mask:url("img/pinmap-wordmark.png") center/contain no-repeat;mask:url("img/pinmap-wordmark.png") center/contain no-repeat}
 
 .phone-mockup:has(>.pm-startup-splash){--phone-ink:var(--text-on-image)!important}
+
+html[data-theme="dark"] .pm-startup-splash{background:var(--color-neutral)}
