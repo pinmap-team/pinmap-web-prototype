@@ -251,7 +251,7 @@ detail = function(){
       <button type="button" class="dt-sheet-handle" data-action="dtsheettoggle" aria-label="상세 정보 펼치기" aria-controls="detail-info" aria-expanded="false"><span aria-hidden="true"></span></button>
       ${x.desc ? x.source === '직접 추가' || x.aiSummary === false
         ? `<section class="dtsum" data-dtsum><h2>${icon('spark')}장소 설명</h2>${dtSummaryBody(x.desc)}</section>`
-        : `<section class="dtsum dtai-review" data-dtai-summary><h2 class="dtai">${dtAiSparkIcon()}<span class="dtai-title">AI 컨텐츠 요약</span></h2>${dtAiSummaryBody(x)}</section>` : ''}
+        : `<section class="dtsum dtai-review" data-dtai-summary><h2 class="dtai">${dtAiSparkIcon()}<span class="dtai-title">AI 콘텐츠요약</span></h2>${dtAiSummaryBody(x)}</section>` : ''}
       ${dtPurchaseInfo(x)}
       ${extractionInfo}
       ${eventInfo}
@@ -618,9 +618,9 @@ document.addEventListener('click', event => {
 /* 직접 추가한 장소 설명은 첫 문장을 접힌 상태로 보여 줍니다. */
 // AI 요약에는 사용자가 지정한 세 개의 선형 별을 사용해요.
 // 2026-11-27: AI 컨텐츠 요약 아이콘은 Figma 'Icon / spark / accent' Color=Gradient(Pinmap/gradients/accent)
-// 2026-11-30: 민트가 더 오래 유지되도록 별 아이콘만 그라데이션 중간 정지점을 둔다.
+// 2026-12-28: AI 아이콘 그라디언트는 Figma 'Pinmap/gradients/ai'(#47FFB0→#23E5D2, 131°). 끝점은 Figma 그라디언트 방향 그대로(--gradient-ai).
 function dtAiSparkIcon(){
-  return `<svg class="icon dtai-spark" viewBox="0 0 24 24" aria-hidden="true"><defs><linearGradient id="dtai-spark-gradient" x1="2.8501" y1="12" x2="21.1499" y2="12" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#5EE5C4"/><stop offset="0.55" stop-color="#5EE5C4"/><stop offset="1" stop-color="#5AB5F5"/></linearGradient></defs><path d="M 11.081,4.9948 C 11.427,4.1867 12.573,4.1867 12.919,4.9948 L 14.587,8.8874 C 14.689,9.1234 14.877,9.3114 15.113,9.4126 L 19.005,11.0809 C 19.813,11.4272 19.813,12.5728 19.005,12.9191 L 15.113,14.5874 C 14.877,14.6886 14.689,14.8766 14.587,15.1126 L 12.919,19.0052 C 12.573,19.8133 11.427,19.8133 11.081,19.0052 L 9.413,15.1126 C 9.311,14.8766 9.123,14.6886 8.887,14.5874 L 4.995,12.9191 C 4.187,12.5728 4.187,11.4272 4.995,11.0809 L 8.887,9.4126 C 9.123,9.3114 9.311,9.1234 9.413,8.8874 L 11.081,4.9948"/></svg>`;
+  return `<svg class="icon dtai-spark" viewBox="0 0 24 24" aria-hidden="true"><defs><linearGradient id="dtai-spark-gradient" x1="0" y1="0.0633" x2="1" y2="0.9367" gradientUnits="objectBoundingBox"><stop offset="0" stop-color="#47FFB0"/><stop offset="1" stop-color="#23E5D2"/></linearGradient></defs><path d="M 11.081,4.9948 C 11.427,4.1867 12.573,4.1867 12.919,4.9948 L 14.587,8.8874 C 14.689,9.1234 14.877,9.3114 15.113,9.4126 L 19.005,11.0809 C 19.813,11.4272 19.813,12.5728 19.005,12.9191 L 15.113,14.5874 C 14.877,14.6886 14.689,14.8766 14.587,15.1126 L 12.919,19.0052 C 12.573,19.8133 11.427,19.8133 11.081,19.0052 L 9.413,15.1126 C 9.311,14.8766 9.123,14.6886 8.887,14.5874 L 4.995,12.9191 C 4.187,12.5728 4.187,11.4272 4.995,11.0809 L 8.887,9.4126 C 9.123,9.3114 9.311,9.1234 9.413,8.8874 L 11.081,4.9948"/></svg>`;
 }
 function dtSummaryBody(text){
   const all = String(text || '').trim();
@@ -630,9 +630,7 @@ function dtSummaryBody(text){
 }
 function dtAiSummaryBody(item){
   const title=String(item.title||'저장한 콘텐츠').trim(), body=String(item.desc||'').trim();
-  const heading=String(item.summaryTitle||'').trim();
-  const normalize=value=>value.normalize('NFKC').toLowerCase().replace(/[^\p{L}\p{N}]/gu,'');
-  const keyline=heading&&normalize(heading)!==normalize(title)?`<strong class="dtai-keyline" title="${esc(heading)}">${esc(heading)}</strong>`:'';
+  // 2026-12-28: 한 줄 요약 제목(summaryTitle)은 카드에 표시하지 않아요. 설명이 바로 이어져요.
   const keywords=[...(Array.isArray(item.keywords)?item.keywords:[]),item.category]
     .filter(value=>typeof value==='string').map(value=>value.normalize('NFKC').trim().replace(/\s+/g,' '))
     .filter(value=>value.length>=2&&value.length<=24&&!['분류보류','기타','미분류'].includes(value));
@@ -647,7 +645,7 @@ function dtAiSummaryBody(item){
     const value=typeof word==='string'?word.trim():'';
     if(value.length>=2&&value.length<=24&&!['기타','분류보류'].includes(value)&&!tags.includes(value))tags.push(value);
   }
-  return `${keyline}<p class="dtai-body" id="dtai-summary-text">${esc(body)}</p><button type="button" class="dtai-summary-toggle" data-dtai-summary-toggle aria-controls="dtai-summary-text" aria-expanded="false" hidden>더보기</button><div class="dtai-tags" aria-label="콘텐츠 키워드">${tags.map(tag=>`<span class="dtai-tag">${esc(tag)}</span>`).join('')}</div>`;
+  return `<p class="dtai-body" id="dtai-summary-text">${esc(body)}</p><button type="button" class="dtai-summary-toggle" data-dtai-summary-toggle aria-controls="dtai-summary-text" aria-expanded="false" hidden>더보기</button><div class="dtai-tags" aria-label="콘텐츠 키워드">${tags.map(tag=>`<span class="dtai-tag">${esc(tag)}</span>`).join('')}</div>`;
 }
 function dtFitSummaries(){
   document.querySelectorAll('[data-dtai-summary]').forEach(box=>{

@@ -17,7 +17,7 @@
         <button class="dl-transport" id="dl-transport" type="button" hidden aria-label="일시정지" data-state="pause"><svg class="dl-pause-icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="6" y="5" width="4" height="14" rx="1"/><rect x="14" y="5" width="4" height="14" rx="1"/></svg><svg class="dl-play-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.5v13l10-6.5z"/></svg></button>
         <button class="dl-close" id="dl-close" type="button" aria-label="진행창 접기"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2.25" aria-hidden="true"><path d="M6 18 18 6M6 6l12 12"/></svg></button></div>
       <div class="dl-bar" role="progressbar" aria-label="링크 처리 진행률" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><span class="dl-bar-fill" id="dl-bar-fill"></span></div>
-      <ul class="dl-list"></ul><p class="dl-error" role="alert" hidden></p>
+      <ul class="dl-list"></ul><p class="dl-error" role="alert" hidden></p><p class="dl-bg-hint" hidden>앱 안의 다른 곳을 눌러도 저장은 계속 진행돼요.</p>
     </div></div></div>      <button class="dl-input-close" type="button" aria-label="입력창 닫기"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" aria-hidden="true"><path d="M5 5 19 19M19 5 5 19"/></svg></button>
 <button class="dl-ring" id="dl-ring" type="button" aria-label="진행창 펼치기" tabindex="-1">
       <svg class="dl-ring-svg" viewBox="0 0 64 64" aria-hidden="true"><circle class="dl-ring-track" cx="32" cy="32" r="26"/><circle class="dl-ring-prog" id="dl-ring-prog" cx="32" cy="32" r="26" pathLength="100"/></svg>
@@ -440,6 +440,8 @@
     }
     const done = state.phase === 'done' && (state.kind === 'single' || state.saved > 0);
     win.classList.toggle('is-success', done);
+    // 2026-12-28: 링크 1개 저장 창은 스피너·'링크 1 / 분석 중' 줄 없이 진행 막대와 안내만 보여요.
+    win.classList.toggle('is-single', state.kind === 'single');
     const processed = Math.min(state.total, state.processed);
     const percent = window.PinmapContentProgress.percent(state);
     const subject = state.source === 'capture' ? '캡처' : '링크';
@@ -460,6 +462,8 @@
     ring.classList.toggle('is-done', done);
     successCheck.dataset.state = done && win.classList.contains('is-min-settled') ? 'in' : 'out';
     const error = get('.dl-error'); error.hidden = !state.error; error.textContent = state.error || '';
+    // 2026-12-28: 진행 중에는 다른 화면으로 가도 저장이 이어진다고 알려줘요.
+    get('.dl-bg-hint').hidden = state.phase !== 'running';
     const controllable = state.kind === 'single' || state.kind === 'batch';
     const transport = get('.dl-transport');
     transport.hidden = !controllable || state.phase === 'done';

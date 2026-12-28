@@ -4492,3 +4492,34 @@ Figma의 colors/accent 변수(VariableID:1393:207), 선택 카드·관심 키워
 - 카드 하단 안내 문장(notes)은 표시하지 않는다.
 - 추출 글은 `dtCleanText`로 이모지·원문자·글머리 점 제거, 한 글자씩 띄운 한글 붙임.
 - 날짜가 든 시간 문구는 달력 줄 하나에 날짜별 줄바꿈.
+
+## 2026-12-28 (오후 3)
+- 홈 캘린더 위젯 시각 여백 위아래 약 20px(`.calw>.hwhead` margin-top -6px, 위젯 padding-bottom 14px, 마지막 일정 줄 margin-bottom -5px).
+
+## 2026-12-28 (오후 4) · 캘린더 카테고리 글래스 칩
+- 참고: Skiron UI 'Glass pill · Mint'. 민트는 `--color-accent-strong`.
+- 라이트: 흰 78%→42% 그라데이션 + 민트 10%, 테두리 흰 70%, 안쪽 위 하이라이트, 0.5px 외곽 헤어라인, 그림자 0 10px 30px -14px.
+- 선택: 민트 26% 틴트, 민트 55% 테두리, 민트 28% 링, 민트 글로우. 다크 선택은 민트 18%, 밝은 아이콘(-active-dark.svg).
+- 이전 흰 85% 테두리 방식(오전)은 이 규칙으로 덮어씀.
+
+## 2026-12-28 (오후 5) · AI 그라디언트
+- `--gradient-ai`: 131deg, #47FFB0 3% → #23E5D2 97%. Figma Variables `gradients/ai-start`·`gradients/ai-end`·`gradients/ai-angle`, Style `Pinmap/gradients/ai`.
+- SVG 아이콘은 objectBoundingBox 기준 x1=0 y1=0.0633 → x2=1 y2=0.9367(Figma 그라디언트 끝점 그대로).
+- AI 콘텐츠요약 제목: text-primary, weight-bold. 키워드 배지 rounded-md. 설명 글 color-mix(text-primary 50%, text-secondary).
+
+## 2026-12-28 (오후 6)
+- 캘린더 칩: `[data-calcat]`별 아이콘 margin·translate, 글자 translate, padding-right 보정(캡처 실측값). 아이콘을 바꾸면 다시 재서 갱신.
+- 요금제 페이지: 세로 flex + 100svh, 하단 안내 첫 줄에 margin-top:auto. 구독 버튼 margin-top 4px.
+- 링크 분석 진행 원 `.dl-ring-prog` = `--color-accent-strong`.
+- 정렬 캡처는 Pretendard를 실제로 불러온 상태에서 잰다(웹폰트가 안 뜨면 글자 위치가 달라짐).
+
+## 2026-12-28 (오후 7)
+- 링크 저장 진행창 `.dl-bg-hint`: body-sm, stage-muted, 목록 아래 4px. phase가 running일 때만 표시.
+
+## 2026-12-28 (오후 8)
+- 링크 저장 진행창: 단일 링크(`.dl-card.is-single`)는 목록 숨김. 진행 막대 `.dl-bar-fill` = `--gradient-accent-strong`.
+
+## 2026-12-28 (오후 9)
+- 컬렉션 섹션 제목·정렬·선택 글자: body-sm, regular, text-secondary, letter-spacing -0.01em.
+- 컬렉션 카드 별 translate .84px -.05px(캡처 실측).
+- 링크 저장 창 안내 margin 16px 8px 8px.

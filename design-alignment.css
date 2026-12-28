@@ -4726,9 +4726,9 @@ html body .dt-events li p.dt-event-note{display:block}
 /* 별: 캡처 기준 약 0.45px 왼쪽 → 오른쪽으로 0.5px (선·칠 별 모두) */
 html body .dt.dt-photo .dttop .dtfavorite.lm-heart-motion :is(.pm-star-line,.pm-star-fill){translate:.96px -.3px}
 /* 2026-12-28 · 홈 캘린더 위젯: 위 여백(카드 위 → '12월 일정' 글자)을 절반으로, 아래 여백(마지막 줄 → 카드 아래)도 같은 길이로 */
-html body .calw>.hwhead{margin-top:-13px}
-html body .home-widget-flow .hwidget.calw,html body .hwidget.calw{padding-bottom:7px!important}
-html body .hwidget.calw .calnext>.cnrow:last-child{margin-bottom:-7px}
+html body .calw>.hwhead{margin-top:-6px}
+html body .home-widget-flow .hwidget.calw,html body .hwidget.calw{padding-bottom:14px!important}
+html body .hwidget.calw .calnext>.cnrow:last-child{margin-bottom:-5px}
 /* 2026-12-28 · 요금제 및 결제: '월간 결제' 배지 좌우 여백 ↑, 아래 안내 두 줄(결제창 안내·차감 안내) 같은 글꼴·크기·색으로 */
 html body .billing-cycle-pill{padding:4px var(--space-md)}
 html body .billingpage .billing-note,html body .billingpage #billing-message,html body .billingpage .billing-caption{margin:0;font:var(--type-body-sm);color:var(--color-secondary);text-align:left;word-break:keep-all}
@@ -4820,3 +4820,99 @@ html body .dt-events .dt-event-tip::before{content:"";position:absolute;top:-5px
 html body .dt-events .dt-event-tip[hidden]{display:none}
 html body .dt-events li p>span{min-width:0;word-break:keep-all;overflow-wrap:break-word}
 html body .dt-events,html body .dt-events ul,html body .dt-events li{overflow:visible}
+/* 2026-12-28: 캘린더 카테고리 칩 글래스모피즘 재작업(Skiron UI 'Glass pill · Mint' 참고).
+   흰 테두리를 진하게 두지 않고, 반투명 흰 그라데이션 + 옅은 민트 틴트 + 위쪽 안쪽 하이라이트 + 부드러운 그림자로 유리 느낌을 내요.
+   선택 칩은 민트 틴트를 올리고 민트 테두리·링·민트 글로우를 줘요. */
+html body .calcats{padding-bottom:var(--space-md);margin-bottom:var(--space-xs)}
+html body .calcats .calcat{position:relative;isolation:isolate;overflow:hidden;border:1px solid rgba(255,255,255,.7);background:linear-gradient(180deg,rgba(255,255,255,.78) 0%,rgba(255,255,255,.42) 100%),color-mix(in srgb,var(--color-accent-strong) 10%,transparent);-webkit-backdrop-filter:blur(14px) saturate(1.2);backdrop-filter:blur(14px) saturate(1.2);box-shadow:inset 0 1px 0 rgba(255,255,255,.95),0 0 0 .5px rgba(17,17,17,.06),0 10px 30px -14px rgba(0,0,0,.28);color:var(--color-on-surface);transition:transform .22s cubic-bezier(.34,1.56,.64,1),border-color .2s,box-shadow .28s cubic-bezier(.22,1,.36,1),background .2s;-webkit-tap-highlight-color:transparent}
+html body .calcats .calcat::before{content:"";position:absolute;inset:0 0 50% 0;z-index:-1;border-radius:inherit;background:linear-gradient(180deg,rgba(255,255,255,.55),rgba(255,255,255,0));pointer-events:none}
+html body .calcats .calcat.on{border-color:color-mix(in srgb,var(--color-accent-strong) 55%,transparent);background:linear-gradient(180deg,rgba(255,255,255,.6) 0%,rgba(255,255,255,.2) 100%),color-mix(in srgb,var(--color-accent-strong) 26%,transparent);box-shadow:inset 0 1px 0 rgba(255,255,255,.9),0 0 0 1px color-mix(in srgb,var(--color-accent-strong) 28%,transparent),0 8px 22px -10px color-mix(in srgb,var(--color-accent-strong) 55%,transparent)}
+html body .calcats .calcat:active{transform:scale(.97);transition-duration:.09s}
+html body .calcats .calcat:focus-visible{outline:2px solid var(--color-accent-strong);outline-offset:3px}
+html[data-theme="dark"] body .calcats .calcat{border-color:rgba(255,255,255,.14);background:linear-gradient(180deg,rgba(255,255,255,.11) 0%,rgba(255,255,255,.04) 100%),color-mix(in srgb,var(--color-accent-strong) 10%,transparent);box-shadow:inset 0 1px 0 rgba(255,255,255,.2),0 10px 30px -14px rgba(0,0,0,.6);color:var(--color-on-surface)}
+html[data-theme="dark"] body .calcats .calcat::before{background:linear-gradient(180deg,rgba(255,255,255,.08),rgba(255,255,255,0))}
+html[data-theme="dark"] body .calcats .calcat.on{border-color:color-mix(in srgb,var(--color-accent-strong) 55%,transparent);background:linear-gradient(180deg,rgba(255,255,255,.16) 0%,rgba(255,255,255,.06) 100%),color-mix(in srgb,var(--color-accent-strong) 18%,transparent);box-shadow:inset 0 1px 0 rgba(255,255,255,.28),0 0 0 1px color-mix(in srgb,var(--color-accent-strong) 28%,transparent),0 8px 22px -10px color-mix(in srgb,var(--color-accent-strong) 45%,transparent);color:var(--color-on-surface)}
+@supports not ((backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px))){html body .calcats .calcat{background:var(--color-surface)}html body .calcats .calcat.on{background:var(--color-accent)}}
+html[data-theme="dark"] body .calcats .calcat.on img.pm-category-icon[src*="/activity-active.svg"]{content:url("img/category/activity-active-dark.svg")}
+html[data-theme="dark"] body .calcats .calcat.on img.pm-category-icon[src*="/all-active.svg"]{content:url("img/category/all-active-dark.svg")}
+html[data-theme="dark"] body .calcats .calcat.on img.pm-category-icon[src*="/beauty-active.svg"]{content:url("img/category/beauty-active-dark.svg")}
+html[data-theme="dark"] body .calcats .calcat.on img.pm-category-icon[src*="/cafe-active.svg"]{content:url("img/category/cafe-active-dark.svg")}
+html[data-theme="dark"] body .calcats .calcat.on img.pm-category-icon[src*="/career-active.svg"]{content:url("img/category/career-active-dark.svg")}
+html[data-theme="dark"] body .calcats .calcat.on img.pm-category-icon[src*="/creative-active.svg"]{content:url("img/category/creative-active-dark.svg")}
+html[data-theme="dark"] body .calcats .calcat.on img.pm-category-icon[src*="/exhibition-active.svg"]{content:url("img/category/exhibition-active-dark.svg")}
+html[data-theme="dark"] body .calcats .calcat.on img.pm-category-icon[src*="/family-active.svg"]{content:url("img/category/family-active-dark.svg")}
+html[data-theme="dark"] body .calcats .calcat.on img.pm-category-icon[src*="/fashion-active.svg"]{content:url("img/category/fashion-active-dark.svg")}
+html[data-theme="dark"] body .calcats .calcat.on img.pm-category-icon[src*="/festival-active.svg"]{content:url("img/category/festival-active-dark.svg")}
+html[data-theme="dark"] body .calcats .calcat.on img.pm-category-icon[src*="/finance-active.svg"]{content:url("img/category/finance-active-dark.svg")}
+html[data-theme="dark"] body .calcats .calcat.on img.pm-category-icon[src*="/fitness-active.svg"]{content:url("img/category/fitness-active-dark.svg")}
+html[data-theme="dark"] body .calcats .calcat.on img.pm-category-icon[src*="/food-active.svg"]{content:url("img/category/food-active-dark.svg")}
+html[data-theme="dark"] body .calcats .calcat.on img.pm-category-icon[src*="/humor-active.svg"]{content:url("img/category/humor-active-dark.svg")}
+html[data-theme="dark"] body .calcats .calcat.on img.pm-category-icon[src*="/interior-active.svg"]{content:url("img/category/interior-active-dark.svg")}
+html[data-theme="dark"] body .calcats .calcat.on img.pm-category-icon[src*="/learning-active.svg"]{content:url("img/category/learning-active-dark.svg")}
+html[data-theme="dark"] body .calcats .calcat.on img.pm-category-icon[src*="/life-active.svg"]{content:url("img/category/life-active-dark.svg")}
+html[data-theme="dark"] body .calcats .calcat.on img.pm-category-icon[src*="/media-active.svg"]{content:url("img/category/media-active-dark.svg")}
+html[data-theme="dark"] body .calcats .calcat.on img.pm-category-icon[src*="/nature-active.svg"]{content:url("img/category/nature-active-dark.svg")}
+html[data-theme="dark"] body .calcats .calcat.on img.pm-category-icon[src*="/other-active.svg"]{content:url("img/category/other-active-dark.svg")}
+html[data-theme="dark"] body .calcats .calcat.on img.pm-category-icon[src*="/pets-active.svg"]{content:url("img/category/pets-active-dark.svg")}
+html[data-theme="dark"] body .calcats .calcat.on img.pm-category-icon[src*="/recipe-active.svg"]{content:url("img/category/recipe-active-dark.svg")}
+html[data-theme="dark"] body .calcats .calcat.on img.pm-category-icon[src*="/stay-active.svg"]{content:url("img/category/stay-active-dark.svg")}
+html[data-theme="dark"] body .calcats .calcat.on img.pm-category-icon[src*="/tech-active.svg"]{content:url("img/category/tech-active-dark.svg")}
+html[data-theme="dark"] body .calcats .calcat.on img.pm-category-icon[src*="/travel-active.svg"]{content:url("img/category/travel-active-dark.svg")}
+/* 2026-12-28: AI 아이콘 그라디언트 → --gradient-ai(Figma Pinmap/gradients/ai, 131°). 아이콘 SVG 정의(detail.js)도 같은 색·방향 */
+/* 2026-12-28: AI 콘텐츠요약 제목은 아이콘만 그라디언트, 글자는 블랙(text-primary)·가장 굵게(weight-bold 700) */
+html body .dtsum.dtai-review h2.dtai .dtai-title{background:none!important;-webkit-background-clip:border-box;background-clip:border-box;color:var(--text-primary)!important;-webkit-text-fill-color:currentColor;font-weight:var(--weight-bold)!important}
+/* 한 줄 요약 제목이 빠진 만큼 설명을 제목 바로 아래로 */
+html body .dtsum.dtai-review h2.dtai+.dtai-body{margin-top:0}
+/* 키워드 배지 더 둥글게(8→12) */
+html body .dtsum.dtai-review .dtai-tag{border-radius:var(--rounded-md)}
+/* 설명 줄글을 한 단계 진하게(보조색과 기본색의 중간) */
+html body .dtsum .dtai-body,html body section.dtsum p.dtai-body{color:color-mix(in srgb,var(--text-primary) 50%,var(--text-secondary))!important}
+/* 2026-12-28: 캘린더 카테고리 칩 아이콘·문구 정렬. 402×874 캡처(Pretendard)에서 칩마다 아이콘·글자 잉크를 재서 맞춘 값.
+   세로: 아이콘·글자 잉크 중심을 칩 중심에. 가로: 왼쪽 끝→아이콘 14px, 아이콘→글자 8.5px, 글자→오른쪽 끝 14px. */
+html body .calcats .calcat[data-calcat=""]{padding-right:11.81px}html body .calcats .calcat[data-calcat=""]>img.pm-category-icon{margin:0 -0.75px 0 0.25px!important;translate:0 1.13px}html body .calcats .calcat[data-calcat=""]>span{translate:0 0.75px}
+html body .calcats .calcat[data-calcat="food"]{padding-right:11.56px}html body .calcats .calcat[data-calcat="food"]>img.pm-category-icon{margin:0 1px 0 2px!important;translate:0 1px}html body .calcats .calcat[data-calcat="food"]>span{translate:0 0.87px}
+html body .calcats .calcat[data-calcat="cafe"]{padding-right:11.81px}html body .calcats .calcat[data-calcat="cafe"]>img.pm-category-icon{margin:0 1px 0 0.5px!important;translate:0 1.5px}html body .calcats .calcat[data-calcat="cafe"]>span{translate:0 0.75px}
+html body .calcats .calcat[data-calcat="exhibition"]{padding-right:11.56px}html body .calcats .calcat[data-calcat="exhibition"]>img.pm-category-icon{margin:0 0.5px 0 1px!important;translate:0 1.13px}html body .calcats .calcat[data-calcat="exhibition"]>span{translate:0 0.75px}
+html body .calcats .calcat[data-calcat="festival"]{padding-right:11.69px}html body .calcats .calcat[data-calcat="festival"]>img.pm-category-icon{margin:0 -0.25px 0 0.75px!important;translate:0 1.13px}html body .calcats .calcat[data-calcat="festival"]>span{translate:0 0.75px}
+html body .calcats .calcat[data-calcat="nature"]{padding-right:11.69px}html body .calcats .calcat[data-calcat="nature"]>img.pm-category-icon{margin:0 -0.5px 0 0.5px!important;translate:0 1px}html body .calcats .calcat[data-calcat="nature"]>span{translate:0 0.75px}
+html body .calcats .calcat[data-calcat="travel"]{padding-right:11.69px}html body .calcats .calcat[data-calcat="travel"]>img.pm-category-icon{margin:0 0.25px 0 1.25px!important;translate:0 1.06px}html body .calcats .calcat[data-calcat="travel"]>span{translate:0 0.75px}
+html body .calcats .calcat[data-calcat="stay"]{padding-right:12.44px}html body .calcats .calcat[data-calcat="stay"]>img.pm-category-icon{margin:0 0.5px 0 1px!important;translate:0 1.13px}html body .calcats .calcat[data-calcat="stay"]>span{translate:0 0.63px}
+html body .calcats .calcat[data-calcat="activity"]{padding-right:11.31px}html body .calcats .calcat[data-calcat="activity"]>img.pm-category-icon{margin:0 -0.5px 0 1.38px!important;translate:0 1px}html body .calcats .calcat[data-calcat="activity"]>span{translate:0 0.87px}
+html body .calcats .calcat[data-calcat="fashion"]{padding-right:11.81px}html body .calcats .calcat[data-calcat="fashion"]>img.pm-category-icon{margin:0 0.75px 0 1.75px!important;translate:0 1.13px}html body .calcats .calcat[data-calcat="fashion"]>span{translate:0 0.75px}
+html body .calcats .calcat[data-calcat="beauty"]{padding-right:11.81px}html body .calcats .calcat[data-calcat="beauty"]>img.pm-category-icon{margin:0 -3px 0 -2px!important;translate:0 0.87px}html body .calcats .calcat[data-calcat="beauty"]>span{translate:0 0.75px}
+html body .calcats .calcat[data-calcat="interior"]{padding-right:11.89px}html body .calcats .calcat[data-calcat="interior"]>img.pm-category-icon{margin:0 -0.75px 0 -0.25px!important;translate:0 1px}html body .calcats .calcat[data-calcat="interior"]>span{translate:0 0.75px}
+html body .calcats .calcat[data-calcat="tech"]{padding-right:12.21px}html body .calcats .calcat[data-calcat="tech"]>img.pm-category-icon{margin:0 -2.25px 0 -1.25px!important;translate:0 1.13px}html body .calcats .calcat[data-calcat="tech"]>span{translate:0 0.75px}
+html body .calcats .calcat[data-calcat="recipe"]{padding-right:11.56px}html body .calcats .calcat[data-calcat="recipe"]>img.pm-category-icon{margin:0 1px 0 1.62px!important;translate:0 0.87px}html body .calcats .calcat[data-calcat="recipe"]>span{translate:0 0.75px}
+html body .calcats .calcat[data-calcat="fitness"]{padding-right:12.81px}html body .calcats .calcat[data-calcat="fitness"]>img.pm-category-icon{margin:0 1.25px 0 1.75px!important;translate:0 1.13px}html body .calcats .calcat[data-calcat="fitness"]>span{translate:0 0.75px}
+html body .calcats .calcat[data-calcat="pets"]{padding-right:12.64px}html body .calcats .calcat[data-calcat="pets"]>img.pm-category-icon{margin:0 0.88px 0 1.88px!important;translate:0 1px}html body .calcats .calcat[data-calcat="pets"]>span{translate:0 0.75px}
+html body .calcats .calcat[data-calcat="family"]{padding-right:13.06px}html body .calcats .calcat[data-calcat="family"]>img.pm-category-icon{margin:0 -2px 0 -1.5px!important;translate:0 1px}html body .calcats .calcat[data-calcat="family"]>span{translate:0 0.75px}
+html body .calcats .calcat[data-calcat="learning"]{padding-right:12.56px}html body .calcats .calcat[data-calcat="learning"]>img.pm-category-icon{margin:0 0.5px 0 1px!important;translate:0 0.87px}html body .calcats .calcat[data-calcat="learning"]>span{translate:0 0.5px}
+html body .calcats .calcat[data-calcat="career"]{padding-right:11.46px}html body .calcats .calcat[data-calcat="career"]>img.pm-category-icon{margin:0 -0.5px 0 0.5px!important;translate:0 1px}html body .calcats .calcat[data-calcat="career"]>span{translate:0 0.75px}
+html body .calcats .calcat[data-calcat="finance"]{padding-right:12.34px}html body .calcats .calcat[data-calcat="finance"]>img.pm-category-icon{margin:0 0.25px 0 1.25px!important;translate:0 1px}html body .calcats .calcat[data-calcat="finance"]>span{translate:0 0.75px}
+html body .calcats .calcat[data-calcat="life"]{padding-right:11.46px}html body .calcats .calcat[data-calcat="life"]>img.pm-category-icon{margin:0 -1.25px 0 -0.75px!important;translate:0 1.13px}html body .calcats .calcat[data-calcat="life"]>span{translate:0 0.87px}
+html body .calcats .calcat[data-calcat="creative"]{padding-right:13.06px}html body .calcats .calcat[data-calcat="creative"]>img.pm-category-icon{margin:0 0px 0 1px!important;translate:0 1px}html body .calcats .calcat[data-calcat="creative"]>span{translate:0 0.75px}
+html body .calcats .calcat[data-calcat="media"]{padding-right:12.71px}html body .calcats .calcat[data-calcat="media"]>img.pm-category-icon{margin:0 1px 0 2px!important;translate:0 1px}html body .calcats .calcat[data-calcat="media"]>span{translate:0 0.87px}
+html body .calcats .calcat[data-calcat="humor"]{padding-right:11.94px}html body .calcats .calcat[data-calcat="humor"]>img.pm-category-icon{margin:0 1.25px 0 1.75px!important;translate:0 1.13px}html body .calcats .calcat[data-calcat="humor"]>span{translate:0 0.75px}
+html body .calcats .calcat[data-calcat="other"]{padding-right:12.77px}html body .calcats .calcat[data-calcat="other"]>img.pm-category-icon{margin:0 0px 0 1px!important;translate:0 1.13px}html body .calcats .calcat[data-calcat="other"]>span{translate:0 0.5px}
+/* 2026-12-28: 요금제 및 결제 하단 안내(Paddle 결제창…, 분석에 성공한…)를 화면 맨 아래로. 구독하기 버튼은 4px 아래로 */
+html body .main:has(>.mypage.billingpage){padding-bottom:0}
+html body .mypage.billingpage{display:flex;flex-direction:column;min-height:100svh;box-sizing:border-box;padding-bottom:calc(var(--space-lg) + env(safe-area-inset-bottom,0px))}
+html body .mypage.billingpage>.billing-account{margin-bottom:var(--space-xl)}
+html body .mypage.billingpage>.billing-note,
+html body .mypage.billingpage:not(:has(>.billing-note))>#billing-message:not(:empty),
+html body .mypage.billingpage:not(:has(>.billing-note)):has(>#billing-message:empty)>.billing-caption{margin-top:auto!important}
+html body .billingpage .billing-plan .billing-checkout{margin-top:var(--space-xs)}
+/* 2026-12-28: 링크 분석 중 원형 진행 선 색 → colors/accent-strong(#51DDA1) */
+html body .dl-ring-prog{stroke:var(--color-accent-strong)}
+/* 2026-12-28: 링크 저장 진행창 안내 '앱 안의 다른 곳을 눌러도 저장은 계속 진행돼요.' (진행 중일 때만) */
+.dl-bg-hint{margin:var(--space-xs) 8px 0;font:var(--type-body-sm);color:var(--stage-muted);word-break:keep-all}
+.dl-bg-hint[hidden]{display:none}
+/* 2026-12-28: 링크 1개 저장 창에서 스피너와 '링크 1 · 분석 중' 줄을 빼고 안내를 그만큼 위로. 진행 막대는 마이 요금제 바와 같은 그라디언트 */
+.dl-card.is-single .dl-list{display:none}
+.dl-bar-fill{background:var(--gradient-accent-strong)}
+/* 2026-12-28: 컬렉션 폴더 카드 즐겨찾기 별을 원 중심에(캡처 픽셀 기준). 빈 별·칠한 별 같은 위치 */
+html body .cf-item .cf-fav.lm-heart-motion :is(.pm-star-line,.pm-star-fill){translate:.84px -.05px!important}
+/* 2026-12-28: 컬렉션 '자동 분류'·폴더 정렬, 폴더 안 '최근 담은 순'·'선택(취소)' 글자값 통일 = '최근 담은 순' 기준(body-sm 14/20, 400, secondary), 자간만 살짝 줄임(-0.01em) */
+html body :is(.cf-section-label,.cf-folder-toolbar .cf-toolbar-label,.cf-folder-toolbar .libsort select,.cf-tools .libsort select,.cf-tools .cf-textbtn){font:var(--type-body-sm)!important;font-weight:var(--weight-regular)!important;color:var(--text-secondary)!important;letter-spacing:-0.01em!important}
+/* 2026-12-28: 링크 저장 창 안내를 8px 내리고 아래 여백도 8px 늘림 */
+.dl-bg-hint{margin:var(--space-lg) 8px var(--space-sm)}

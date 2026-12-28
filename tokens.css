@@ -16,6 +16,8 @@
   --gradient-accent:linear-gradient(90deg,#C6F5E1 0%,#AFF3E4 100%);
   /* 2026-11-27 사용자 요청: 진한 민트 그라디언트(Figma Pinmap/gradients/accent-strong) */
   --gradient-accent-strong:linear-gradient(90deg,#83EDC0 0%,#5BE7D9 100%);
+  /* 2026-12-28 사용자 요청: AI 아이콘 그라디언트(Figma Pinmap/gradients/ai, 종강이후 회의록 New Gradient). 각도 131°, Figma 그라디언트 끝점에 맞춰 정지점 3%·97% */
+  --gradient-ai:linear-gradient(131deg,#47FFB0 3%,#23E5D2 97%);
   --type-headline-lg:700 29px/37px var(--font-family);
   --type-headline-md:700 23px/31px var(--font-family);
   --type-body-md:400 17px/25px var(--font-family);
