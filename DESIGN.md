@@ -4477,3 +4477,18 @@ Figma의 colors/accent 변수(VariableID:1393:207), 선택 카드·관심 키워
 - 한 주의 시작 요일: 22px 라디오(테두리 icon-muted → 선택 시 primary + 안쪽 점).
 - 캘린더로 내보내기: 버튼·안내를 `.calx-bottom`으로 묶어 화면 아래에 둔다.
 - 코스 상세: `.cx-step-control`, `.cx-select` 세로 가운데 정렬.
+
+## 2026-12-28 (오후)
+- 상세 전송 아이콘 25px. 상세 상단 원형 버튼 아이콘은 캡처 픽셀 기준으로 세로 중심 정렬(translate 보정값은 design-alignment.css 끝부분).
+- 즐겨찾기 별 활성 상태: `.pm-star-line`을 숨기지 않고 fill·stroke 모두 `--color-accent-strong`.
+- 상세 장소 카드 사진↔글 간격 `--space-lg`(16). 행사 일정 카드 왼쪽 여백 `--space-lg`.
+- 상세 하단 버튼 문구 '원문 보러가기'(아이콘 없음).
+- 지도 `.lm-return`: 상세에서 넘어온 경우에만 표시. 검색창과 같은 유리 스타일 53px 원, 검색창은 오른쪽으로 53+8px 이동.
+- 프로필 편집 사진 128px, 편집 배지 아이콘은 `pen`(16px, 1.7 선).
+- 정렬 요청은 항상 캡처해서 시각적으로 중앙인지 확인한 뒤 수정한다.
+
+## 2026-12-28 (오후 2) · 행사 일정 카드
+- 확인 필요 상태: 18px 느낌표 원 아이콘(secondary, 열리면 on-surface), 터치 영역 36px. 설명 창은 아이콘 아래 8px, primary 배경·neutral 글자·body-sm·rounded-md·shadow-md, 위쪽 꼬리.
+- 카드 하단 안내 문장(notes)은 표시하지 않는다.
+- 추출 글은 `dtCleanText`로 이모지·원문자·글머리 점 제거, 한 글자씩 띄운 한글 붙임.
+- 날짜가 든 시간 문구는 달력 줄 하나에 날짜별 줄바꿈.

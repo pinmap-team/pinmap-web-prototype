@@ -9,9 +9,9 @@ pages.profile = function(){
   return subHead('프로필 편집', screenReturns.back('profile')) + `
   <div class="pfedit">
     <div class="pfphoto">${avatarHtml('big').replace('img/profile-default.svg','img/profile-default-white.svg')}
-      <label class="pfchange" aria-label="프로필 사진 변경">${imageFillIcon()}<input type="file" id="avatarfile" accept="image/*" hidden></label>
+      <label class="pfchange" aria-label="프로필 사진 변경">${icon('pen')}<input type="file" id="avatarfile" accept="image/*" hidden></label>
     </div>
-    <div class="pfbtns"><label class="tonal small" for="avatarfile">사진 변경</label>${settings.avatar ? '<button class="textbtn" data-action="avatarreset">기본 이미지로</button>' : ''}</div>
+    ${settings.avatar ? '<div class="pfbtns"><button class="textbtn" data-action="avatarreset">기본 이미지로</button></div>' : ''}
     <form id="profilepage" class="pfform">
       <label class="field"><span>닉네임</span><input name="nickname" value="${esc(settings.nickname)}" required maxlength="12"></label>
       <button class="filled pfsave" type="submit">저장</button>

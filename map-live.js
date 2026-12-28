@@ -96,10 +96,10 @@
   };
   function content() {
     if(!mapCategories().some(([id])=>id===category))category='all';
-    return `<section class="live-map lm-drawn-map${searchOpen?' is-searching':''}" aria-label="지도에서 장소 탐색"><div id="live-map-canvas"></div><div class="lm-place-popup t-dropdown" data-origin="bottom-center" id="lm-place-popup" hidden></div>
+    return `<section class="live-map lm-drawn-map${searchOpen?' is-searching':''}${window.pmMapReturn?' has-return':''}" aria-label="지도에서 장소 탐색"><div id="live-map-canvas"></div><div class="lm-place-popup t-dropdown" data-origin="bottom-center" id="lm-place-popup" hidden></div>
       <header class="lm-header">
         <h1 class="lm-sr-only">지도에서 저장한 장소 찾기</h1>
-        <form class="lm-drawn-search" id="lm-search" role="search">${icon('search')}<input name="q" type="search" enterkeyhint="search" aria-label="지도 저장 장소 검색" placeholder="근처 장소 검색" value="${safe(searchQuery)}" autocomplete="off" maxlength="80"><button type="button" class="lm-drawn-clear" data-lm="clear-search" aria-label="검색어 지우기" ${searchQuery?'':'hidden'}>${icon('close')}</button></form>
+        ${window.pmMapReturn?`<button type="button" class="lm-return" data-lm-return aria-label="상세로 돌아가기" title="뒤로 가기">${icon('chevleft')}</button>`:''}<form class="lm-drawn-search" id="lm-search" role="search">${icon('search')}<input name="q" type="search" enterkeyhint="search" aria-label="지도 저장 장소 검색" placeholder="근처 장소 검색" value="${safe(searchQuery)}" autocomplete="off" maxlength="80"><button type="button" class="lm-drawn-clear" data-lm="clear-search" aria-label="검색어 지우기" ${searchQuery?'':'hidden'}>${icon('close')}</button></form>
         <section class="cf-recent lm-recent" id="lm-recent" aria-label="최근 지도 검색어" ${searchOpen&&!searchQuery.trim()?'':'hidden'}>${mapRecentContent()}</section>
         <div class="lm-categories" role="group" aria-label="지도 카테고리">${mapCategories().map(([id,label]) => `<button type="button" data-lm-cat="${id}" class="prefchip ${category===id?'selected':''}" aria-pressed="${category===id}"><span class="lm-category-art" aria-hidden="true">${mapChipIcon(id,category===id)}</span><b>${safe(label)}</b></button>`).join('')}</div>
       </header>
@@ -729,7 +729,7 @@
     stopLocation();
     if (liveMap) { liveMap.remove(); liveMap=null; mapProviderController=null; courseRouteLayer=null; locationMarker=null; locationHeadingMarker=null; }
     const isMap = page === 'map' && !detailId;
-    if(!isMap){pendingCategoryFit=false;pendingDomesticFocus=null;window.pmMapFocus=null;window.pmMapOpenFocusedPlace=false;}
+    if(!isMap){window.pmMapReturn=null;pendingCategoryFit=false;pendingDomesticFocus=null;window.pmMapFocus=null;window.pmMapOpenFocusedPlace=false;}
     document.body.classList.toggle('live-map-page',isMap);
     // A post focus fits all its places. A detail link selects one saved marker.
     const focusId = isMap ? window.pmMapFocus : null;

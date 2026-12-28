@@ -79,17 +79,62 @@ function dtPurchaseInfo(x){
     return `<li class="dt-extraction-product"><span class="dt-product-cover" aria-hidden="true">${cover}</span><span class="dt-product-copy"><strong>${esc(name)}</strong>${price?`<small>참고 가격 ${esc(price)}</small>`:''}</span><a class="dt-product-link" href="${esc(href)}" target="_blank" rel="noopener noreferrer" aria-label="${esc(name)} ${label} 열기">${icon('link')}${label}</a></li>`;
   }).join('')}</ul></section>`;
 }
-function dtEventInfo(events){
+// 2026-12-28: 게시물에서 가져온 글에 섞인 이모지·원문자 번호(❶ 등)·글머리 점(•)과 한 글자씩 띄운 자간을 정리해요.
+function dtCleanText(value){
+  let text=String(value??'').normalize('NFC')
+    .replace(/[\u{1F000}-\u{1FAFF}\u{2600}-\u{27BF}\u{2460}-\u{24FF}\u{3251}-\u{325F}\u{32B1}-\u{32BF}\u{2B00}-\u{2BFF}\u{1F1E6}-\u{1F1FF}\uFE0E\uFE0F\u20E3\u200B-\u200D\u2060]/gu,' ')
+    .replace(/(^|[\n/|]\s*)[•·∙・‧◦▪▫●○■□►▶▷➤✓✔*\-–—][\s•·∙・‧◦▪▫●○■□►▶▷➤✓✔*\-–—]*/g,'$1')
+    .replace(/[ \t\u00A0\u3000]+/g,' ').trim();
+  const tokens=text.split(' '),out=[];
+  for(let i=0;i<tokens.length;){
+    let j=i;while(j<tokens.length&&/^[가-힣]$/.test(tokens[j]))j++;
+    if(j-i>=3){let word=tokens.slice(i,j).join('');if(j<tokens.length&&/^[가-힣]{2,}$/.test(tokens[j])){word+=tokens[j];j++;}out.push(word);i=j;}
+    else{out.push(tokens[i]);i++;}
+  }
+  return out.join(' ').replace(/\s+/g,' ').trim();
+}
+// 2026-12-28: 연도 없이 읽혀 2000년 등으로 들어온 날짜는 저장 시점 기준 연도로 보정해요.
+function dtEventYearFix(value,ref){
+  if(typeof value!=='string'||!/^\d{4}-\d{2}-\d{2}$/.test(value))return value;
+  const year=Number(value.slice(0,4));if(year>=2015)return value;
+  const base=ref instanceof Date&&!isNaN(ref)?ref:new Date();
+  const month=Number(value.slice(5,7));let y=base.getFullYear();
+  if(month<base.getMonth()+1-2)y+=1;
+  return `${y}${value.slice(4)}`;
+}
+const DT_EVENT_ALERT_ICON='<svg class="icon dt-event-alert-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M 12,7.425 L 12,12.915 M 12,16.1175 L 12.009,16.1175 M 21.15,12 C 21.15,14.4267 20.186,16.754 18.47,18.47 C 16.754,20.1859 14.427,21.1499 12,21.1499 C 9.573,21.1499 7.246,20.1859 5.53,18.47 C 3.814,16.754 2.85,14.4267 2.85,12 C 2.85,9.5733 3.814,7.246 5.53,5.53 C 7.246,3.8141 9.573,2.8501 12,2.8501 C 14.427,2.8501 16.754,3.8141 18.47,5.53 C 20.186,7.246 21.15,9.5733 21.15,12" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+function dtEventInfo(events,ref){
   if(!Array.isArray(events)||!events.length)return '';
-  return `<section class="dtsec dt-extraction dt-events"><h2>게시물에서 찾은 행사 일정</h2><ul>${events.map(event => {
-    const start = dtEventDate(event.start_date), end = dtEventDate(event.end_date);
+  return `<section class="dtsec dt-extraction dt-events"><h2>게시물에서 찾은 행사 일정</h2><ul>${events.map((event,index) => {
+    const start = dtEventDate(dtEventYearFix(event.start_date,ref)), end = dtEventDate(dtEventYearFix(event.end_date,ref));
     const hasDate=!!(start||end);
-    const date = start ? `${start}${end && end !== start ? ' – ' + end : ''}` : end || event.date_text || '날짜 확인 필요';
+    const dateText=dtCleanText(event.date_text);
+    const date = start ? `${start}${end && end !== start ? ' – ' + end : ''}` : end || dateText || '날짜 확인 필요';
     const kind = {exhibition:'전시',pop_up:'팝업',other:'행사'}[event.event_type] || '행사';
-    const notes = [...new Set(Array.isArray(event.notes) ? event.notes.filter(note => typeof note === 'string' && !/원문 근거를 확인해 주세요/.test(note)).map(note => note.trim()) : [])].slice(0, 3);
-    return `<li><div><strong>${esc(event.title || '행사 이름 확인 필요')}</strong>${hasDate?'':`<span class="dt-extraction-pending">${kind}, 날짜 확인 필요</span>`}</div><p>${icon('calendar')}${esc(date)}${hasDate ? '' : ' (확정 날짜 아님)'}</p>${event.time_text ? `<p>${icon('clock')}${esc(event.time_text)}</p>` : ''}${event.venue_name || event.address ? `<p>${icon('pin')}${esc([event.venue_name,event.address].filter(Boolean).join(', '))}</p>` : ''}${notes.map(note => `<p class="dt-event-note">${esc(note).replace('문자 인식으로 교차 확인','문자 인식으로<br>교차 확인')}</p>`).join('')}</li>`;
+    const title=dtCleanText(event.title)||'행사 이름 확인 필요';
+    const time=dtCleanText(event.time_text);
+    // 시간 문구에 날짜가 들어 있으면(이틀 이상 일정) 날짜 줄 하나로 합치고 날짜별로 줄을 나눠요.
+    const scheduleHasDates=/\d{1,2}\s*월\s*\d{1,2}\s*일|\d{1,2}[./]\d{1,2}\s*\(/.test(time);
+    const schedule=scheduleHasDates?time.split(/\s*(?:\/|\||,|;)\s*(?=\d{1,2}\s*월|\d{1,2}[./]\d{1,2})/).map(part=>part.trim()).filter(Boolean):[];
+    const venue=[dtCleanText(event.venue_name),dtCleanText(event.address)].filter(Boolean).join(', ');
+    const tipId=`dt-event-tip-${index}`;
+    const alert=hasDate||scheduleHasDates?'':`<span class="dt-event-alert"><button type="button" class="dt-event-alert-btn" data-dt-event-alert aria-label="${kind} 정보 확인 필요" aria-expanded="false" aria-controls="${tipId}">${DT_EVENT_ALERT_ICON}</button><span class="dt-event-tip" id="${tipId}" role="tooltip" hidden>${kind} 정보를 불러오지 못했어요.<br>확인이 필요해요.</span></span>`;
+    const dateLine=scheduleHasDates
+      ? `<p>${icon('calendar')}<span>${schedule.map(esc).join('<br>')}</span></p>`
+      : `<p>${icon('calendar')}<span>${esc(date)}${hasDate ? '' : ' (확정 날짜 아님)'}</span></p>${time ? `<p>${icon('clock')}<span>${esc(time)}</span></p>` : ''}`;
+    return `<li><div><strong>${esc(title)}</strong>${alert}</div>${dateLine}${venue ? `<p>${icon('pin')}<span>${esc(venue)}</span></p>` : ''}</li>`;
   }).join('')}</ul></section>`;
 }
+if(typeof document!=='undefined')document.addEventListener('click', event => {
+  const button=event.target.closest?.('[data-dt-event-alert]');
+  document.querySelectorAll('[data-dt-event-alert][aria-expanded="true"]').forEach(open=>{
+    if(open===button)return;open.setAttribute('aria-expanded','false');open.nextElementSibling?.setAttribute('hidden','');
+  });
+  if(!button)return;
+  const tip=button.nextElementSibling,show=button.getAttribute('aria-expanded')!=='true';
+  button.setAttribute('aria-expanded',String(show));
+  if(tip)tip.hidden=!show;
+});
 
 function dtGallery(x){
   const images = [...new Set((Array.isArray(x.photos) ? x.photos : []).filter(image => typeof image === 'string' && image.length <= 125000 && /^data:image\/(?:jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/.test(image)))].slice(0,20);
@@ -158,7 +203,7 @@ detail = function(){
       : `<span class="dt-extraction-map-link dt-extraction-no-map">${placeCover}${placeCopy}</span>`;
     return `<li class="dt-extraction-place">${placeMain}<button type="button" class="dt-extraction-heart lm-heart-motion t-like${favorite.favorite?' is-active':''}" data-fav-place-id="${esc(favorite.id)}" data-liked="${!!favorite.favorite}" aria-pressed="${!!favorite.favorite}" aria-label="${esc(favorite.title)} 장소 즐겨찾기"><span class="lm-heart-glyph t-like-icon">${likeHeartIcon()}</span></button></li>`;
   }).join('')}</ul></section>` : '';
-  const eventInfo=dtEventInfo(x.events);
+  const eventInfo=dtEventInfo(x.events,x.savedAt?new Date(x.savedAt):new Date());
   // 2026-12-05: 메모는 바에서 바로 써요(누르면 입력창이 켜지고 키보드가 올라와요). 저장 정보 수정은 오른쪽 위 ⋯ > 수정에서만.
   const memoInfo = `<section class="dtsec dtmemo"><div class="dtsechead"><h2>내 메모</h2></div><label class="dtmemobox dtmemo-inline${esc(x.memo?'':' is-empty')}"><span class="auth-sr-only">내 메모</span><textarea class="dtmemo-input" data-memo-input rows="1" maxlength="300" placeholder="메모를 남겨주세요.">${esc(x.memo||'')}</textarea><button type="button" class="dtmemo-pen" data-action="memofocus" aria-label="메모 쓰기">${icon('pen')}</button></label></section>`;
 
@@ -168,7 +213,7 @@ detail = function(){
   if (x.type === '레시피') info += `<section class="dtsec"><h2>간단 정보</h2><div class="dtrow dtrecipe">${icon('clock')}<span>${esc(x.recipe || '정보 없음')}</span></div><p class="dthint">자세한 조리법은 원본 콘텐츠에서 확인해요.</p></section>`;
   if (x.deleted) info += `<section class="dtsec"><h2>원본 콘텐츠</h2><div class="dtgone"><b>삭제된 게시물이에요.</b><p>원본을 열 수 없지만 ${t.place ? '장소 정보와 ' : ''}내 메모는 그대로 남아 있어요.</p></div></section>`;
 
-  // 아래 고정 버튼: 원본 보기 또는 분석 실패 시 안내 동작
+  // 아래 고정 버튼: 원문 보러가기 또는 분석 실패 시 안내 동작
   const bottom = [];
   if(failure){
     const action=failure.action==='analysisretry'?'original':failure.action;
@@ -177,8 +222,8 @@ detail = function(){
     bottom.push('<button type="button" class="dtprimary" data-action="dtclassifyretry">분류 재시도</button>');
   }
   else if (!x.deleted) {
-    const originalLabel = failure?.action==='original' ? failure.actionLabel : x.source === '캡처' ? '캡처 미리보기' : '원본 보기';
-    bottom.push(`<button class="dtprimary" data-action="original">${icon('image')}${originalLabel}</button>`);
+    const originalLabel = failure?.action==='original' ? failure.actionLabel : x.source === '캡처' ? '캡처 미리보기' : '원문 보러가기';
+    bottom.push(`<button class="dtprimary" data-action="original">${originalLabel}</button>`);
   }
 
   return `<article class="dt dt-photo${restricted?' dt-restricted':''}${bottom.length?'':' dt-no-actions'}">
@@ -557,7 +602,17 @@ document.addEventListener('click', event => {
   if(!button||detailId==null)return;
   window.pmMapFocus=button.dataset.dtMapPlace;
   window.pmMapOpenFocusedPlace=true;
+  // 2026-12-28: 상세에서 지도로 넘어오면 지도 왼쪽 위 뒤로 가기로 같은 상세에 돌아가요.
+  window.pmMapReturn={detail:detailId,page};
   go('map');
+});
+document.addEventListener('click', event => {
+  const button=event.target.closest('[data-lm-return]');
+  const back=window.pmMapReturn;
+  if(!button||!back)return;
+  window.pmMapReturn=null;
+  page=back.page&&back.page!=='map'?back.page:'home';
+  openDetail(back.detail);
 });
 
 /* 직접 추가한 장소 설명은 첫 문장을 접힌 상태로 보여 줍니다. */
