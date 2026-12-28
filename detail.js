@@ -81,13 +81,13 @@ function dtPurchaseInfo(x){
 }
 function dtEventInfo(events){
   if(!Array.isArray(events)||!events.length)return '';
-  return `<section class="dtsec dt-extraction dt-events"><h2>게시물에서 찾은 행사 일정</h2><p class="dt-extraction-count">게시물에서 추출한 일정 ${events.length}건</p><ul>${events.map(event => {
+  return `<section class="dtsec dt-extraction dt-events"><h2>게시물에서 찾은 행사 일정</h2><ul>${events.map(event => {
     const start = dtEventDate(event.start_date), end = dtEventDate(event.end_date);
     const hasDate=!!(start||end);
     const date = start ? `${start}${end && end !== start ? ' – ' + end : ''}` : end || event.date_text || '날짜 확인 필요';
     const kind = {exhibition:'전시',pop_up:'팝업',other:'행사'}[event.event_type] || '행사';
-    const notes = Array.isArray(event.notes) ? event.notes.filter(note => typeof note === 'string').slice(0, 3) : [];
-    return `<li><div><strong>${esc(event.title || '행사 이름 확인 필요')}</strong><span class="${hasDate?'dt-extraction-ready':'dt-extraction-pending'}">${kind}, ${hasDate?'날짜 추출':'날짜 확인 필요'}</span></div><p>${icon('calendar')}${esc(date)}${hasDate ? '' : ' (확정 날짜 아님)'}</p>${event.time_text ? `<p>${icon('clock')}${esc(event.time_text)}</p>` : ''}${event.venue_name || event.address ? `<p>${icon('pin')}${esc([event.venue_name,event.address].filter(Boolean).join(', '))}</p>` : ''}${notes.map(note => `<p>${esc(note)}</p>`).join('')}</li>`;
+    const notes = [...new Set(Array.isArray(event.notes) ? event.notes.filter(note => typeof note === 'string' && !/원문 근거를 확인해 주세요/.test(note)).map(note => note.trim()) : [])].slice(0, 3);
+    return `<li><div><strong>${esc(event.title || '행사 이름 확인 필요')}</strong>${hasDate?'':`<span class="dt-extraction-pending">${kind}, 날짜 확인 필요</span>`}</div><p>${icon('calendar')}${esc(date)}${hasDate ? '' : ' (확정 날짜 아님)'}</p>${event.time_text ? `<p>${icon('clock')}${esc(event.time_text)}</p>` : ''}${event.venue_name || event.address ? `<p>${icon('pin')}${esc([event.venue_name,event.address].filter(Boolean).join(', '))}</p>` : ''}${notes.map(note => `<p class="dt-event-note">${esc(note).replace('문자 인식으로 교차 확인','문자 인식으로<br>교차 확인')}</p>`).join('')}</li>`;
   }).join('')}</ul></section>`;
 }
 
@@ -188,7 +188,7 @@ detail = function(){
         <div class="dttopr">
           <button type="button" class="dtbtn dtfavorite lm-heart-motion t-like${x.favorite?' is-active':''}" data-action="fav" aria-label="${esc(x.title)} 게시물 즐겨찾기" title="즐겨찾기" data-liked="${!!x.favorite}" aria-pressed="${!!x.favorite}"><span class="lm-heart-glyph t-like-icon">${likeHeartIcon()}</span></button>
           ${typeof hasSchedule==='function'&&hasSchedule(x)?(()=>{const on=(settings.notiItems||[]).includes(notiItemKey(x))&&settings.notiDeadline;return `<button type="button" class="dtbtn dtnotibtn t-like${on?' is-active':''}" data-action="notiitem" data-liked="${on}" aria-pressed="${on}" aria-label="${esc(x.title)} 일정 알림 ${on?'끄기':'켜기'}" title="일정 알림"><span class="t-like-icon">${dtBellToggleIcon()}</span></button>`;})():''}
-          <button type="button" class="dtbtn dtsharebtn" data-action="dtshare" aria-label="게시물 공유하기" title="공유"><svg class="icon dt-plane-line" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M9.14 14.8 13.75 10.4M20.85 3.86 3.15 9.29l11.81 10.87 5.89-16.3Z" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg>${icon('plane').replace('class="','class="dt-plane-fill ')}</button>
+          <button type="button" class="dtbtn dtsharebtn" data-action="dtshare" aria-label="게시물 공유하기" title="공유"><svg class="icon dt-plane-line" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M19.23 3.82 4.73 8.27Q2.24 9.03 4.16 10.79L13.32 19.23Q15.24 20.99 16.12 18.54L20.83 5.5Q21.72 3.06 19.23 3.82ZM9.34 14.65 13.91 10.25" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg>${icon('plane').replace('class="','class="dt-plane-fill ')}</button>
           <button class="dtbtn dtmorebtn" data-action="dtmore" aria-label="더보기" aria-haspopup="menu" aria-expanded="false" aria-controls="dtmenu">${icon('more')}</button>
         </div></div>
       <div class="dtsrc dthtitle">

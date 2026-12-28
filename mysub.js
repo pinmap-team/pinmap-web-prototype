@@ -8,7 +8,7 @@ const subHead = (title, back = 'my') => `<div class="subhead"><button class="sub
 pages.profile = function(){
   return subHead('프로필 편집', screenReturns.back('profile')) + `
   <div class="pfedit">
-    <div class="pfphoto">${avatarHtml('big')}
+    <div class="pfphoto">${avatarHtml('big').replace('img/profile-default.svg','img/profile-default-white.svg')}
       <label class="pfchange" aria-label="프로필 사진 변경">${imageFillIcon()}<input type="file" id="avatarfile" accept="image/*" hidden></label>
     </div>
     <div class="pfbtns"><label class="tonal small" for="avatarfile">사진 변경</label>${settings.avatar ? '<button class="textbtn" data-action="avatarreset">기본 이미지로</button>' : ''}</div>

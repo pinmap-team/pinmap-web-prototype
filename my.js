@@ -83,8 +83,8 @@ pages.my = function(){
     <div class="myv2-profile myprofile" role="group" aria-label="프로필">
       <button type="button" class="myprofile-photo" data-action="profilephoto" aria-label="프로필 사진 변경">${avatarHtml()}<span class="account-photo-edit" aria-hidden="true">${imageFillIcon()}</span></button>
       <input type="file" id="avatarfile" accept="image/*" hidden>
-      <span class="myprofile-name"><b>${esc(settings.nickname || '이름 설정')}${settings.nickname ? '님' : ''}</b></span>
-      <button type="button" class="myv2-pill" data-page="profile">프로필 편집</button>
+      <button type="button" class="myprofile-name" data-page="profile" aria-label="프로필 편집"><b>${esc(settings.nickname || '이름 설정')}${settings.nickname ? '님' : ''}</b></button>
+      <button type="button" class="myv2-pill" data-page="account">계정 관리</button>
     </div>
     <div class="myv2-quota my-quota" role="button" tabindex="0" data-page="billing" aria-label="${quotaTitle} 사용량, 눌러서 ${window.PinmapNative ? '이용권 정보 보기' : '요금제 및 결제 보기'}">
       <p class="myv2-quota-label">이번 달 ${quotaTitle}</p>

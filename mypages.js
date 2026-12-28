@@ -109,7 +109,7 @@ pages.calweek = () => myPage('한 주의 시작 요일', `<fieldset class="calen
   <legend class="auth-sr-only">한 주의 시작 요일</legend>
   <p id="calendar-week-hint">홈의 주간 일정과 캘린더에 함께 적용돼요.</p>
   <div class="cal-glass-options cal-week-options">
-    ${[['sunday','일요일 시작'],['monday','월요일 시작']].map(([value,label])=>`<label class="calendar-week-option"><span>${label}</span><input class="auth-sr-only" type="radio" name="calendar-week-start" value="${value}" ${(settings.calendarWeekStart||'sunday')===value?'checked':''}>${icon('check')}</label>`).join('')}
+    ${[['sunday','일요일 시작'],['monday','월요일 시작']].map(([value,label])=>`<label class="calendar-week-option"><span>${label}</span><input class="auth-sr-only" type="radio" name="calendar-week-start" value="${value}" ${(settings.calendarWeekStart||'sunday')===value?'checked':''}><span class="calweek-radio" aria-hidden="true"></span></label>`).join('')}
   </div>
 </fieldset>`, 'settingpage calendar-settings-page', 'calsettings');
 let calendarWeekSaving=false;
@@ -616,11 +616,11 @@ pages.calexport = () => {
     <div class="calx-head"><h2>마감 일정 <span>${list.length ? `${n}/${list.length}` : '0'}</span></h2>${list.length ? `<button type="button" class="textbtn calx-all" data-action="calxall">${all ? '모두 해제' : '모두 선택'}</button>` : ''}</div>
     ${list.length ? list.map(x => { const on = calxPick.has(calxKey(x)); return `<button type="button" class="calx-row calx-pick ${on ? 'on' : ''}" role="checkbox" aria-checked="${on}" data-calx-pick="${esc(calxKey(x))}"><span class="calx-check" aria-hidden="true">${on ? icon('check') : ''}</span><span class="calx-text"><b>${esc(x.title)}</b><span class="calx-date">${esc(fmtDay(calDue(x)))}, ${esc(x.dueLabel || '마감')}</span></span></button>`; }).join('') : '<p class="muted">다가오는 마감 일정이 없어요.</p>'}
   </section>
-  <div class="calx-actions">
+  <div class="calx-bottom"><div class="calx-actions">
     <button type="button" class="filled calx-btn" data-action="calexportapple" ${n ? '' : 'disabled'}>${icon('calendar')}Apple 캘린더로 내보내기</button>
     <button type="button" class="calx-btn calx-secondary" data-action="calexportgoogle" ${n ? '' : 'disabled'}>${icon('calendar')}Google 캘린더로 내보내기</button>
   </div>
-  <p class="hint calx-hint">${list.length && !n ? '내보낼 일정을 하나 이상 골라 주세요.<br>' : ''}두 캘린더 모두 같은 파일로 가져와요. 핀맵에서 바꾼 내용은 자동으로 반영되지 않아요.</p>`, 'calxpage', 'calsettings');
+  <p class="hint calx-hint">${list.length && !n ? '내보낼 일정을 하나 이상 골라 주세요.<br>' : ''}두 캘린더 모두 같은 파일로 가져와요.<br>핀맵에서 바꾼 내용은 자동으로 반영되지 않아요.</p></div>`, 'calxpage', 'calsettings');
 };
 document.addEventListener('click', e => {
   const row = e.target.closest('[data-calx-pick]'); if (!row || page !== 'calexport') return;

@@ -21,7 +21,7 @@ test('checkout always requests the account transaction and never uses demo price
 
 test('live account checkout uses live config and never selects the sandbox SDK',async()=>{
  const b=boot(true,'live');await b.c.actions.paddlecheckout();assert.equal(b.opened().transactionId,'txn_server');assert.deepEqual(b.environmentCalls,[]);
- assert.match(b.c.pages.billing(),/매월 5,000원.*자동 결제/);assert.match(b.c.pages.billing(),/월 5,000원 구독하기/);assert.doesNotMatch(b.c.pages.billing(),/실제 요금은 청구되지 않아요/);
+ assert.match(b.c.pages.billing(),/매월 자동 결제, 세금 포함/);assert.doesNotMatch(b.c.pages.billing(),/구독 관리에서 해지할 수 있어요/);assert.match(b.c.pages.billing(),/월 5,000원 구독하기/);assert.doesNotMatch(b.c.pages.billing(),/실제 요금은 청구되지 않아요/);
 });
 test('server configuration and account environment mismatch blocks checkout',async()=>{
  const b=boot(true,'live','sandbox');await b.c.actions.paddlecheckout();assert.equal(b.opened(),undefined);assert.equal(b.calls.filter(x=>x.method==='POST').length,0);assert.match(b.c.pages.billing(),/결제 환경이 변경됐어요/);

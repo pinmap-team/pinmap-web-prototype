@@ -178,7 +178,9 @@ pages.calendar = function(){
   const y = calMonth.getFullYear(), m = calMonth.getMonth();
   const first = calWeekOffset(new Date(y, m, 1)), last = new Date(y, m + 1, 0).getDate();
   const dueByDay = {};
-  const catRanges = calCat ? calRanges() : [];
+  // 2026-12-28: 이번 달에 보이는 기간만 줄(lane)을 배정해요. 다른 달 일정 때문에 줄이 밀리거나 칸이 길어지지 않게.
+  const calMonthStart = new Date(y, m, 1), calMonthEnd = new Date(y, m + 1, 0);
+  const catRanges = calCat ? calRanges().filter(r => r.end >= calMonthStart && r.start <= calMonthEnd) : [];
   if (calCat) {
     // 막대 줄(lane) 배정: 겹치지 않는 기간끼리 같은 줄, 최대 3줄
     const laneEnds = [];
@@ -197,7 +199,7 @@ pages.calendar = function(){
   for (let d = 1; d <= last; d++) {
     const date = new Date(y, m, d), k = calKey(date), list = dueByDay[k] || [];
     // 선택한 하루만 표시합니다. 오늘부터 이어지는 기간 띠는 사용하지 않습니다.
-    const cls = [k === calKey(calToday) ? 'today' : '', k === calSel ? 'sel' : '', date < calToday ? 'past' : '', list.length ? 'hasdue' : ''].join(' ');
+    const cls = [k === calKey(calToday) ? 'today' : '', k === calSel ? 'sel' : '', date < calToday ? 'past' : '', list.length && !calCat ? 'hasdue' : '', list.length && calCat ? 'inrange' : ''].join(' ');
     cells.push(`<button class="calcell ${cls}" data-calday="${k}" aria-pressed="${k === calSel}" aria-label="${m+1}월 ${d}일${list.length ? `, 일정 ${list.length}개` : ''}"><span>${d}</span>${calCat ? barsFor(date) : list.length ? '<i class="caldot"></i>' : ''}</button>`);
   }
   const [sy, sm, sd] = calSel.split('-').map(Number);
@@ -224,7 +226,7 @@ pages.calendar = function(){
         ${`<div class="calnav"><button data-calnav="-1" aria-label="이전 달">${icon('chevleft')}</button><button data-calnav="1" aria-label="다음 달">${icon('chevright')}</button></div>`}
       </div>
       <div class="calweek" aria-hidden="true">${calWeekLabels().map(w => `<span class="${w==='일'?'cal-sunday':''}">${w}</span>`).join('')}</div>
-      <div class="calgrid${calCat ? ' is-range' : ''}" style="--cal-lanes:${laneCount}">${cells.join('')}</div>
+      <div class="calgrid${calCat ? ' is-range' + (laneCount > 1 ? ' is-multi' : ' is-single') : ''}" style="--cal-lanes:${laneCount}">${cells.join('')}</div>
       ${calPick ? `<div class="cal-month-picker cal-glass-options" id="cal-month-picker" role="dialog" aria-label="월 선택">
         <div class="cal-picker-head"><button type="button" data-calclose aria-label="월 선택 닫기">${icon('close')}</button></div>
         <div class="calmonths" role="group" aria-label="연도별 월 목록">${months}</div>

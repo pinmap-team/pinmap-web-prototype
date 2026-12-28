@@ -102,7 +102,7 @@
     }
   }
   PARENT_TAB.billing='my';pageName.billing='요금제 및 결제';
-  pages.billing=()=>window.PinmapNative ? myPage('이용권 정보',`<section class="billing-plan"><h2>현재 이용권</h2><p>${accountPending?'불러오는 중…':accountError?esc(accountError):account?.active?'핀맵 월간':'무료 이용권'}</p>${account?`<p>이번 달 분석 ${Number(account.used)||0} / ${Number(account.monthlyLimit)||(account.active?300:50)}회</p>`:''}<button type="button" class="textbtn" data-action="billingrefresh">이용권 새로고침</button></section>`,'billingpage') : myPage('요금제 및 결제',`
+  pages.billing=()=>window.PinmapNative ? myPage('이용권 정보',`<section class="billing-plan"><h2>현재 이용권</h2><p>${accountPending?'불러오는 중…':accountError?esc(accountError):account?.active?'핀맵 월간':'무료 이용권'}</p>${account?`<p>이번 달 분석 ${Number(account.used)||0} / ${Number(account.monthlyLimit)||(account.active?300:50)}회</p>`:''}<button type="button" class="billing-refresh" data-action="billingrefresh" aria-label="이용권 새로고침" title="이용권 새로고침">${typeof icon==='function'?icon('replay'):''}</button></section>`,'billingpage') : myPage('요금제 및 결제',`
     <section class="billing-plan billing-subscription" data-plan="${selectedPlan}" aria-label="요금제 및 구독 관리">
       <div class="billing-sub-head"><h2>구독 관리</h2><span class="billing-cycle-pill">월간 결제</span></div>
       <div class="billing-tabs" role="tablist" aria-label="요금제 선택">
@@ -123,9 +123,9 @@
       </div>
       <button type="button" class="filled billing-checkout" data-action="paddlecheckout" ${selectedPlan==='monthly'&&ready()&&!account?.active?'':'disabled'}><span class="billing-action-text">${selectedPlan==='free'?'무료 요금제':account?.active?'구독 중':isLive()?'월 5,000원 구독하기':'테스트 결제하기'}</span></button>
     </section>
-    <div class="billing-account" role="status"><b>${account?.active?'월간 이용권 이용 중':account?'무료 이용 중':'구독 상태'}</b><p>${accountError?esc(accountError):account?account.active?`이번 주기 ${account.used} / 300개 사용, ${account.remaining}개 남음`:`이번 달 무료 분석 ${account.used} / 50회 사용, ${account.remaining}회 남음`:'구독 정보를 확인하려면 아래 버튼을 눌러 주세요.'}</p>${account?.periodEnd?`<p>${account.cancelAt?'해지 예정: ':'다음 주기: '}${esc(new Date(account.periodEnd).toLocaleDateString('ko-KR'))}</p>`:''}<div class="billing-account-actions"><button type="button" class="textbtn" data-action="billingrefresh">이용권 새로고침</button>${account&&account.status!=='free'?'<button type="button" class="outlined" data-action="billingportal">구독 관리 및 해지</button>':''}</div></div>
-    <p class="billing-note">${isLive()?'매월 5,000원(세금 포함)이 자동 결제돼요. 구독 관리에서 해지할 수 있어요.':ready()?'테스트 결제 모드예요. 실제 요금은 청구되지 않아요.':'결제 서비스 연결을 확인하고 있어요.'}</p>
-    <p id="billing-message" class="muted" role="status">${account?.active?'구독 관리에서 결제 내역과 해지를 확인할 수 있어요.':ready()?isLive()?'Paddle 결제창에서 요금과 결제 주기를 확인해 주세요.':'Paddle의 테스트 결제창으로 이동해요.':'결제 연결 후 이용할 수 있어요.'}</p>
+    <div class="billing-account" role="status"><b>${account?.active?'월간 이용권 이용 중':account?'무료 이용 중':'구독 상태'}</b><p>${accountError?esc(accountError):account?account.active?`이번 주기 ${account.used} / 300개 사용, ${account.remaining}개 남음`:`이번 달 무료 분석 ${account.used} / 50회 사용, ${account.remaining}회 남음`:'구독 정보를 확인하려면 아래 버튼을 눌러 주세요.'}</p>${account?.periodEnd?`<p>${account.cancelAt?'해지 예정: ':'다음 주기: '}${esc(new Date(account.periodEnd).toLocaleDateString('ko-KR'))}</p>`:''}<div class="billing-account-actions"><button type="button" class="billing-refresh" data-action="billingrefresh" aria-label="이용권 새로고침" title="이용권 새로고침">${typeof icon==='function'?icon('replay'):''}</button>${account&&account.status!=='free'?'<button type="button" class="outlined" data-action="billingportal">구독 관리 및 해지</button>':''}</div></div>
+    ${isLive()?'':`<p class="billing-note">${ready()?'테스트 결제 모드예요. 실제 요금은 청구되지 않아요.':'결제 서비스 연결을 확인하고 있어요.'}</p>`}
+    <p id="billing-message" class="muted" role="status">${account?.active?'':ready()?isLive()?'Paddle 결제창에서 요금과 결제 주기를 확인해 주세요.':'Paddle의 테스트 결제창으로 이동해요.':'결제 연결 후 이용할 수 있어요.'}</p>
     <p class="muted billing-caption">분석에 성공한 콘텐츠만 차감돼요. 남은 횟수는 다음 결제 주기로 이월되지 않아요.</p>`, 'billingpage');
   actions.billing=()=>{account=null;accountError='';selectedPlan='monthly';go('billing');refreshAccount();};
   actions.billingplanfree=()=>selectPlan('free');

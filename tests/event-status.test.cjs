@@ -13,7 +13,7 @@ test('detail marks a full extracted date without a review-needed badge',()=>{
     {title:'날짜 미상 전시',event_type:'exhibition',date_text:'12월 중',needs_review:true}
   ])`,context);
   const [dated,undated]=markup.match(/<li>.*?<\/li>/g);
-  assert.match(dated,/전시, 날짜 추출/);
+  assert.doesNotMatch(dated,/날짜 추출/); // 2026-12-28: 날짜가 확정된 일정은 상태 문구를 표시하지 않아요
   assert.match(dated,/2026\.12\.11 – 2027\.04\.11/);
   assert.doesNotMatch(dated,/확인 필요/);
   assert.match(undated,/전시, 날짜 확인 필요/);
