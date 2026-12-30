@@ -101,7 +101,7 @@
       if(digits){digits.classList.remove('is-animating');void digits.offsetWidth;digits.classList.add('is-animating');}
     }
   }
-  PARENT_TAB.billing='my';pageName.billing='요금제 및 결제';
+  PARENT_TAB.billing='my';pageName.billing=window.PinmapNative?.platform==='ios'?'이용권 정보':'요금제 및 결제';
   pages.billing=()=>window.PinmapNative ? myPage('이용권 정보',`<section class="billing-plan"><h2>현재 이용권</h2><p>${accountPending?'불러오는 중…':accountError?esc(accountError):account?.active?'핀맵 월간':'무료 이용권'}</p>${account?`<p>이번 달 분석 ${Number(account.used)||0} / ${Number(account.monthlyLimit)||(account.active?300:50)}회</p>`:''}<button type="button" class="billing-refresh" data-action="billingrefresh" aria-label="이용권 새로고침" title="이용권 새로고침">${typeof icon==='function'?icon('replay'):''}</button></section>`,'billingpage') : myPage('요금제 및 결제',`
     <section class="billing-plan billing-subscription" data-plan="${selectedPlan}" aria-label="요금제 및 구독 관리">
       <div class="billing-sub-head"><h2>구독 관리</h2><span class="billing-cycle-pill">월간 결제</span></div>

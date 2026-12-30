@@ -4523,3 +4523,7 @@ Figma의 colors/accent 변수(VariableID:1393:207), 선택 카드·관심 키워
 - 컬렉션 섹션 제목·정렬·선택 글자: body-sm, regular, text-secondary, letter-spacing -0.01em.
 - 컬렉션 카드 별 translate .84px -.05px(캡처 실측).
 - 링크 저장 창 안내 margin 16px 8px 8px.
+
+## 2026-12-30 · iOS 출시 준비
+- 로그인 `.auth-apple`: 카카오·구글과 같은 64px 원형. 로고와 배경은 Apple 규칙에 따라 검정(라이트)·흰색(다크)만 쓴다. Apple 지정 색이라 토큰 예외. `APPLE_LOGIN`이 꺼져 있으면 표시하지 않는다.
+- iOS 앱(`html.pinmap-ios`)에서만 환불·해지(웹 결제) 링크를 추가로 숨긴다. 요금제·결제 버튼은 기존 규칙대로 두 앱에서 숨긴다. 웹과 Android는 그대로다.

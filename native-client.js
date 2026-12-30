@@ -1,4 +1,4 @@
-/* Android host integration. Browser behavior stays unchanged without the native host. */
+/* Android and iOS host integration. Browser behavior stays unchanged without the native host. */
 (() => {
   function install(config) {
     if(window.PinmapNative || !config || typeof config.nonce!=='string' || config.origin!==location.origin ||
@@ -7,9 +7,17 @@
     const post=(type,values={})=>window.ReactNativeWebView.postMessage(JSON.stringify({nonce:config.nonce,type,...values}));
     const style=document.createElement('style');style.id='pinmap-native-layout';
     style.textContent='html.pinmap-native{--top:0px!important}html.pinmap-native body{min-width:0!important;max-width:none!important;width:100%!important;margin:0!important}html.pinmap-native #app,html.pinmap-native .layout,html.pinmap-native .layout>.main{width:100%!important;max-width:none!important;margin:0!important}html.pinmap-native .phone-mockup{width:100%!important;height:100dvh!important;transform:none!important;box-shadow:none!important;--phone-status-height:0px!important}html.pinmap-native .phone-status-bar{display:none!important}html.pinmap-native .phone-document{padding-top:0!important}html.pinmap-native a[href="plans.html"],html.pinmap-native a[href="checkout.html"],html.pinmap-native .billing-tabs,html.pinmap-native .billing-pages,html.pinmap-native .billing-checkout,html.pinmap-native [data-action="billingportal"],html.pinmap-native [data-action="paddlecheckout"]{display:none!important}';
+    // Older Android hosts do not send a platform. Plans and checkout are
+    // already hidden in both apps; iOS also drops links to the web payment policy, because
+    // App Store rules forbid pointing people to payment outside the store.
+    const platform=config.platform==='ios'?'ios':'android';
+    if(platform==='ios'){
+      document.documentElement.classList.add('pinmap-ios');
+      style.textContent+='html.pinmap-ios .legal-nav a[href="refunds.html"],html.pinmap-ios .policy-list a[href="refunds.html"]{display:none!important}';
+    }
     document.documentElement.classList.add('pinmap-native');document.head.append(style);
     const appUrl='/app.html?mode=development&auth=required';
-    window.PinmapNative=Object.freeze({callback:location.origin+'/native-auth.html',appCallback:config.callback,appUrl,post});
+    window.PinmapNative=Object.freeze({platform,callback:location.origin+'/native-auth.html',appCallback:config.callback,appUrl,post});
     const showShare=()=>{
       if(!pendingShare || !window.PinmapAccountLoaded || window.PinmapAccountLoadError || !window.PinmapLinkProgress)return;
       const value=pendingShare;pendingShare='';window.PinmapLinkProgress.open('links',value);post('share-received',{url:value});
@@ -64,7 +72,10 @@
     },true);
     const theme=()=>post('theme',{theme:document.documentElement.dataset.theme==='dark'?'dark':'light'});
     window.addEventListener('pinmap:theme-changed',theme);
-    const ready=()=>{theme();post('ready');showShare();};
+    const ready=()=>{
+      // iOS zooms the page when a field under 16px is focused and never zooms back.
+      if(platform==='ios')document.querySelector('meta[name="viewport"]')?.setAttribute('content','width=device-width,initial-scale=1,maximum-scale=1');
+      theme();post('ready');showShare();};
     if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',ready,{once:true});else ready();
   }
   window.PinmapInstallNative=install;

@@ -411,7 +411,7 @@ document.addEventListener('keydown', event => {
 window.addEventListener('resize', () => faqInit(document.querySelector('.faq-panel-card')));
 pages.notice = () => myPage('공지사항', infoRows([
   ['콘텐츠 추가 안내', 'Instagram 게시물/릴스 링크, 저장 게시물 ZIP 또는 캡처 이미지를 추가할 수 있어요.'],
-  ['웹 공유받기 안내', '현재 웹에서는 다른 앱의 공유 메뉴에서 핀맵으로 바로 저장할 수 없어요. Instagram 링크를 복사해 추가창에 붙여넣거나 캡처 화면으로 추가해 주세요.']
+  window.PinmapNative?.platform === 'ios' ? ['공유로 저장하기 안내', 'Instagram 게시물의 공유 메뉴에서 핀맵을 선택하면 링크를 바로 저장할 수 있어요.'] : ['웹 공유받기 안내', '현재 웹에서는 다른 앱의 공유 메뉴에서 핀맵으로 바로 저장할 수 없어요. Instagram 링크를 복사해 추가창에 붙여넣거나 캡처 화면으로 추가해 주세요.']
 ]), 'settingpage');
 pages.terms = () => myPage('약관 및 정책', `<div class="mycard settings policy-list">
   <a class="setrow" href="terms.html" target="_top"><div><b>서비스 이용약관</b><small>계정, 콘텐츠 분석, 월간 이용권의 이용 조건이에요.</small></div></a>

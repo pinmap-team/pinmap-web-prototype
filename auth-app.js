@@ -140,7 +140,7 @@ if (PM_ENV.requiresAuth) (() => {
           localStorage.removeItem(`pinmap.zip-import.v1.${data.user.id}`);
         } catch {}
         user = null; window.PinmapAccountIdentity = null;
-        window.top.location.replace(new URL('auth.html?screen=welcome&deleted=1'+(cacheCleared?'':'&cacheCleanup=manual'), location.href).href);
+        window.top.location.replace(new URL('auth.html?screen=welcome&deleted=1'+(cacheCleared?'':'&cacheCleanup=manual')+(data.user.app_metadata?.providers?.includes('apple')?'&apple=1':''), location.href).href);
       }, '탈퇴 처리 중');
     } catch (error) {
       const msg = error.message || '탈퇴를 완료하지 못했어요. 다시 시도해 주세요.';
