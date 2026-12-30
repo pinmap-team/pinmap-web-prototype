@@ -9,12 +9,26 @@
     style.textContent='html.pinmap-native{--top:0px!important}html.pinmap-native body{min-width:0!important;max-width:none!important;width:100%!important;margin:0!important}html.pinmap-native #app,html.pinmap-native .layout,html.pinmap-native .layout>.main{width:100%!important;max-width:none!important;margin:0!important}html.pinmap-native .phone-mockup{width:100%!important;height:100dvh!important;transform:none!important;box-shadow:none!important;--phone-status-height:0px!important}html.pinmap-native .phone-status-bar{display:none!important}html.pinmap-native .phone-document{padding-top:0!important}html.pinmap-native a[href="plans.html"],html.pinmap-native a[href="checkout.html"],html.pinmap-native .billing-tabs,html.pinmap-native .billing-pages,html.pinmap-native .billing-checkout,html.pinmap-native [data-action="billingportal"],html.pinmap-native [data-action="paddlecheckout"]{display:none!important}';
     document.documentElement.classList.add('pinmap-native');document.head.append(style);
     const appUrl='/app.html?mode=development&auth=required';
-    window.PinmapNative=Object.freeze({callback:location.origin+'/native-auth.html',appCallback:config.callback,appUrl,post});
+    const nearby=config.nearby===true?{state:'off'}:null;
+    window.PinmapNative=Object.freeze({nearby,callback:location.origin+'/native-auth.html',appCallback:config.callback,appUrl,post});
     const showShare=()=>{
       if(!pendingShare || !window.PinmapAccountLoaded || window.PinmapAccountLoadError || !window.PinmapLinkProgress)return;
       const value=pendingShare;pendingShare='';window.PinmapLinkProgress.open('links',value);post('share-received',{url:value});
     };
     window.addEventListener('pinmap:account-loaded',showShare);
+    if(nearby){
+      const syncNearby=(enabled,ask)=>{
+        const places=enabled?PinmapPlaces.all(items)
+          .filter(place=>place.sourceItem.mapLocations?.[place.locationIndex]?.review_required===false && String(place.title||'').trim())
+          .slice(0,1000).map(place=>({key:place.id,name:String(place.title).trim().slice(0,80),latitude:place.lat,longitude:place.lng})):[];
+        post('nearby',{enabled,ask,places});
+      };
+      window.addEventListener('pinmap:account-loaded',()=>syncNearby(settings.notiNearby===true,false));
+      window.addEventListener('pinmap:account-cleared',()=>syncNearby(false,false));
+      document.addEventListener('change',event=>{
+        if(event.target?.dataset?.setting==='notiNearby')syncNearby(event.target.checked,event.target.checked);
+      });
+    }
     window.PinmapNativeReceive=async message=>{
       if(message?.nonce!==config.nonce)return;
       if(message.type==='share' && typeof message.url==='string' && /^https:\/\/www\.instagram\.com\/(?:p|reel|tv)\/[A-Za-z0-9_-]+\/$/.test(message.url)){
@@ -25,6 +39,14 @@
         if(!entry.watch||message.error)callbacks.delete(message.id);
         if(message.error)entry.error?.({code:message.code||2,message:message.error});
         else if(Number.isFinite(message.coords?.latitude)&&Number.isFinite(message.coords?.longitude))entry.success({coords:message.coords,timestamp:message.timestamp});
+      }
+      if(message.type==='nearby' && nearby && ['on','off','permission','error'].includes(message.state)){
+        nearby.state=message.state;
+        if(message.ask && ['permission','error'].includes(message.state)){
+          settings.notiNearby=false;afterChange();
+          toast(message.state==='permission'?'근처 알림에는 알림 허용과 위치 ‘항상 허용’이 필요해요.':'근처 알림을 켜지 못했어요. 다시 시도해 주세요.');
+        }
+        if(page==='notiset')render();
       }
       if(message.type==='back'){
         const dialog=document.querySelector('dialog[open]');if(dialog){dialog.close();return;}

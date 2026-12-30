@@ -60,3 +60,34 @@ test('native login callback uses the first-party HTTPS return page and fixed app
  assert.equal(env.window.PinmapNative.callback,'https://pinmap.test/native-auth.html');
  assert.equal(env.window.PinmapNative.appCallback,'pinmap://auth/callback');
 });
+
+function nearbyContext(nearby=true){
+ const env=nativeContext(),toasts=[];let saved=0;
+ const located=(id,review_required)=>({id,backendId:'post-'+id,title:'글 '+id,type:'맛집/카페',mapLocations:[{name:'카페 '+id,address:'서울',coordinates:{lat:37.5,lng:127},review_required}]});
+ Object.assign(env.context,{PinmapPlaces:require('../place-state.js'),items:[located(1,false),located(2,true)],settings:{notiNearby:false},
+  page:'home',render(){},afterChange(){saved++;},toast:message=>toasts.push(message)});
+ env.window.PinmapInstallNative({...config,nearby});
+ return {...env,toasts,saved:()=>saved,sent:()=>env.posts.filter(post=>post.type==='nearby')};
+}
+test('nearby alerts send only verified places, ask only from the switch, and stop on sign-out',()=>{
+ const env=nearbyContext();
+ env.listeners.get('pinmap:account-cleared')();
+ env.listeners.get('change')({target:{checked:true,dataset:{setting:'notiNearby'}}});
+ env.context.settings.notiNearby=true;env.listeners.get('pinmap:account-loaded')();
+ const [cleared,asked,loaded]=env.sent().map(({enabled,ask,places})=>({enabled,ask,places}));
+ const places=[{key:'place:post-1:0',name:'카페 1',latitude:37.5,longitude:127}];
+ assert.deepEqual(cleared,{enabled:false,ask:false,places:[]});
+ assert.deepEqual(asked,{enabled:true,ask:true,places});assert.deepEqual(loaded,{enabled:true,ask:false,places});
+});
+test('a refused permission turns the switch back off, but a background check never changes the account setting',()=>{
+ const env=nearbyContext();env.context.settings.notiNearby=true;
+ env.window.PinmapNativeReceive({type:'nearby',nonce:'wrong',state:'permission',ask:true});assert.equal(env.context.settings.notiNearby,true);
+ env.window.PinmapNativeReceive({type:'nearby',nonce:config.nonce,state:'permission',ask:false});
+ assert.equal(env.context.settings.notiNearby,true);assert.equal(env.window.PinmapNative.nearby.state,'permission');assert.equal(env.saved(),0);
+ env.window.PinmapNativeReceive({type:'nearby',nonce:config.nonce,state:'permission',ask:true});
+ assert.equal(env.context.settings.notiNearby,false);assert.equal(env.saved(),1);assert.equal(env.toasts.length,1);
+});
+test('app builds without nearby support send no saved places',()=>{
+ const env=nearbyContext(false);assert.equal(env.window.PinmapNative.nearby,null);
+ assert(!env.sent().length);env.listeners.get('pinmap:account-loaded')();assert.equal(env.sent().length,0);
+});

@@ -118,7 +118,11 @@ let mySheet = null; // 지금 열린 설정 시트 (설정을 바꾸면 다시 �
 function openMySheet(fn){ mySheet = fn; fn(); $('#sheet').classList.add('bottomsheet'); }
 function notiSettings(){
   modal('알림 설정', `<div class="mycard settings">
-    ${sw('notiNearby','저장 지역 주변 목록','선택한 지역의 저장 장소를 앱 안 알림 목록에 표시해요')}
+    ${window.PinmapNative?.nearby
+      ? sw('notiNearby','저장한 장소 근처 알림',settings.notiNearby&&['permission','error'].includes(window.PinmapNative.nearby.state)
+        ? '이 기기에서는 아직 켜지지 않았어요. 껐다가 다시 켜 주세요'
+        : '저장한 장소 근처에 도착하면 앱을 닫아도 알려드려요. 선택한 지역의 저장 장소는 앱 안 알림 목록에도 표시해요')
+      : sw('notiNearby','저장 지역 주변 목록','선택한 지역의 저장 장소를 앱 안 알림 목록에 표시해요')}
     ${sw('notiDeadline','마감 임박 알림','콘텐츠 상세에서 종을 눌러 알림을 켠 일정만, 끝나기 3일 전에 알려드려요')}
     ${sw('notiReminder','다시 보기 리마인드','잊고 있던 저장 콘텐츠를 가끔 꺼내드려요')}
   </div>`);
