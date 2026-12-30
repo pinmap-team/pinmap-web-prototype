@@ -84,9 +84,11 @@ function pinmapAccountItem(record, id) {
 async function pinmapReadAccountPages(requestPage, onItem = () => {}) {
   const records = [];
   // The first response contains one post so it can appear before the rest.
-  let offset = 0, width = 1, pageCount = 0, limit = 1;
-  while (pageCount < 100) {
-    const offsets = Array.from({length:Math.min(width, 100 - pageCount)}, (_, index) => offset + index * limit);
+  let offset = 0, width = 1, limit = 1;
+  // The list API accepts offsets up to 10,000.
+  while (offset <= 10000) {
+    const offsets = Array.from({length:width}, (_, index) => offset + index * limit)
+      .filter(pageOffset => pageOffset <= 10000);
     const pages = await Promise.all(offsets.map(pageOffset => requestPage(pageOffset, limit)));
     for (let index = 0; index < pages.length; index++) {
       const result = pages[index];
@@ -100,7 +102,6 @@ async function pinmapReadAccountPages(requestPage, onItem = () => {}) {
         records.push(item);
         await onItem(item, records.length - 1);
       }
-      pageCount++;
       if (result.next_offset == null) return records;
     }
     offset = offsets[offsets.length - 1] + limit;

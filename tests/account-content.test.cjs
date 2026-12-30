@@ -326,6 +326,18 @@ test('account pages load concurrently but keep saved order', async () => {
   assert.equal(peak,4);
 });
 
+test('accounts with 199 or more saved posts load every post in order', async () => {
+  const source=accountSource.split('\nif (PM_ENV.requiresAuth)')[0];
+  for (const total of [198,199,200,300,1001]) {
+    const requestPage=async (offset,limit) => {
+      const items=Array.from({length:Math.max(0,Math.min(limit,total-offset))},(_,index)=>({id:offset+index}));
+      return {items,next_offset:items.length===limit?offset+limit:null};
+    };
+    const result=await vm.runInNewContext(`${source}\npinmapReadAccountPages(requestPage)`,{requestPage});
+    assert.deepEqual(Array.from(result,item=>item.id),Array.from({length:total},(_,index)=>index));
+  }
+});
+
 test('the first saved post appears before later page requests complete', async () => {
   const source=accountSource.split('\nif (PM_ENV.requiresAuth)')[0];
   let releaseLater;
