@@ -443,13 +443,19 @@ if (PM_ENV.requiresAuth) (() => {
     if (status === 429) return '요청이 많아요. 잠시 후 다시 시도해 주세요.';
     if (status === 503) return '저장 서버가 아직 준비되지 않았어요. 잠시 후 다시 시도해 주세요.';
     if (status === 400) return 'Instagram 게시물 또는 릴스 링크를 확인해 주세요.';
-    return typeof response?.error === 'string' && response.error.length < 150
+    // Server codes such as extractor_timeout are not written for people.
+    return typeof response?.error === 'string' && response.error.length < 150 && /[가-힣]/.test(response.error)
       ? response.error : '저장 서버에 연결하지 못했어요. 다시 시도해 주세요.';
   };
+  const readableError = error => error?.name === 'TimeoutError'
+    ? Error('서버 응답이 늦어지고 있어요. 잠시 후 다시 시도해 주세요.')
+    : error instanceof TypeError ? Error('인터넷 연결을 확인하고 다시 시도해 주세요.') : error;
   async function accountRequest(method, body, query = '', expectedUserId = currentUserId,
     accessToken = null, signal = null, onProgress = null, endpoint = '/api/content-save', reuse = null) {
     if (!client) throw Error('로그인 연결을 확인하고 있어요.');
     signal?.throwIfAborted();
+    // A stalled server must not leave the saved list loading forever.
+    if (method === 'GET' && !signal && typeof AbortSignal !== 'undefined') signal = AbortSignal.timeout(30000);
     if (!accessToken) {
       const {data, error} = await client.auth.getSession();
       if (error || !data?.session?.access_token) throw Error('로그인 상태가 만료됐어요. 다시 로그인해 주세요.');
@@ -463,16 +469,16 @@ if (PM_ENV.requiresAuth) (() => {
         ...(body ? {'Content-Type':'application/json'} : {}),
         ...(onProgress ? {'Accept':'application/x-ndjson'} : {})},
       ...(body ? {body:JSON.stringify(body)} : {}), cache:method==='GET'?'no-cache':'no-store', ...(signal ? {signal} : {})
-    },()=>currentUserId===expectedUserId);
+    },()=>currentUserId===expectedUserId).catch(error => { throw readableError(error); });
     let result;
     if (response.ok && onProgress && response.headers?.get?.('Content-Type')?.includes('application/x-ndjson')) {
       try { result = await window.PinmapContentProgress.read(response,onProgress,signal); }
       catch (error) {
         if (error.status) throw Error(message(error.status,{error:error.code}));
-        throw error;
+        throw readableError(error);
       }
     } else result = await response.json().catch(() => ({}));
-    signal?.throwIfAborted();
+    if (signal?.aborted) throw readableError(signal.reason);
     if (!response.ok) throw Error(message(response.status, result));
     if(method === 'GET' && endpoint === '/api/content-save') {
       const expanded=pinmapExpandAccountMedia(result);
