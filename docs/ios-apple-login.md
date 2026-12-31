@@ -24,19 +24,19 @@
 - **client secret은 최대 6개월마다 새로 만들어야 합니다.** 만료되면 Apple 로그인만 갑자기 실패하므로 달력에 갱신일을 넣어 주세요.
 - 숨긴 이메일로 인증 메일을 보내려면 Apple의 이메일 릴레이 설정에 발신 도메인도 등록해야 합니다.
 - Apple은 이름을 첫 로그인에만 줍니다. 핀맵은 닉네임을 앱에서 따로 받으므로 필수는 아닙니다.
-- 한국에 기반을 둔 개발자는 새 Services ID를 등록할 때 서버 알림 주소를 내야 한다고 Apple이 안내합니다. Supabase는 이 알림을 지원하지 않으므로 **백엔드에 수신 주소를 새로 만들어야 합니다.**
+- 한국에 기반을 둔 개발자는 새 Services ID를 등록할 때 서버 알림 주소를 내야 한다고 Apple이 안내합니다. Supabase는 이 알림을 지원하지 않으므로 백엔드의 `https://pinmap-backend.vercel.app/api/apple-notifications`를 등록합니다.
 
 ## 켜는 순서
 1. 위 콘솔 설정을 마칩니다.
-2. 아래 "탈퇴 시 토큰 해지"를 구현합니다.
+2. 백엔드 `APPLE.md`의 DB 변경과 환경변수를 적용하고 백엔드를 배포합니다.
 3. `APPLE_LOGIN`을 `true`로 바꾸고 `python3 scripts/refresh-asset-versions.py`를 실행합니다. `tests/ios-release.test.cjs`의 꺼짐 검사도 함께 바꿉니다.
 4. 웹과 iPhone에서 가입, 취소, 재로그인, 이메일 숨기기, 탈퇴를 확인합니다.
 
-## 탈퇴 시 토큰 해지: 필요함, 아직 없음
-- Apple은 Apple 로그인을 쓰는 앱이 계정 삭제 때 `POST https://appleid.apple.com/auth/revoke`로 토큰을 해지하도록 안내합니다. 필요한 값은 `client_id`, `client_secret`, 그리고 refresh token 또는 access token입니다.
-- 현재 백엔드 `api/account-delete.js`는 Supabase 사용자만 지웁니다. Apple 토큰은 저장하지 않으므로 해지되지 않습니다.
-- 할 일(백엔드): 로그인 직후 한 번만 받을 수 있는 Apple refresh token을 서버에 암호화해 저장하고, 탈퇴 때 해지한 뒤 함께 삭제합니다.
-- 토큰이 없는 사용자도 탈퇴는 처리해야 하고, 기기 설정에서 직접 해지하도록 안내해야 합니다. 이 안내 문구는 탈퇴 완료 화면에 넣어 두었습니다.
+## 탈퇴 시 토큰 해지: 코드 완료, 실제 Apple 계정 확인 전
+- 로그인 직후 `auth-client.js`가 Apple refresh token을 `POST /api/apple-token`으로 한 번 보냅니다. 서버가 암호화해 저장하고 탈퇴 때 Apple에 해지를 요청합니다.
+- 서버가 해지를 확인하면(`appleRevoked: true`) 탈퇴 완료 화면에서 기기 설정 안내를 빼고, 확인하지 못하면 안내를 보여 줍니다.
+- 필요한 환경변수, DB 변경, 서버 알림 주소는 백엔드 저장소의 `APPLE.md`에 있습니다.
+- Supabase가 웹 로그인에서 refresh token(`provider_refresh_token`)을 실제로 주는지는 콘솔 설정 뒤에 확인해야 합니다.
 
 ## 버튼 규칙
 - 로고는 Apple이 제공하는 이미지만 씁니다. 직접 그린 로고는 허용되지 않아 Apple 버튼 서버의 이미지를 불러옵니다.

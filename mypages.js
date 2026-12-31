@@ -419,6 +419,7 @@ pages.terms = () => myPage('약관 및 정책', `<div class="mycard settings pol
   <a class="setrow" href="privacy.html" target="_top"><div><b>개인정보 처리방침</b><small>계정, 콘텐츠, 구독 정보의 처리와 삭제 안내예요.</small></div></a>
   <a class="setrow" href="refunds.html" target="_top"><div><b>환불 및 해지 정책</b><small>구독 해지와 Paddle 환불 요청 방법을 확인해요.</small></div></a>
   <a class="setrow" href="plans.html" target="_top"><div><b>서비스, 요금제 및 문의</b><small>월 5,000원, 매월 분석 300개와 문의처를 확인해요.</small></div></a>
+  <a class="setrow" href="support.html" target="_top"><div><b>고객지원</b><small>자주 겪는 문제와 문의 이메일을 확인해요.</small></div></a>
 </div>${infoRows([
   ['위치기반서비스 안내', '현재 위치의 처리와 권한 설정은 개인정보 처리방침에서 확인할 수 있어요.'],
   ['오픈소스 라이선스', '지도 표시에 Leaflet을 사용해요.']
@@ -426,7 +427,7 @@ pages.terms = () => myPage('약관 및 정책', `<div class="mycard settings pol
 Object.assign(actions, { faq: () => go('faq'), notice: () => go('notice'), terms: () => go('terms') });
 /* 2026-12-01 약관·정책은 다른 페이지로 나가지 않고 핸드폰 화면을 거의 채우는 팝업으로 열어요.
    같은 주소의 HTML을 불러와 본문(main)만 보여주고, 불러오지 못하면 원래처럼 페이지로 이동해요. */
-const LEGAL_PAGES = ['terms.html','terms-ios.html','privacy.html','refunds.html','plans.html'];
+const LEGAL_PAGES = ['terms.html','terms-ios.html','privacy.html','refunds.html','plans.html','support.html'];
 async function loadLegalPage(href){
   if (href === 'terms.html' && window.PinmapNative?.platform === 'ios') href = 'terms-ios.html';
   const res = await fetch(href, {cache:'no-cache'});

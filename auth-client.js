@@ -10,6 +10,20 @@
     if (!verifiedPending) verifiedPending = client.auth.getUser().finally(() => {verifiedPending = null;});
     return verifiedPending;
   }
+  // Apple hands over its refresh token only at sign-in. The server keeps it encrypted
+  // so that deleting the account can also end the Apple connection.
+  async function keepAppleToken(session) {
+    const user = session?.user, mark = 'pinmap.apple-token';
+    if (!session?.provider_refresh_token || user?.app_metadata?.provider !== 'apple') return;
+    const signIn = user.id + ':' + user.last_sign_in_at;
+    try {
+      if (sessionStorage.getItem(mark) === signIn) return;
+      const response = await fetch('/api/apple-token', {method:'POST', keepalive:true, cache:'no-store',
+        headers:{Authorization:'Bearer ' + session.access_token, 'Content-Type':'application/json'},
+        body:JSON.stringify({refresh_token:session.provider_refresh_token})});
+      if (response.ok) sessionStorage.setItem(mark, signIn);
+    } catch { /* Sign-in still works. Account deletion then explains the manual step. */ }
+  }
   function ready() {
     if (location.protocol === 'file:') return Promise.reject(new Error('AUTH_LOCAL_FILE'));
     if (!pending) pending = (async () => {
@@ -19,9 +33,11 @@
       window.PinmapAuth.testLoginAvailable = config.testLoginAvailable === true;
       window.PinmapAuth.newTestLoginAvailable = config.newTestLoginAvailable === true;
       if (!window.supabase?.createClient) throw new Error('AUTH_SDK');
-      return window.supabase.createClient(config.url, config.publishableKey, {
+      const client = window.supabase.createClient(config.url, config.publishableKey, {
         auth:{storageKey:'pinmap.auth.v1', persistSession:true, autoRefreshToken:true, detectSessionInUrl:true, flowType:'pkce'}
       });
+      if (APPLE_LOGIN) client.auth.onAuthStateChange((_event, session) => {keepAppleToken(session);});
+      return client;
     })().catch(error => { pending = null; throw error; });
     return pending;
   }

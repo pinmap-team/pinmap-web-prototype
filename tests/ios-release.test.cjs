@@ -58,3 +58,27 @@ test('the privacy page names Gemini as the AI provider on every platform',()=>{
  assert.match(html,/콘텐츠 분석·요약과 AI 코스 추천에는 Google Gemini API/);
  assert.match(html,/href="https:\/\/ai\.google\.dev\/gemini-api\/terms"/);
 });
+test('buyers are told that a plan does not apply in the iOS app, and the iOS app never says so',()=>{
+ for(const page of ['plans.html','terms.html','checkout.html','billing.js'])assert.match(read(page),/이용권은 핀맵 웹과 Android 앱에서 적용(?:됩니다|돼요)\. iOS 앱에서는 무료 한도로 이용(?:합니다|해요)\./,page);
+ assert.doesNotMatch(read('terms-ios.html'),/이용권은 핀맵/);
+});
+test('the support page uses the operator contact, is reachable in both apps and hides payment help on iOS',()=>{
+ const html=read('support.html'),mail=/mailto:[^"]+/.exec(read('privacy.html'))[0];
+ assert(html.includes(mail));assert.match(read('mypages.js'),/href="support\.html"/);assert.match(read('mypages.js'),/LEGAL_PAGES = \[[^\]]*'support\.html'/);
+ const ios=html.replace(/<section class="copy-default">.*?<\/section>/g,'').replace(/<nav.*?<\/nav>/g,'').replace(/<a class="legal-brand".*?<\/a>/,'');
+ assert.doesNotMatch(ios,/Android|결제|이용권|환불|refunds\.html|plans\.html/);
+});
+test('the Apple refresh token is sent once per sign-in, and only for Apple accounts',async()=>{
+ const sent=[],store={};let listen;
+ const source=read('auth-client.js').replace('const APPLE_LOGIN = false;','const APPLE_LOGIN = true;');
+ const context={window:{supabase:{createClient:()=>({auth:{onAuthStateChange:fn=>{listen=fn;}}})}},location:{protocol:'https:',origin:'https://pinmap.test'},AbortSignal,Error,JSON,
+  sessionStorage:{getItem:key=>store[key]??null,setItem:(key,value)=>{store[key]=value;}},
+  fetch:async(url,options)=>{if(url==='/api/auth/config')return {ok:true,json:async()=>({})};sent.push([url,options.method,options.headers.Authorization,options.body]);return {ok:true};}};
+ vm.runInNewContext(source,context);await context.window.PinmapAuth.ready();
+ const session=(provider,at,token='r.token')=>({access_token:'access',provider_refresh_token:token,user:{id:'u1',last_sign_in_at:at,app_metadata:{provider}}});
+ const emit=async value=>{listen('SIGNED_IN',value);await new Promise(setImmediate);};
+ await emit(session('google','1'));await emit(session('apple','1',null));await emit(null);assert.equal(sent.length,0);
+ await emit(session('apple','1'));await emit(session('apple','1'));
+ assert.deepEqual(sent,[['/api/apple-token','POST','Bearer access','{"refresh_token":"r.token"}']]);
+ await emit(session('apple','2'));assert.equal(sent.length,2);
+});
