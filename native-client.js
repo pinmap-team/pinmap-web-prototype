@@ -11,6 +11,8 @@
     // already hidden in both apps; iOS also drops links to the web payment policy, because
     // App Store rules forbid pointing people to payment outside the store.
     const platform=config.platform==='ios'?'ios':'android';
+    // Pages name both apps in a browser. Each app shows only its own text.
+    style.textContent+='html.pinmap-native .copy-both'+(platform==='ios'?'':',html.pinmap-native .copy-ios')+'{display:none!important}';
     if(platform==='ios'){
       document.documentElement.classList.add('pinmap-ios');
       style.textContent+='html.pinmap-ios .legal-nav a[href="refunds.html"],html.pinmap-ios .policy-list a[href="refunds.html"],html.pinmap-ios .copy-default{display:none!important}html.pinmap-ios .copy-ios{display:inline!important}';

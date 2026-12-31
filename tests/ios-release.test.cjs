@@ -38,10 +38,16 @@ test('only the iOS app is moved from the web terms to the iOS terms',()=>{
  for(const platform of [undefined,'android'])assert.deepEqual(host(platform,'/terms.html').replaced,[]);
  assert.match(read('mypages.js'),/href === 'terms\.html' && window\.PinmapNative\?\.platform === 'ios'\) href = 'terms-ios\.html'/);
 });
-test('privacy text reads the same on web and Android, and names only iOS in the iOS app',()=>{
- const html=read('privacy.html');
- const web=html.replace(/<span class="copy-ios" hidden>.*?<\/span>/g,''),ios=html.replace(/<(span|a) class="copy-default"[^>]*>.*?<\/\1>/g,'');
- assert.match(web,/현재 Android 앱에서는/);assert.match(web,/Android 앱은<\/span> 화면을/);assert.doesNotMatch(web,/iOS/);
- assert.doesNotMatch(ios,/Android|paddle\.com/);assert.match(ios,/iOS 앱은<\/span> 화면을/);
- assert.equal((html.match(/copy-ios" hidden/g)||[]).length,3);
+test('browsers read about both apps in the privacy page, and each app reads only about itself',()=>{
+ const html=read('privacy.html'),drop=(text,name)=>text.replace(new RegExp('<(span|a) class="'+name+'"[^>]*>.*?</\\1>','g'),'');
+ const plain=text=>text.replace(/<[^>]+>/g,''),visible=text=>plain(text.replace(/<span class="copy-ios" hidden>.*?<\/span>/g,''));
+ const web=visible(html),android=plain(drop(drop(html,'copy-ios'),'copy-both')),ios=plain(drop(drop(html,'copy-default'),'copy-both'));
+ assert.match(web,/현재 Android 앱에서는 새 이용권 결제를 제공하지 않고 기존 이용권 상태를 조회합니다\. iOS 앱에서는 이용권 결제를 제공하지 않으며, 웹에서 구매한 이용권을 적용하지 않습니다\./);
+ assert.match(web,/Android 앱과 iOS 앱은 화면을 사용하는 동안의 위치 권한/);
+ assert.doesNotMatch(android,/iOS/);assert.match(android,/\. Android 앱은 화면을/);
+ assert.doesNotMatch(ios,/Android/);assert.match(ios,/\. iOS 앱은 화면을/);
+ for(const text of [web,android,ios])assert.equal(text.match(/Paddle 개인정보 안내/g).length,1);
+ assert.doesNotMatch(drop(html,'copy-default'),/paddle\.com/);
+ for(const platform of [undefined,'android'])assert.match(host(platform).css,/\.copy-both,html\.pinmap-native \.copy-ios\{display:none/);
+ assert.doesNotMatch(host('ios').css,/\.copy-ios\{display:none/);
 });

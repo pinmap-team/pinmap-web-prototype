@@ -5,7 +5,7 @@
 ## 적용 결과
 - `terms-ios.html`: iOS 전용 무료 약관. 1·5조와 운영자 정보는 웹 약관과 같아야 하며 테스트가 이를 확인합니다. 웹 약관을 고치면 함께 고쳐야 합니다.
 - iOS 앱에서 `terms.html`을 열면 `native-client.js`가 `terms-ios.html`로 바꿉니다. 마이의 약관 팝업은 `mypages.js`가 iOS 약관을 불러옵니다.
-- `privacy.html`: 플랫폼마다 다른 문장만 `copy-default`와 `copy-ios`로 나눴습니다. `copy-ios`는 iOS 앱에서만 보입니다.
+- `privacy.html`: 브라우저에서는 Android와 iOS 앱 설명이 모두 보입니다. App Store에 이 주소를 등록하기 때문입니다. Android 앱은 `copy-default`만, iOS 앱은 `copy-ios`만 보여줍니다. 두 앱을 잇는 글자는 `copy-both`입니다.
 - 초안 1에 없던 "AI 코스 추천도 성공하면 1회 차감"을 넣었습니다. 서버가 실제로 차감하기 때문입니다.
 - 초안 1대로 5조의 구독 해지 문장은 남겼습니다. iOS에서 탈퇴해도 웹 구독이 실제로 해지됩니다.
 - iOS 약관의 시행일은 iOS 앱 출시일입니다(2026-12-31 결정). 지금은 "핀맵 iOS 앱 출시일"로 적혀 있으며, 출시 날짜가 정해지면 `terms-ios.html`에 실제 날짜로 바꿔 적습니다.

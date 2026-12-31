@@ -4527,4 +4527,4 @@ Figma의 colors/accent 변수(VariableID:1393:207), 선택 카드·관심 키워
 ## 2026-12-30 · iOS 출시 준비
 - 로그인 `.auth-apple`: 카카오·구글과 같은 64px 원형. 로고와 배경은 Apple 규칙에 따라 검정(라이트)·흰색(다크)만 쓴다. Apple 지정 색이라 토큰 예외. `APPLE_LOGIN`이 꺼져 있으면 표시하지 않는다.
 - iOS 앱(`html.pinmap-ios`)에서만 환불·해지(웹 결제) 링크를 추가로 숨긴다. 요금제·결제 버튼은 기존 규칙대로 두 앱에서 숨긴다. 웹과 Android는 그대로다.
-- iOS 앱의 이용약관은 `terms-ios.html`을 쓴다. 플랫폼마다 다른 문장은 `.copy-default`와 `.copy-ios[hidden]`으로 나누고 `native-client.js`가 iOS에서만 바꿔 보여준다. 새 스타일은 없다.
+- iOS 앱의 이용약관은 `terms-ios.html`을 쓴다. 플랫폼마다 다른 문장은 `.copy-default`(Android)·`.copy-ios`·`.copy-both`(둘을 잇는 글자)로 나눈다. 브라우저는 모두 보여주고, 각 앱에서는 `native-client.js`가 자기 문장만 남긴다. 새 스타일은 없다.
