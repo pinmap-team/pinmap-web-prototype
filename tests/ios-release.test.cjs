@@ -44,7 +44,8 @@ test('browsers read about both apps in the privacy page, and each app reads only
  const web=visible(html),android=plain(drop(drop(html,'copy-ios'),'copy-both')),ios=plain(drop(drop(html,'copy-default'),'copy-both'));
  assert.match(web,/현재 Android 앱에서는 새 이용권 결제를 제공하지 않고 기존 이용권 상태를 조회합니다\. iOS 앱에서는 이용권 결제를 제공하지 않으며, 웹에서 구매한 이용권을 적용하지 않습니다\./);
  assert.match(web,/Android 앱과 iOS 앱은 화면을 사용하는 동안의 위치 권한/);
- assert.doesNotMatch(android,/iOS/);assert.match(android,/\. Android 앱은 화면을/);
+ // The effective date names the iOS launch on every platform until the real date is known.
+ assert.doesNotMatch(android.replace('시행일: 핀맵 iOS 앱 출시일',''),/iOS/);assert.match(android,/\. Android 앱은 화면을/);
  assert.doesNotMatch(ios,/Android/);assert.match(ios,/\. iOS 앱은 화면을/);
  for(const text of [web,android,ios])assert.equal(text.match(/Paddle 개인정보 안내/g).length,1);
  assert.doesNotMatch(drop(html,'copy-default'),/paddle\.com/);
