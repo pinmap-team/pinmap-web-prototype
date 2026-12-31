@@ -27,7 +27,7 @@ test('Apple sign-in stays off until its consoles are configured, and is guarded 
 test('the iOS terms are free only and share the unpaid sections with the web terms',()=>{
  const web=read('terms.html'),ios=read('terms-ios.html');
  assert.doesNotMatch(ios,/5,000|Paddle|월간|300개|결제|환불|유료 이용권|Android|plans\.html|refunds\.html|"terms\.html"/);
- assert.match(ios,/매월 콘텐츠 분석 50회/);assert.match(ios,/콘텐츠는 100개/);assert.match(ios,/<p>시행일: 2026년 12월 31일<\/p>/);assert.match(read('privacy.html'),/<p>시행일: 2026년 12월 31일<\/p>/);
+ assert.match(ios,/매월 콘텐츠 분석 50회/);assert.match(ios,/콘텐츠는 100개/);assert.match(ios,/<p>시행일: 2027년 1월 1일<\/p>/);assert.match(read('privacy.html'),/<p>시행일: 2027년 1월 1일<\/p>/);
  const section=(html,title)=>html.match(new RegExp('<section><h2>'+title+'[\\s\\S]*?</section>'))?.[0];
  for(const title of ['1\\. 서비스','5\\. 변경과 문의','운영자·문의']){assert(section(web,title),title);assert.equal(section(ios,title),section(web,title));}
  assert.match(web,/매월 5,000원/);
