@@ -65,7 +65,7 @@ body.live-map-page:before,body:has(.coursepage):before{display:none!important}
 .lm-emoji-marker:focus-visible{outline:3px solid #444;border-radius:18px;outline-offset:3px}
 /* One navigation component across every content route, including details. */
 body:has(.dt) .bottomnav{display:flex!important}
-body:has(.dt) .dtbar{bottom:80px;left:50%;right:auto;transform:translateX(-50%);width:min(100%,402px);padding:var(--space-md) var(--space-xl);border-radius:var(--rounded-lg) var(--rounded-lg) 0 0}
+body:has(.dt) .dtbar{bottom:80px;left:50%;right:auto;transform:translateX(-50%);width:min(100%,480px);padding:var(--space-md) var(--space-xl);border-radius:var(--rounded-lg) var(--rounded-lg) 0 0}
 body:has(.dt) .dt{padding-bottom:176px}
 body.onboarding-open .bottomnav,body:has(> #account-story) .bottomnav,body.login-open .bottomnav,body:has(dialog[open]) .bottomnav,body:has(.cf-selecting) .bottomnav{display:none!important}
 
@@ -83,7 +83,7 @@ body.onboarding-open .bottomnav,body:has(> #account-story) .bottomnav,body.login
 
 /* Onboarding occupies the same phone viewport and isolates the home route. */
 body.onboarding-open #app,body:has(> #account-story) #app{visibility:hidden!important;pointer-events:none!important}
-#onboarding{position:fixed!important;inset:0!important;margin:0 auto!important;width:100%!important;max-width:402px!important;height:100dvh!important;max-height:100dvh!important;transform:none!important;overflow-x:hidden!important}
+#onboarding{position:fixed!important;inset:0!important;margin:0 auto!important;width:100%!important;max-width:480px!important;height:100dvh!important;max-height:100dvh!important;transform:none!important;overflow-x:hidden!important}
 
 /* The browser preview has no native status bar above the home banner. */
 body:has(.main .strip)::before{display:none!important}

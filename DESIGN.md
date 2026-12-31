@@ -4523,3 +4523,8 @@ Figma의 colors/accent 변수(VariableID:1393:207), 선택 카드·관심 키워
 - 컬렉션 섹션 제목·정렬·선택 글자: body-sm, regular, text-secondary, letter-spacing -0.01em.
 - 컬렉션 카드 별 translate .84px -.05px(캡처 실측).
 - 링크 저장 창 안내 margin 16px 8px 8px.
+
+## 2027-01-01 큰 휴대폰에서 화면 폭 채우기
+
+- 적용 전: `map-live.css`·`integration.css`의 앱 본문·지도·온보딩·상세 하단 버튼이 최대 402px였다. 화면 폭 440px인 iPhone Pro Max 시뮬레이터에서 지도 양옆에 회색 여백이 생겼다.
+- 수정내용: 최대 폭을 기존 지도·알림 화면에서 쓰던 480px로 통일했다. 새 토큰은 없다. 넓은 화면의 402×874 휴대폰 프레임과 로그인 전용 페이지는 바꾸지 않았다.
