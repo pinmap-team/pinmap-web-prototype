@@ -30,7 +30,7 @@ test('iframe guard permits only the authenticated app route',()=>{
 });
 test('retired assets are deleted, public documents cannot load them, and archive URLs are excluded',()=>{
  const retired=['share.js','share.css','push.js','push.css','development.js','online-place-test.js','place-report-bridge.js','pull-refresh.js'];
- for(const file of ['app.html','index.html','auth.html','checkout.html','plans.html','terms.html','privacy.html','refunds.html','delete-account.html']){
+ for(const file of ['app.html','index.html','auth.html','checkout.html','plans.html','terms.html','terms-ios.html','privacy.html','refunds.html','delete-account.html']){
   const html=read(file);assert(!html.includes('archive/'),file);
   for(const name of retired)assert(!new RegExp('(?:src|href)="'+name.replace('.','\\.')+'[?"\\s]').test(html),name);
  }

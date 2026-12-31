@@ -13,7 +13,9 @@
     const platform=config.platform==='ios'?'ios':'android';
     if(platform==='ios'){
       document.documentElement.classList.add('pinmap-ios');
-      style.textContent+='html.pinmap-ios .legal-nav a[href="refunds.html"],html.pinmap-ios .policy-list a[href="refunds.html"]{display:none!important}';
+      style.textContent+='html.pinmap-ios .legal-nav a[href="refunds.html"],html.pinmap-ios .policy-list a[href="refunds.html"],html.pinmap-ios .copy-default{display:none!important}html.pinmap-ios .copy-ios{display:inline!important}';
+      // The iOS app is free only, so every route to the web terms opens the iOS terms.
+      if(/\/terms(?:\.html)?$/.test(location.pathname))location.replace('terms-ios.html');
     }
     document.documentElement.classList.add('pinmap-native');document.head.append(style);
     const appUrl='/app.html?mode=development&auth=required';

@@ -414,7 +414,7 @@ pages.notice = () => myPage('공지사항', infoRows([
   window.PinmapNative?.platform === 'ios' ? ['공유로 저장하기 안내', 'Instagram 게시물의 공유 메뉴에서 핀맵을 선택하면 링크를 바로 저장할 수 있어요.'] : ['웹 공유받기 안내', '현재 웹에서는 다른 앱의 공유 메뉴에서 핀맵으로 바로 저장할 수 없어요. Instagram 링크를 복사해 추가창에 붙여넣거나 캡처 화면으로 추가해 주세요.']
 ]), 'settingpage');
 pages.terms = () => myPage('약관 및 정책', `<div class="mycard settings policy-list">
-  <a class="setrow" href="terms.html" target="_top"><div><b>서비스 이용약관</b><small>계정, 콘텐츠 분석, 월간 이용권의 이용 조건이에요.</small></div></a>
+  <a class="setrow" href="terms.html" target="_top"><div><b>서비스 이용약관</b><small>${window.PinmapNative?.platform === 'ios' ? '계정, 콘텐츠 분석, 무료 이용 한도의 이용 조건이에요.' : '계정, 콘텐츠 분석, 월간 이용권의 이용 조건이에요.'}</small></div></a>
   <a class="setrow" href="privacy.html" target="_top"><div><b>개인정보 처리방침</b><small>계정, 콘텐츠, 구독 정보의 처리와 삭제 안내예요.</small></div></a>
   <a class="setrow" href="refunds.html" target="_top"><div><b>환불 및 해지 정책</b><small>구독 해지와 Paddle 환불 요청 방법을 확인해요.</small></div></a>
   <a class="setrow" href="plans.html" target="_top"><div><b>서비스, 요금제 및 문의</b><small>월 5,000원, 매월 분석 300개와 문의처를 확인해요.</small></div></a>
@@ -425,8 +425,9 @@ pages.terms = () => myPage('약관 및 정책', `<div class="mycard settings pol
 Object.assign(actions, { faq: () => go('faq'), notice: () => go('notice'), terms: () => go('terms') });
 /* 2026-12-01 약관·정책은 다른 페이지로 나가지 않고 핸드폰 화면을 거의 채우는 팝업으로 열어요.
    같은 주소의 HTML을 불러와 본문(main)만 보여주고, 불러오지 못하면 원래처럼 페이지로 이동해요. */
-const LEGAL_PAGES = ['terms.html','privacy.html','refunds.html','plans.html'];
+const LEGAL_PAGES = ['terms.html','terms-ios.html','privacy.html','refunds.html','plans.html'];
 async function openLegalPop(href){
+  if (href === 'terms.html' && window.PinmapNative?.platform === 'ios') href = 'terms-ios.html';
   const res = await fetch(href, {cache:'no-cache'});
   if (!res.ok) throw new Error('legal fetch');
   const doc = new DOMParser().parseFromString(await res.text(), 'text/html');
