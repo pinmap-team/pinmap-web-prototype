@@ -52,3 +52,9 @@ test('browsers read about both apps in the privacy page, and each app reads only
  for(const platform of [undefined,'android'])assert.match(host(platform).css,/\.copy-both,html\.pinmap-native \.copy-ios\{display:none/);
  assert.doesNotMatch(host('ios').css,/\.copy-ios\{display:none/);
 });
+test('the privacy page names Gemini as the AI provider on every platform',()=>{
+ const html=read('privacy.html');
+ assert.doesNotMatch(html,/OpenAI/);
+ assert.match(html,/콘텐츠 분석·요약과 AI 코스 추천에는 Google Gemini API/);
+ assert.match(html,/href="https:\/\/ai\.google\.dev\/gemini-api\/terms"/);
+});
