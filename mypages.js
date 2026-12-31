@@ -30,7 +30,8 @@ pages.settingspage = () => {
     myRow('themeset',icon(document.documentElement.dataset.theme==='dark'?'moon':'sun'),'화면 모드',THEME_LABELS[window.PinmapTheme?.mode]||'기기 설정')
     + myRow('homelayout',icon('home'),'홈 레이아웃')
     + myRow('calsettings',icon('calendar'),'캘린더',settings.calendarWeekStart === 'monday' ? '월요일 시작' : '일요일 시작'))}
-  ${setGroup('계정', myRow('account',icon('user'),'계정 관리', esc(account)))}`, 'settingpage settingslist');
+  ${setGroup('계정', myRow('account',icon('user'),'계정 관리', esc(account))
+    + (PM_ENV.requiresAuth ? myRow('aiconsent',icon('spark'),'AI 분석 동의', window.PinmapAiConsent?.granted() ? '동의함' : '동의 안 함') : ''))}`, 'settingpage settingslist');
 };
 // 2026-11-27 화면 모드: 홈·마이 오른쪽 위 버튼 대신 설정 안에서 바꿔요.
 const THEME_LABELS = {system:'기기 설정', light:'라이트', dark:'다크'};
@@ -426,7 +427,7 @@ Object.assign(actions, { faq: () => go('faq'), notice: () => go('notice'), terms
 /* 2026-12-01 약관·정책은 다른 페이지로 나가지 않고 핸드폰 화면을 거의 채우는 팝업으로 열어요.
    같은 주소의 HTML을 불러와 본문(main)만 보여주고, 불러오지 못하면 원래처럼 페이지로 이동해요. */
 const LEGAL_PAGES = ['terms.html','terms-ios.html','privacy.html','refunds.html','plans.html'];
-async function openLegalPop(href){
+async function loadLegalPage(href){
   if (href === 'terms.html' && window.PinmapNative?.platform === 'ios') href = 'terms-ios.html';
   const res = await fetch(href, {cache:'no-cache'});
   if (!res.ok) throw new Error('legal fetch');
@@ -437,7 +438,11 @@ async function openLegalPop(href){
   const h1 = main.querySelector('h1'); const title = h1 ? h1.textContent.trim() : (doc.title || '').split('·')[0].trim();
   if (h1) h1.remove();
   main.querySelectorAll('a[href]').forEach(a => { const h = a.getAttribute('href'); if (!LEGAL_PAGES.includes(h)) { a.target = '_blank'; a.rel = 'noopener'; } });
-  modal(esc(title), `<div class="legalpop-body">${main.innerHTML}</div>`);
+  return {title, html:main.innerHTML};
+}
+async function openLegalPop(href){
+  const {title, html} = await loadLegalPage(href);
+  modal(esc(title), `<div class="legalpop-body">${html}</div>`);
   const d = $('#sheet');
   d.classList.add('legalpop');
   d.setAttribute('aria-label', title);

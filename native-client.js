@@ -39,7 +39,7 @@
         else if(Number.isFinite(message.coords?.latitude)&&Number.isFinite(message.coords?.longitude))entry.success({coords:message.coords,timestamp:message.timestamp});
       }
       if(message.type==='back'){
-        const dialog=document.querySelector('dialog[open]');if(dialog){dialog.close();return;}
+        const dialog=[...document.querySelectorAll('dialog[open]')].pop();if(dialog){dialog.close();return;}
         const button=[...document.querySelectorAll('[data-action="back"],[data-action="pageback"],[aria-label*="뒤로"],[aria-label*="돌아가기"]')].find(node=>node.getClientRects().length);
         if(button){button.click();return;}
         if(typeof page!=='undefined' && page!=='home' && typeof go==='function'){go('home');return;}
