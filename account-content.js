@@ -434,8 +434,9 @@ if (PM_ENV.requiresAuth) (() => {
     if (status === 413) return '이미지가 너무 커요. 더 작은 캡처를 선택해 주세요.';
     if (status === 402 && response?.error === 'monthly_analysis_limit') return '이번 결제 주기의 분석 300개를 모두 사용했어요. 다음 갱신일에 다시 이용할 수 있어요.';
     if (status === 402 && response?.error === 'free_monthly_analysis_limit') return '이번 달 무료 분석 50회를 모두 사용했어요. 다음 달에 다시 이용할 수 있어요.';
-    if (status === 402) return '이용권이 활성 상태가 아니에요. 마이의 요금제 및 결제에서 확인해 주세요.';
+    if (status === 402) return window.PinmapNative?.platform === 'ios' ? '이용권이 활성 상태가 아니에요. 마이의 이용권 정보에서 확인해 주세요.' : '이용권이 활성 상태가 아니에요. 마이의 요금제 및 결제에서 확인해 주세요.';
     if (status === 401) return '로그인 상태가 만료됐어요. 다시 로그인해 주세요.';
+    if (response?.error === 'ai_consent_required') return 'AI 분석 동의가 필요해요. 다시 시도하면 동의 화면을 보여드려요.';
     if (status === 403) return '이 계정의 저장 목록에 접근할 수 없어요.';
     if (status === 409 && response?.error === 'saved_content_limit') return '저장할 수 있는 콘텐츠 100개에 도달했어요. 기존 콘텐츠를 정리한 뒤 다시 시도해 주세요.';
     if (status === 429 && response?.error === 'daily_extraction_limit') return '오늘의 게시물 분석 횟수를 모두 사용했어요. 내일 다시 시도해 주세요.';
@@ -472,7 +473,10 @@ if (PM_ENV.requiresAuth) (() => {
       }
     } else result = await response.json().catch(() => ({}));
     signal?.throwIfAborted();
-    if (!response.ok) throw Error(message(response.status, result));
+    if (!response.ok) {
+      if (result?.error === 'ai_consent_required') window.PinmapAiConsent?.reset();
+      throw Error(message(response.status, result));
+    }
     if(method === 'GET' && endpoint === '/api/content-save') {
       const expanded=pinmapExpandAccountMedia(result);
       return reuse ? reuse.expand(expanded) : expanded;
@@ -534,6 +538,7 @@ if (PM_ENV.requiresAuth) (() => {
       if(currentUserId&&currentUserId!==userId){window.dispatchEvent(new Event('pinmap:account-cleared'));items=[];applyFolders(null);applyFavorites(null);applyMemos(null);applyMapData(null);applyProfile(null);detailId=null;}
       currentUserId=userId;
       window.PinmapAccountState?.hydrate(data.user,client,stateRevision);
+      window.PinmapAiConsent?.hydrate(data.user);
       applyFolders(data.user.user_metadata?.pinmap_collections);
       applyFavorites(data.user.user_metadata?.pinmap_favorites);
       applyMemos(data.user.user_metadata?.pinmap_memos);
@@ -585,6 +590,7 @@ if (PM_ENV.requiresAuth) (() => {
   window.PinmapCaptureSave = async (image, id) => {
     if (PinmapSaveProgress.isActive() || contentSaving || window.PinmapZipImport?.isRunning())
       throw Error('다른 저장 작업이 진행 중이에요.');
+    await window.PinmapAiConsent.requireForSave();
     document.getElementById('sheet')?.close();
     const userId = currentUserId;
     let controller = new AbortController(), attempt, resumeVersion = 0;
@@ -634,6 +640,11 @@ if (PM_ENV.requiresAuth) (() => {
   async function importZipLink(url, expectedUserId, signal = null, onProgress = null) {
     if (!expectedUserId || expectedUserId !== currentUserId) throw Error('로그인 계정이 변경됐어요.');
     if (PinmapSaveProgress.isActive() || contentSaving) throw Error('다른 저장 작업이 진행 중이에요.');
+    // Also covers an import that resumes by itself after a reload.
+    await window.PinmapAiConsent.requireForSave();
+    signal?.throwIfAborted();
+    if (expectedUserId !== currentUserId) throw Error('로그인 계정이 변경됐어요.');
+    if (PinmapSaveProgress.isActive() || contentSaving) throw Error('다른 저장 작업이 진행 중이에요.');
     contentSaving = true;
     try {
       const result = await accountRequest('POST', {url,content_types:['place','event']}, '', expectedUserId, null, signal, onProgress);
@@ -656,6 +667,7 @@ if (PM_ENV.requiresAuth) (() => {
     const urls = entered.map(value => window.PinmapZipParser?.canonical(value));
     if (!urls.length || urls.some(value => !value))
       throw Error('Instagram 게시물 또는 릴스 링크를 입력해 주세요.');
+    await window.PinmapAiConsent.requireForSave();
     if (urls.length > 1) {
       if (!window.PinmapZipImport) throw Error('여러 링크 저장 기능을 불러오지 못했어요. 새로고침 후 다시 시도해 주세요.');
       await window.PinmapZipImport.start(urls, `링크 ${new Set(urls).size}개`);

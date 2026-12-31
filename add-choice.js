@@ -107,6 +107,8 @@
       throw Error('ZIP 파일 형식을 확인해 주세요.');
     const parsed = window.PinmapZipParser.parseBytes(bytes);
     signal?.throwIfAborted();
+    await window.PinmapAiConsent.requireForSave();
+    signal?.throwIfAborted();
     await window.PinmapZipImport.start(parsed.urls, file.name);
   };
   actions.screenshotimport = () => {

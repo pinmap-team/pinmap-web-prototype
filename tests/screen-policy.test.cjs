@@ -30,7 +30,7 @@ test('iframe guard permits only the authenticated app route',()=>{
 });
 test('retired assets are deleted, public documents cannot load them, and archive URLs are excluded',()=>{
  const retired=['share.js','share.css','push.js','push.css','development.js','online-place-test.js','place-report-bridge.js','pull-refresh.js'];
- for(const file of ['app.html','index.html','auth.html','checkout.html','plans.html','terms.html','privacy.html','refunds.html','delete-account.html']){
+ for(const file of ['app.html','index.html','auth.html','checkout.html','plans.html','terms.html','terms-ios.html','privacy.html','refunds.html','delete-account.html','support.html']){
   const html=read(file);assert(!html.includes('archive/'),file);
   for(const name of retired)assert(!new RegExp('(?:src|href)="'+name.replace('.','\\.')+'[?"\\s]').test(html),name);
  }
@@ -44,7 +44,7 @@ test('the public app has no fake share/permission controls or retired fallback f
  assert(!source.includes('function saveDialog('));assert(!source.includes('function editDialog('));assert(!source.includes('function locationDialog('));
  assert(read('mypages.js').includes('data-action="leaveask"'));
  assert(read('auth-app.js').includes('/api/account-delete'));
- assert(read('mypages.js').includes('data-action="linkimport"'));
+ assert(read('home.js').includes('data-action="linkimport"'));
 });
 test('map is explicitly registered and removed pin/legacy location form handlers cannot return',()=>{
  const map=read('map-live.js');assert(map.includes('pages.map=content;'));

@@ -65,7 +65,8 @@ test('two places in one saved post are replaced in sequence so neither update ov
   });
   const rows=[0,1].map(index=>({name:`장소 ${index}`,coordinates:{lat:37.5,lng:127},coordinate_source:'google_places'}));
   window.PinmapDomesticPlaces.resolve([{id:1,backendId:'00000000-0000-4000-8000-000000000001',mapLocations:rows}]);
-  await new Promise(resolve=>setTimeout(resolve,25));
+  // 정해진 시간 대신 두 장소가 모두 끝날 때까지 기다린다(느린 컴퓨터에서도 같은 결과).
+  for(let i=0;i<400&&rows.some(row=>row.coordinate_source==='google_places');i++)await new Promise(resolve=>setTimeout(resolve,5));
   assert.equal(maxActive,1);
   assert.deepEqual(rows.map(row=>row.coordinate_source),['naver_local_search','naver_local_search']);
 });

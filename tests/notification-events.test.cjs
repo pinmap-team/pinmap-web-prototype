@@ -32,6 +32,7 @@ function reminderContext(endOffset){
 
 test('an exhibition opening tomorrow and closing months later creates no deadline alert',()=>{
   const context=reminderContext(125);
+  context.settings.notiItems=['post-a'];
   assert.equal(vm.runInNewContext('calDueList().map(x=>x.dueLabel).join(",")',context),'행사 시작,행사 종료');
   assert.equal(vm.runInNewContext('calExportList().length',context),1);
   assert.equal(vm.runInNewContext('calExportList()[0].dueLabel',context),'행사 종료');
@@ -42,6 +43,9 @@ test('two saved posts about the same exhibition create one closing alert',()=>{
   const context=reminderContext(2);
   assert.equal(vm.runInNewContext('calDueList().length',context),2);
   assert.equal(vm.runInNewContext('calExportList().length',context),1);
+  // 마감 알림은 상세에서 종을 켠 일정만 보낸다. 같은 전시의 다른 게시물에서 켜도 한 번만 알린다.
+  assert.equal(vm.runInNewContext('notifications().length',context),0);
+  context.settings.notiItems=['post-b'];
   const alerts=vm.runInNewContext('notifications()',context);
   assert.equal(alerts.length,1);
   assert.match(alerts[0].title,/^마감 D-2 샤갈/);
