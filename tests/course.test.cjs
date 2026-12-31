@@ -11,11 +11,12 @@ test('AI recommendation opens an editable course draft without saving it', async
   assert(match);
   const ids=[0,1,2].map(index=>`place:123e4567-e89b-42d3-a456-426614174000:${index}`);
   const places=ids.map(id=>({id})),submit={disabled:false,textContent:''},error={hidden:true,textContent:''};
-  let opened=null,closed=false;
+  let opened=null,closed=false,consent=true,sent=0;
   const context=vm.createContext({
+    window:{PinmapAiConsent:{request:async()=>consent,reset(){}}},
     aiRecommending:false,aiController:null,aiCandidates:()=>places,AbortController,page:'courses',
     PinmapAuth:{ready:async()=>({auth:{getSession:async()=>({data:{session:{access_token:'token'}}})}})},
-    fetch:async(_url,options)=>{assert.equal(JSON.parse(options.body).action,'course_recommend');assert.deepEqual(JSON.parse(options.body).place_ids,ids);
+    fetch:async(_url,options)=>{sent++;assert.equal(JSON.parse(options.body).action,'course_recommend');assert.deepEqual(JSON.parse(options.body).place_ids,ids);
       return {ok:true,json:async()=>({title:'추천 코스',reason:'가까운 장소',place_ids:ids,stop_times:['14:00','15:00','16:00']})};},
     document:{querySelector:()=>({open:true,close(){closed=true;}})},
     openCourse:value=>{opened=value;},newId:()=> 'new-course',today:'2026-11-30',
@@ -31,6 +32,8 @@ test('AI recommendation opens an editable course draft without saving it', async
   opened=null;form.querySelectorAll=()=>[];await context.recommendAi(form);assert.equal(opened,null);assert.match(error.textContent,/카테고리/);
   form.querySelectorAll=()=>[{value:'cafe'}];form.elements.end_time.value='13:00';await context.recommendAi(form);assert.equal(opened,null);assert.match(error.textContent,/종료 시간/);
   assert.equal(closed,true);
+  consent=false;opened=null;sent=0;form.elements.end_time.value='18:00';await context.recommendAi(form);
+  assert.equal(sent,0);assert.equal(opened,null);assert.match(error.textContent,/동의하지 않아/);
 });
 
 test('walking route keeps successful legs visible when another leg fails', async () => {

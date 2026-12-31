@@ -438,6 +438,8 @@
     if(![3,4,5].includes(count)||candidates.length<count){fail(`선택한 카테고리에 위치가 확인된 장소가 ${candidates.length}곳 있어요. 카테고리를 추가하거나 방문 장소 수를 줄여 주세요.`);return;}
     aiRecommending=true;aiController=new AbortController();button.disabled=true;button.textContent='추천 코스 만드는 중…';error.hidden=true;
     try{
+      if(!await window.PinmapAiConsent.request())throw Error('AI 분석에 동의하지 않아 추천하지 않았어요. 코스 직접 만들기는 그대로 쓸 수 있어요.');
+      aiController.signal.throwIfAborted();
       const client=await PinmapAuth.ready();
       const {data}=await client.auth.getSession();
       if(!data?.session?.access_token)throw Error('다시 로그인해 주세요.');
@@ -446,7 +448,8 @@
           count,theme:form.elements.theme.value.trim(),categories,start_time:start,end_time:end}),cache:'no-store',signal:aiController.signal});
       const result=await response.json();
       if(aiController.signal.aborted||page!=='courses'||!document.querySelector('#sheet')?.open)return;
-      if(!response.ok)throw Error(response.status===402?'AI 분석 이용 가능 횟수를 확인해 주세요.':
+      if(result.error==='ai_consent_required')window.PinmapAiConsent.reset();
+      if(!response.ok)throw Error(result.error==='ai_consent_required'?'AI 분석 동의가 필요해요. 다시 누르면 동의 화면을 보여드려요.':response.status===402?'AI 분석 이용 가능 횟수를 확인해 주세요.':
         response.status===401?'다시 로그인해 주세요.':response.status===400?'선택 조건에 맞는 장소가 부족하거나 시간대가 올바르지 않아요. 조건을 다시 확인해 주세요.':'코스를 추천하지 못했어요. 잠시 후 다시 시도해 주세요.');
       const ids=result.place_ids;
       if(!Array.isArray(ids)||ids.length!==count||new Set(ids).size!==count||ids.some(id=>!candidates.some(place=>place.id===id)))

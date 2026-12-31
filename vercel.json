@@ -38,6 +38,10 @@
       "destination": "https://pinmap-backend.vercel.app/api/account-delete"
     },
     {
+      "source": "/api/apple-token",
+      "destination": "https://pinmap-backend.vercel.app/api/apple-token"
+    },
+    {
       "source": "/api/content-photo",
       "destination": "https://pinmap-backend.vercel.app/api/content-photo"
     },

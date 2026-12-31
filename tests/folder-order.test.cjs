@@ -81,12 +81,14 @@ test('AI folders stay above manually added folders, with a divider before more i
  const order=[...ctx.build().matchAll(/<folder data-id="([^"]+)"><\/folder>/g)].map(match=>match[1]);
  assert.deepEqual(order,['전체 저장','고정','일반','내 폴더']);
  assert.equal((ctx.build().match(/class="cf-folder-divider"/g)||[]).length,1);
- assert.ok(ctx.build().indexOf('data-action="newfolder"')<ctx.build().indexOf('data-id="전체 저장"'));
+ // 새 폴더 타일은 구분선 아래 '직접 분류' 묶음의 첫 자리에 있다.
+ const first=ctx.build(),add=first.indexOf('data-action="newfolder"');
+ assert.ok(first.indexOf('cf-folder-divider')<add&&add<first.indexOf('data-id="내 폴더"'));
  ctx.cfFolderData=()=>[{id:'고정',title:'고정'},{id:'일반',title:'일반'},{id:'세 번째',title:'세 번째'}];
  const four=ctx.build();
  assert.equal((four.match(/class="cf-folder-divider"/g)||[]).length,1);
  assert.ok(four.indexOf('data-id="세 번째"')<four.indexOf('cf-folder-divider'));
- assert.ok(four.indexOf('data-action="newfolder"')<four.indexOf('data-id="전체 저장"'));
+ assert.ok(four.indexOf('cf-folder-divider')<four.indexOf('data-action="newfolder"'));
  ctx.cfFolderData=()=>[];
  assert.equal((ctx.build().match(/class="cf-folder-divider"/g)||[]).length,1);
 });
@@ -104,10 +106,10 @@ test('AI collection grid shows four rows until expanded, then keeps manual folde
  const end=source.indexOf('resultCards = function(){',start);
  vm.runInContext(source.slice(start,end)+'\nthis.build=accountResultCards;',ctx);
  let html=ctx.build();
- assert.equal((html.split('id="cf-ai-grid">')[1].split('</div>')[0].match(/<folder /g)||[]).length,7);
+ assert.equal((html.split('id="cf-ai-grid">')[1].split('</div>')[0].match(/<folder /g)||[]).length,8);
  assert.match(html,/컬렉션 더보기/);
- assert.doesNotMatch(html,/cf-folder-divider/);
- assert.ok(html.indexOf('data-action="newfolder"')<html.indexOf('data-id="전체 저장"'));
+ assert.match(html,/cf-folder-divider/);
+ assert.ok(html.indexOf('data-action="newfolder"')<html.indexOf('data-id="개인"'));
  ctx.cfAiExpanded=true;html=ctx.build();
  assert.equal((html.split('id="cf-ai-grid">')[1].split('</div>')[0].match(/<folder /g)||[]).length,9);
  assert.match(html,/aria-expanded="true">접기/);

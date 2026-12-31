@@ -30,7 +30,8 @@ pages.settingspage = () => {
     myRow('themeset',icon(document.documentElement.dataset.theme==='dark'?'moon':'sun'),'화면 모드',THEME_LABELS[window.PinmapTheme?.mode]||'기기 설정')
     + myRow('homelayout',icon('home'),'홈 레이아웃')
     + myRow('calsettings',icon('calendar'),'캘린더',settings.calendarWeekStart === 'monday' ? '월요일 시작' : '일요일 시작'))}
-  ${setGroup('계정', myRow('account',icon('user'),'계정 관리', esc(account)))}`, 'settingpage settingslist');
+  ${setGroup('계정', myRow('account',icon('user'),'계정 관리', esc(account))
+    + (PM_ENV.requiresAuth ? myRow('aiconsent',icon('spark'),'AI 분석 동의', window.PinmapAiConsent?.granted() ? '동의함' : '동의 안 함') : ''))}`, 'settingpage settingslist');
 };
 // 2026-11-27 화면 모드: 홈·마이 오른쪽 위 버튼 대신 설정 안에서 바꿔요.
 const THEME_LABELS = {system:'기기 설정', light:'라이트', dark:'다크'};
@@ -411,13 +412,14 @@ document.addEventListener('keydown', event => {
 window.addEventListener('resize', () => faqInit(document.querySelector('.faq-panel-card')));
 pages.notice = () => myPage('공지사항', infoRows([
   ['콘텐츠 추가 안내', 'Instagram 게시물/릴스 링크, 저장 게시물 ZIP 또는 캡처 이미지를 추가할 수 있어요.'],
-  ['웹 공유받기 안내', '현재 웹에서는 다른 앱의 공유 메뉴에서 핀맵으로 바로 저장할 수 없어요. Instagram 링크를 복사해 추가창에 붙여넣거나 캡처 화면으로 추가해 주세요.']
+  window.PinmapNative?.platform === 'ios' ? ['공유로 저장하기 안내', 'Instagram 게시물의 공유 메뉴에서 핀맵을 선택하면 링크를 바로 저장할 수 있어요.'] : ['웹 공유받기 안내', '현재 웹에서는 다른 앱의 공유 메뉴에서 핀맵으로 바로 저장할 수 없어요. Instagram 링크를 복사해 추가창에 붙여넣거나 캡처 화면으로 추가해 주세요.']
 ]), 'settingpage');
 pages.terms = () => myPage('약관 및 정책', `<div class="mycard settings policy-list">
-  <a class="setrow" href="terms.html" target="_top"><div><b>서비스 이용약관</b><small>계정, 콘텐츠 분석, 월간 이용권의 이용 조건이에요.</small></div></a>
+  <a class="setrow" href="terms.html" target="_top"><div><b>서비스 이용약관</b><small>${window.PinmapNative?.platform === 'ios' ? '계정, 콘텐츠 분석, 무료 이용 한도의 이용 조건이에요.' : '계정, 콘텐츠 분석, 월간 이용권의 이용 조건이에요.'}</small></div></a>
   <a class="setrow" href="privacy.html" target="_top"><div><b>개인정보 처리방침</b><small>계정, 콘텐츠, 구독 정보의 처리와 삭제 안내예요.</small></div></a>
   <a class="setrow" href="refunds.html" target="_top"><div><b>환불 및 해지 정책</b><small>구독 해지와 Paddle 환불 요청 방법을 확인해요.</small></div></a>
   <a class="setrow" href="plans.html" target="_top"><div><b>서비스, 요금제 및 문의</b><small>월 5,000원, 매월 분석 300개와 문의처를 확인해요.</small></div></a>
+  <a class="setrow" href="support.html" target="_top"><div><b>고객지원</b><small>자주 겪는 문제와 문의 이메일을 확인해요.</small></div></a>
 </div>${infoRows([
   ['위치기반서비스 안내', '현재 위치의 처리와 권한 설정은 개인정보 처리방침에서 확인할 수 있어요.'],
   ['오픈소스 라이선스', '지도 표시에 Leaflet을 사용해요.']
@@ -425,8 +427,9 @@ pages.terms = () => myPage('약관 및 정책', `<div class="mycard settings pol
 Object.assign(actions, { faq: () => go('faq'), notice: () => go('notice'), terms: () => go('terms') });
 /* 2026-12-01 약관·정책은 다른 페이지로 나가지 않고 핸드폰 화면을 거의 채우는 팝업으로 열어요.
    같은 주소의 HTML을 불러와 본문(main)만 보여주고, 불러오지 못하면 원래처럼 페이지로 이동해요. */
-const LEGAL_PAGES = ['terms.html','privacy.html','refunds.html','plans.html'];
-async function openLegalPop(href){
+const LEGAL_PAGES = ['terms.html','terms-ios.html','privacy.html','refunds.html','plans.html','support.html'];
+async function loadLegalPage(href){
+  if (href === 'terms.html' && window.PinmapNative?.platform === 'ios') href = 'terms-ios.html';
   const res = await fetch(href, {cache:'no-cache'});
   if (!res.ok) throw new Error('legal fetch');
   const doc = new DOMParser().parseFromString(await res.text(), 'text/html');
@@ -436,7 +439,11 @@ async function openLegalPop(href){
   const h1 = main.querySelector('h1'); const title = h1 ? h1.textContent.trim() : (doc.title || '').split('·')[0].trim();
   if (h1) h1.remove();
   main.querySelectorAll('a[href]').forEach(a => { const h = a.getAttribute('href'); if (!LEGAL_PAGES.includes(h)) { a.target = '_blank'; a.rel = 'noopener'; } });
-  modal(esc(title), `<div class="legalpop-body">${main.innerHTML}</div>`);
+  return {title, html:main.innerHTML};
+}
+async function openLegalPop(href){
+  const {title, html} = await loadLegalPage(href);
+  modal(esc(title), `<div class="legalpop-body">${html}</div>`);
   const d = $('#sheet');
   d.classList.add('legalpop');
   d.setAttribute('aria-label', title);

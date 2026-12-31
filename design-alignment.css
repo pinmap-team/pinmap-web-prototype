@@ -854,6 +854,11 @@ html body .dt-products .dt-extraction-product{display:flex;align-items:center;ga
 .pm-auth button{cursor:pointer;font:var(--type-label-md)}
 .pm-auth .auth-kakao{display:grid;place-items:center;width:64px;height:64px;margin:0;padding:0;border:0;border-radius:50%;background:#FEE500;color:#191919}
 .auth-social-buttons{display:flex;justify-content:center;align-items:center;gap:var(--space-2xl)}
+.pm-auth .auth-apple{display:block;width:64px;height:64px;margin:0;padding:0;border:0;border-radius:50%;overflow:hidden;background:#000000}
+.auth-apple img{display:block;width:64px;height:64px}
+.auth-apple .auth-apple-white,[data-theme="dark"] .auth-apple .auth-apple-black{display:none}
+[data-theme="dark"] .auth-apple .auth-apple-white{display:block}
+[data-theme="dark"] .pm-auth .auth-apple{background:#FFFFFF}
 .pm-auth .auth-google{display:grid;place-items:center;width:64px;height:64px;margin:0;padding:0;border:1px solid color-mix(in srgb,var(--color-border) 40%,#FFFFFF);border-radius:50%;background:#FFFFFF}
 .auth-entry-links{display:grid;grid-template-columns:minmax(0,1fr) 1px minmax(0,1fr);align-items:center;gap:var(--space-lg);margin-top:var(--space-xl);font:var(--type-body-sm);color:var(--color-border)}
 .auth-entry-links button{width:100%;min-width:0;min-height:44px;text-align:center;padding:var(--space-xs) var(--space-sm);background:none;border:0;color:var(--color-secondary);font:var(--type-label-md);font-weight:var(--weight-regular)}
@@ -4916,3 +4921,28 @@ html body .cf-item .cf-fav.lm-heart-motion :is(.pm-star-line,.pm-star-fill){tran
 html body :is(.cf-section-label,.cf-folder-toolbar .cf-toolbar-label,.cf-folder-toolbar .libsort select,.cf-tools .libsort select,.cf-tools .cf-textbtn){font:var(--type-body-sm)!important;font-weight:var(--weight-regular)!important;color:var(--text-secondary)!important;letter-spacing:-0.01em!important}
 /* 2026-12-28: 링크 저장 창 안내를 8px 내리고 아래 여백도 8px 늘림 */
 .dl-bg-hint{margin:var(--space-lg) 8px var(--space-sm)}
+
+/* 2026-12-31 AI 분석 동의 창. 기존 창 규칙(24px 여백, rounded-lg, 회색·검정 버튼)을 그대로 써요. */
+html body #ai-consent{position:fixed;inset:0;width:calc(100% - var(--space-xl) * 2);max-width:400px;height:fit-content;max-height:calc(100dvh - var(--space-xl) * 2);margin:auto;padding:0;border:0;border-radius:var(--rounded-lg);overflow:hidden;background:var(--color-surface)!important;-webkit-backdrop-filter:none;backdrop-filter:none;color:var(--text-primary);box-shadow:var(--shadow-md);word-break:keep-all;overflow-wrap:break-word}
+html body #ai-consent :is(.aic-main,.aic-legal):not([hidden]){display:flex;flex-direction:column;max-height:inherit;padding:var(--space-xl);box-sizing:border-box}
+html body #ai-consent h2{margin:0 0 var(--space-lg);font:var(--type-headline-md);color:var(--text-primary);outline:0;text-wrap:balance}
+html body #ai-consent .aic-body{flex:0 1 auto;min-height:0;overflow-y:auto;overscroll-behavior:contain}
+html body #ai-consent .aic-body p{margin:0;font:var(--type-body);color:var(--text-primary)}
+html body #ai-consent .aic-items{display:grid;gap:var(--space-md);margin:var(--space-lg) 0;padding:var(--space-lg);border-radius:var(--rounded-md);background:var(--color-neutral)}
+html body #ai-consent .aic-items dt{font:var(--type-label-md);color:var(--text-primary)}
+html body #ai-consent .aic-items dd{margin:var(--space-xs) 0 0;font:var(--type-body-sm);color:var(--text-secondary)}
+html body #ai-consent .aic-body .aic-note{font:var(--type-body-sm);color:var(--text-secondary)}
+html body #ai-consent .aic-policy{min-height:44px;padding:0;border:0;background:none;font:var(--type-body-sm);color:var(--text-primary);text-decoration:underline;text-underline-offset:2px}
+html body #ai-consent .aic-error{margin:var(--space-sm) 0 0;font:var(--type-body-sm);color:var(--text-error)}
+html body #ai-consent .aic-actions{flex:none;display:flex;gap:var(--space-md);margin-top:var(--space-lg)}
+html body #ai-consent .aic-actions button{flex:1;min-width:0;min-height:48px;border:0;border-radius:var(--rounded-md);background:var(--color-neutral);color:var(--text-primary);font:var(--type-label-md)}
+html body #ai-consent .aic-actions .is-primary{background:var(--color-primary);color:var(--text-on-primary)}
+html body #ai-consent .aic-actions button:disabled{opacity:.5}
+html body #ai-consent button:focus-visible{outline:2px solid var(--color-primary);outline-offset:2px}
+html body #ai-consent .aic-legal-head{flex:none;margin-bottom:var(--space-sm)}
+html body #ai-consent .aic-legal-head button{display:inline-flex;align-items:center;gap:var(--space-xs);min-height:44px;padding:0;border:0;background:none;color:var(--text-primary);font:var(--type-label-md)}
+html body #ai-consent .aic-legal h2{margin:var(--space-xl) 0 var(--space-sm);font:var(--type-title)}
+html body #ai-consent .aic-legal :is(p,li){margin:0 0 var(--space-sm);font:var(--type-body-sm);color:var(--text-secondary)}
+html body #ai-consent .aic-legal ul{margin:0;padding-left:var(--space-lg)}
+html body #ai-consent .aic-legal a{color:var(--text-primary);text-decoration:underline}
+html body #ai-consent::backdrop{background:rgba(0,0,0,.4)}
