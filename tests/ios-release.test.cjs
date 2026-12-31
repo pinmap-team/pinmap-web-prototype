@@ -27,7 +27,7 @@ test('Apple sign-in stays off until its consoles are configured, and is guarded 
 test('the iOS terms are free only and share the unpaid sections with the web terms',()=>{
  const web=read('terms.html'),ios=read('terms-ios.html');
  assert.doesNotMatch(ios,/5,000|Paddle|월간|300개|결제|환불|유료 이용권|Android|plans\.html|refunds\.html|"terms\.html"/);
- assert.match(ios,/매월 콘텐츠 분석 50회/);assert.match(ios,/콘텐츠는 100개/);assert.match(ios,/<p>시행일: [^<]+<\/p>/);
+ assert.match(ios,/매월 콘텐츠 분석 50회/);assert.match(ios,/콘텐츠는 100개/);assert.match(ios,/<p>시행일: 2027년 1월 15일<\/p>/);assert.match(read('privacy.html'),/<p>시행일: 2027년 1월 15일<\/p>/);
  const section=(html,title)=>html.match(new RegExp('<section><h2>'+title+'[\\s\\S]*?</section>'))?.[0];
  for(const title of ['1\\. 서비스','5\\. 변경과 문의','운영자·문의']){assert(section(web,title),title);assert.equal(section(ios,title),section(web,title));}
  assert.match(web,/매월 5,000원/);
@@ -44,19 +44,18 @@ test('browsers read about both apps in the privacy page, and each app reads only
  const web=visible(html),android=plain(drop(drop(html,'copy-ios'),'copy-both')),ios=plain(drop(drop(html,'copy-default'),'copy-both'));
  assert.match(web,/현재 Android 앱에서는 새 이용권 결제를 제공하지 않고 기존 이용권 상태를 조회합니다\. iOS 앱에서는 이용권 결제를 제공하지 않으며, 웹에서 구매한 이용권을 적용하지 않습니다\./);
  assert.match(web,/Android 앱과 iOS 앱은 화면을 사용하는 동안의 위치 권한/);
- // The effective date names the iOS launch on every platform until the real date is known.
- assert.doesNotMatch(android.replace('시행일: 핀맵 iOS 앱 출시일',''),/iOS/);assert.match(android,/\. Android 앱은 화면을/);
+ assert.doesNotMatch(android,/iOS/);assert.match(android,/\. Android 앱은 화면을/);
  assert.doesNotMatch(ios,/Android/);assert.match(ios,/\. iOS 앱은 화면을/);
  for(const text of [web,android,ios])assert.equal(text.match(/Paddle 개인정보 안내/g).length,1);
  assert.doesNotMatch(drop(html,'copy-default'),/paddle\.com/);
  for(const platform of [undefined,'android'])assert.match(host(platform).css,/\.copy-both,html\.pinmap-native \.copy-ios\{display:none/);
  assert.doesNotMatch(host('ios').css,/\.copy-ios\{display:none/);
 });
-test('the privacy page names Gemini as the AI provider on every platform',()=>{
+test('the privacy page names OpenAI as the AI provider on every platform',()=>{
  const html=read('privacy.html');
- assert.doesNotMatch(html,/OpenAI/);
- assert.match(html,/콘텐츠 분석·요약과 AI 코스 추천에는 Google Gemini API/);
- assert.match(html,/href="https:\/\/ai\.google\.dev\/gemini-api\/terms"/);
+ assert.doesNotMatch(html,/Gemini/);
+ assert.match(html,/콘텐츠 분석·요약과 AI 코스 추천에는 OpenAI API/);
+ assert.match(html,/href="https:\/\/openai\.com\/policies\/privacy-policy\/"/);
 });
 test('buyers are told that a plan does not apply in the iOS app, and the iOS app never says so',()=>{
  for(const page of ['plans.html','terms.html','checkout.html','billing.js'])assert.match(read(page),/이용권은 핀맵 웹과 Android 앱에서 적용(?:됩니다|돼요)\. iOS 앱에서는 무료 한도로 이용(?:합니다|해요)\./,page);

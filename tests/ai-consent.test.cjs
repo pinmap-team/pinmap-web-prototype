@@ -1,6 +1,6 @@
 const {test}=require('node:test'),assert=require('node:assert/strict'),fs=require('node:fs'),vm=require('node:vm');
 const read=name=>fs.readFileSync(name,'utf8');
-const ok={agreed:true,version:1,provider:'google-gemini',at:'2026-12-31T00:00:00Z'};
+const ok={agreed:true,version:1,provider:'openai',at:'2026-12-31T00:00:00Z'};
 function host(record,{answer,saveFails=false}={}){
  let metadata={pinmap_ai_consent:record},owner='user-a',shown=0,writes=[];const listeners={};
  const user=()=>({id:owner,user_metadata:structuredClone(metadata)});
@@ -20,7 +20,7 @@ test('a new or existing account is asked once, and the answer is stored with its
  assert.deepEqual(await Promise.all([app.api.request(),app.api.request()]),[true,true]);
  assert.equal(app.shown(),1);assert.equal(await app.api.request(),true);assert.equal(app.shown(),1);
  const saved=app.metadata().pinmap_ai_consent;
- assert.equal(saved.agreed,true);assert.equal(saved.version,1);assert.equal(saved.provider,'google-gemini');assert(Number.isFinite(Date.parse(saved.at)));
+ assert.equal(saved.agreed,true);assert.equal(saved.version,1);assert.equal(saved.provider,'openai');assert(Number.isFinite(Date.parse(saved.at)));
 });
 test('declining stores nothing, blocks the save and asks again next time',async()=>{
  const app=host(undefined,{answer:'close'});
@@ -33,7 +33,7 @@ test('a consent that could not be stored never counts as agreement',async()=>{
 });
 test('a stored consent needs no dialog; an outdated, withdrawn or other-provider record does',async()=>{
  const app=host(ok);assert.equal(await app.api.request(),true);assert.equal(app.shown(),0);
- for(const record of [{...ok,version:0},{...ok,agreed:false},{...ok,provider:'openai'}]){const other=host(record,{answer:'close'});assert.equal(await other.api.request(),false);assert.equal(other.shown(),1);}
+ for(const record of [{...ok,version:0},{...ok,agreed:false},{...ok,provider:'google-gemini'}]){const other=host(record,{answer:'close'});assert.equal(await other.api.request(),false);assert.equal(other.shown(),1);}
 });
 test('consent never carries over to another account, and a server refusal asks again',async()=>{
  const app=host(ok,{answer:'close'});await app.api.request();assert.equal(app.api.granted(),true);
@@ -58,5 +58,6 @@ test('every client entry that sends content to AI waits for consent before its r
 });
 test('the dialog and the privacy page describe the same recipient and withdrawal path',()=>{
  const dialog=read('ai-consent.js'),privacy=read('privacy.html');
- assert.match(dialog,/Google의 AI인 Gemini/);assert.match(privacy,/Google Gemini API로 보내기 전에 동의를 받습니다/);assert.match(privacy,/마이 → 설정 → AI 분석 동의/);
+ assert.match(dialog,/아래 내용을 OpenAI에 보내요/);assert.match(dialog,/음성 파일을 보내요/);assert.doesNotMatch(dialog,/Gemini|Google/);
+ assert.match(privacy,/OpenAI API로 보내기 전에 동의를 받습니다/);assert.match(privacy,/음성 파일/);assert.match(privacy,/마이 → 설정 → AI 분석 동의/);
 });

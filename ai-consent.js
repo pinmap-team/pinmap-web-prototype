@@ -1,8 +1,8 @@
-/* Consent before anything is sent to the AI provider (Google Gemini).
+/* Consent before anything is sent to the AI provider (OpenAI).
    The record lives in the account, so it follows the user across devices and the server checks it too.
    Raise VERSION together with the backend's lib/ai-consent.js when the recipient or the data sent changes. */
 (() => {
-  const KEY = 'pinmap_ai_consent', VERSION = 1, PROVIDER = 'google-gemini';
+  const KEY = 'pinmap_ai_consent', VERSION = 1, PROVIDER = 'openai';
   const valid = value => !!value && typeof value === 'object' && value.agreed === true && value.version === VERSION &&
     value.provider === PROVIDER && Number.isFinite(Date.parse(value.at));
   let current = null, pending = null;
@@ -26,10 +26,11 @@
     hydrate(result.data.user);
   }
 
-  const details = `<p>핀맵은 장소와 일정을 찾고, 내용을 요약·분류하고, 코스를 추천할 때 Google의 AI인 Gemini를 써요. 동의하면 이 기능을 쓸 때 아래 내용을 Google에 보내요.</p>
+  const details = `<p>핀맵은 장소와 일정을 찾고, 내용을 요약·분류하고, 코스를 추천할 때 OpenAI의 AI를 써요. 동의하면 이 기능을 쓸 때 아래 내용을 OpenAI에 보내요.</p>
     <dl class="aic-items">
       <div><dt>게시물과 캡처</dt><dd>설명 글, 사진, 영상 장면, 캡처 이미지</dd></div>
-      <div><dt>영상 속 음성</dt><dd>글자로 바꾼 내용만 보내고, 음성 파일은 보내지 않아요.</dd></div>
+      <div><dt>영상 속 음성</dt><dd>글자로 바꾸기 위해 음성 파일을 보내요.</dd></div>
+      <div><dt>위치 찾기</dt><dd>찾은 장소의 이름과 주소, 지역</dd></div>
       <div><dt>코스 추천</dt><dd>후보 장소의 이름, 주소, 종류, 위치와 입력한 분위기, 시간대</dd></div>
     </dl>`;
   function body(manage) {
