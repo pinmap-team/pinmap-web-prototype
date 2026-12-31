@@ -44,7 +44,7 @@ test('the public app has no fake share/permission controls or retired fallback f
  assert(!source.includes('function saveDialog('));assert(!source.includes('function editDialog('));assert(!source.includes('function locationDialog('));
  assert(read('mypages.js').includes('data-action="leaveask"'));
  assert(read('auth-app.js').includes('/api/account-delete'));
- assert(read('mypages.js').includes('data-action="linkimport"'));
+ assert(read('home.js').includes('data-action="linkimport"'));
 });
 test('map is explicitly registered and removed pin/legacy location form handlers cannot return',()=>{
  const map=read('map-live.js');assert(map.includes('pages.map=content;'));
