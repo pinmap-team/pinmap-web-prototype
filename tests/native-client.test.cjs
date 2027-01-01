@@ -12,14 +12,20 @@ test('native host cannot activate from query text alone or a foreign origin',()=
  const env=nativeContext({ReactNativeWebView:undefined});env.window.PinmapInstallNative(config);assert.equal(env.window.PinmapNative,undefined);
  const foreign=nativeContext();foreign.window.PinmapInstallNative({...config,origin:'https://evil.test'});assert.equal(foreign.window.PinmapNative,undefined);
 });
-test('shared links wait for a verified loaded account, prefill only, and acknowledge consumption',()=>{
+test('shared links wait for a verified loaded account, start analysis, and acknowledge consumption',()=>{
  const env=nativeContext();env.window.PinmapInstallNative(config);
  const url='https://www.instagram.com/reel/Example123/';
  env.window.PinmapNativeReceive({type:'share',nonce:'forged',url});assert.equal(env.opened.length,0);
  env.window.PinmapNativeReceive({type:'share',nonce:config.nonce,url});assert.equal(env.opened.length,0);
  env.window.PinmapAccountLoaded=true;env.listeners.get('pinmap:account-loaded')();
- assert.deepEqual(env.opened,[['links',url]]);assert(env.posts.some(post=>post.type==='share-received'&&post.url===url));
+ assert.deepEqual(env.opened,[['links',url,null,null,true]]);assert(env.posts.some(post=>post.type==='share-received'&&post.url===url));
  env.listeners.get('pinmap:account-loaded')();assert.equal(env.opened.length,1);
+});
+test('only a shared link is submitted without another key press',()=>{
+ const source=fs.readFileSync('link-progress.js','utf8');
+ assert.match(source,/autoSubmit = false\)/);
+ assert.match(source,/if \(autoSubmit && inputMode === 'links' && prefill\) void submitLinks\(\);/);
+ assert.equal(fs.readFileSync('native-client.js','utf8').match(/null,null,true\)/g).length,1);
 });
 test('location replies require matching host nonce and one outstanding request',()=>{
  const env=nativeContext();env.window.PinmapInstallNative(config);let resolved=0;
