@@ -79,7 +79,19 @@
     const ready=()=>{
       // iOS zooms the page when a field under 16px is focused and never zooms back.
       if(platform==='ios')document.querySelector('meta[name="viewport"]')?.setAttribute('content','width=device-width,initial-scale=1,maximum-scale=1');
-      theme();post('ready');showShare();};
+      theme();post('ready');showShare();if(platform==='android')watchHistory();};
+    // Android apps show their loading screen again whenever the address changes
+    // inside the same page, and nothing else tells them the page is still ready.
+    let watching=false;
+    const watchHistory=()=>{
+      if(watching)return;watching=true;
+      const again=()=>{for(const delay of [100,1000])setTimeout(()=>post('ready'),delay);};
+      for(const name of ['pushState','replaceState']){
+        const original=window.history?.[name];if(!original)continue;
+        window.history[name]=function(...args){const result=original.apply(this,args);again();return result;};
+      }
+      window.addEventListener('popstate',again);window.addEventListener('hashchange',again);
+    };
     if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',ready,{once:true});else ready();
   }
   window.PinmapInstallNative=install;

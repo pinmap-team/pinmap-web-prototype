@@ -27,6 +27,16 @@ test('only a shared link is submitted without another key press',()=>{
  assert.match(source,/if \(autoSubmit && inputMode === 'links' && prefill\) void submitLinks\(\);/);
  assert.equal(fs.readFileSync('native-client.js','utf8').match(/null,null,true\)/g).length,1);
 });
+test('Android hears ready again after the address changes in the same page; iOS is left alone',()=>{
+ for(const [platform,expected] of [[undefined,2],['ios',0]]){
+  const timers=[],history={pushState(){},replaceState(){}};
+  const env=nativeContext({history});env.context.setTimeout=fn=>timers.push(fn);env.context.document.documentElement.classList.contains=()=>false;
+  env.window.PinmapInstallNative({...config,platform});
+  const before=env.posts.filter(post=>post.type==='ready').length;
+  env.window.history.replaceState(null,'','/auth.html');timers.splice(0).forEach(fn=>fn());
+  assert.equal(env.posts.filter(post=>post.type==='ready').length-before,expected);
+ }
+});
 test('location replies require matching host nonce and one outstanding request',()=>{
  const env=nativeContext();env.window.PinmapInstallNative(config);let resolved=0;
  env.context.navigator.geolocation.getCurrentPosition(()=>resolved++,()=>{});
