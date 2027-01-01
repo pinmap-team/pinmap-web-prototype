@@ -1,8 +1,8 @@
 // Shared SDK client for the standalone login page and the real app mode.
 // The SDK owns session persistence/refresh; passwords are never saved by Pinmap.
 (() => {
-  // Turn on only after the Apple and Supabase consoles are ready (docs/ios-apple-login.md).
-  const APPLE_LOGIN = false;
+  // On since 2027-01-01: the Apple and Supabase consoles are set up (docs/ios-apple-login.md).
+  const APPLE_LOGIN = true;
   let pending;
   let verifiedClient, verifiedPending;
   function verifiedUser(client) {

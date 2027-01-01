@@ -18,8 +18,8 @@ test('iOS wording never points to a paid plan or web payment',()=>{
  const ios=run('ios');assert.equal(ios.pageName.billing,'이용권 정보');assert.doesNotMatch(ios.pages.billing(),/5,000|Paddle|구독하기|결제/);
  assert.equal(run('android').pageName.billing,'요금제 및 결제');assert.equal(run().pageName.billing,'요금제 및 결제');
 });
-test('Apple sign-in stays off until its consoles are configured, and is guarded when clicked',()=>{
- assert.match(read('auth-client.js'),/const APPLE_LOGIN = false;/);
+test('Apple sign-in is on, and is still guarded when clicked',()=>{
+ assert.match(read('auth-client.js'),/const APPLE_LOGIN = true;/);
  const page=read('auth-page.js');
  assert.match(page,/PinmapAuth\.appleLoginAvailable === true \? `<button class="auth-apple"/);
  assert.match(page,/action === 'apple' && PinmapAuth\.appleLoginAvailable === true/);
@@ -69,7 +69,7 @@ test('the support page uses the operator contact, is reachable in both apps and 
 });
 test('the Apple refresh token is sent once per sign-in, and only for Apple accounts',async()=>{
  const sent=[],store={};let listen;
- const source=read('auth-client.js').replace('const APPLE_LOGIN = false;','const APPLE_LOGIN = true;');
+ const source=read('auth-client.js');
  const context={window:{supabase:{createClient:()=>({auth:{onAuthStateChange:fn=>{listen=fn;}}})}},location:{protocol:'https:',origin:'https://pinmap.test'},AbortSignal,Error,JSON,
   sessionStorage:{getItem:key=>store[key]??null,setItem:(key,value)=>{store[key]=value;}},
   fetch:async(url,options)=>{if(url==='/api/auth/config')return {ok:true,json:async()=>({})};sent.push([url,options.method,options.headers.Authorization,options.body]);return {ok:true};}};
