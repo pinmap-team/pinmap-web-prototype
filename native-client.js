@@ -24,7 +24,7 @@
     window.PinmapNative=Object.freeze({platform,callback:location.origin+'/native-auth.html',appCallback:config.callback,appUrl,post});
     const showShare=()=>{
       if(!pendingShare || !window.PinmapAccountLoaded || window.PinmapAccountLoadError || !window.PinmapLinkProgress)return;
-      const value=pendingShare;pendingShare='';window.PinmapLinkProgress.open('links',value);post('share-received',{url:value});
+      const value=pendingShare;pendingShare='';window.PinmapLinkProgress.open('links',value,null,null,true);post('share-received',{url:value});
     };
     window.addEventListener('pinmap:account-loaded',showShare);
     window.PinmapNativeReceive=async message=>{

@@ -256,7 +256,7 @@
     inputMorphFrame = requestAnimationFrame(frame);
     return true;
   }
-  function open(kind = 'links', prefill = '', origin = null, linkCenterY = null) {
+  function open(kind = 'links', prefill = '', origin = null, linkCenterY = null, autoSubmit = false) {
     clearTimeout(inputCloseTimer);
     stage.classList.remove('is-input-closing');
     stopInputMorph();
@@ -314,8 +314,10 @@
     // 2026-12-05: 휴대폰에서 키보드가 바로 뜨도록 누른 순간 입력창에 초점을 주고, 움직임이 끝난 뒤 한 번 더 확인해요.
     if (inputMode === 'links') {
       linkInput.focus({preventScroll:true});
-      setTimeout(() => { if (inputMode === 'links' && !stage.hidden && document.activeElement !== linkInput) linkInput.focus({preventScroll:true}); }, 420);
+      setTimeout(() => { if (inputMode === 'links' && !inputPending && !stage.hidden && document.activeElement !== linkInput) linkInput.focus({preventScroll:true}); }, 420);
     }
+    // A link shared from another app is already the user's choice, so analysis starts without another key press.
+    if (autoSubmit && inputMode === 'links' && prefill) void submitLinks();
   }
   async function submitLinks() {
     if (inputPending || inputMode !== 'links') return;
