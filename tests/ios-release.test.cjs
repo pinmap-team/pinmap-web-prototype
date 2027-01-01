@@ -35,6 +35,10 @@ test('the iOS terms are free only and share the unpaid sections with the web ter
 test('both terms state the same age condition',()=>{
  for(const name of ['terms.html','terms-ios.html'])assert.match(read(name),/만 14세 이상만 이용할 수 있습니다\. 만 19세 미만이면 보호자\(법정대리인\)의 동의/);
 });
+test('the privacy policy names the address search service the app calls',()=>{
+ assert.match(read('location-page.js'),/photon\.komoot\.io/);
+ assert.match(read('privacy.html'),/Photon\(komoot\)/);
+});
 test('only the iOS app is moved from the web terms to the iOS terms',()=>{
  for(const page of ['/terms.html','/terms'])assert.deepEqual(host('ios',page).replaced,['terms-ios.html']);
  for(const page of ['/terms-ios.html','/privacy.html','/app.html'])assert.deepEqual(host('ios',page).replaced,[]);
