@@ -29,7 +29,7 @@ test('simultaneous app and content identity checks share one Supabase request',a
 test('auth SDK uses the shared session key and persistent refresh configuration',async()=>{
   let options;
   const window={};window.top=window;
-  window.supabase={createClient:(_url,_key,config)=>{options=config.auth;return {auth:{}}}};
+  window.supabase={createClient:(_url,_key,config)=>{options=config.auth;return {auth:{onAuthStateChange(){}}}}};
   const context={window,location:{protocol:'https:',origin:'https://pinmap.test/',href:'https://pinmap.test/auth.html'},
     AbortSignal:{timeout:()=>null},
     fetch:async()=>({ok:true,json:async()=>({url:'https://auth.test',publishableKey:'public'})})};
