@@ -32,6 +32,9 @@ test('the iOS terms are free only and share the unpaid sections with the web ter
  for(const title of ['1\\. 서비스','5\\. 변경과 문의','운영자·문의']){assert(section(web,title),title);assert.equal(section(ios,title),section(web,title));}
  assert.match(web,/매월 5,000원/);
 });
+test('both terms state the same age condition',()=>{
+ for(const name of ['terms.html','terms-ios.html'])assert.match(read(name),/만 14세 이상만 이용할 수 있습니다\. 만 19세 미만이면 보호자\(법정대리인\)의 동의/);
+});
 test('only the iOS app is moved from the web terms to the iOS terms',()=>{
  for(const page of ['/terms.html','/terms'])assert.deepEqual(host('ios',page).replaced,['terms-ios.html']);
  for(const page of ['/terms-ios.html','/privacy.html','/app.html'])assert.deepEqual(host('ios',page).replaced,[]);
